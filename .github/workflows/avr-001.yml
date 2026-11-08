@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "tests/avr-001/**"
+      - "tests/python/**"
+      - "examples/**"
       - "scripts/**"
       - ".github/workflows/avr-001.yml"
       - "README.md"
@@ -32,6 +34,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Validate scenario generator
+        run: python3 -m unittest discover -s tests/python -v
 
       # Pin both the installer action and Foundry itself. This avoids silently
       # changing the test toolchain when a new stable Foundry release appears.
