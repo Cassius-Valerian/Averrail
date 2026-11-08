@@ -2,41 +2,45 @@
 
 This roadmap is milestone-based, not a promise of delivery dates.
 
-## Current milestone — AVR-001
+## Current milestone — AVR-001 reproducibility
 
 **Goal:** A reproducible test kit for MetaMask `AllowedTargetsEnforcer`.
 
-- [x] Select a narrow upstream target.
-- [x] Draft seven positive and negative test cases.
+- [x] Select the upstream target and pin the default reference to `v1.3.0`.
+- [x] Write seven positive and negative baseline test cases.
 - [x] Add a standalone runner.
 - [x] Document scope and limitations.
-- [ ] Obtain a clean successful CI run using the standalone runner.
+- [x] Pin the Foundry CI toolchain and verify a clean run: **7/7 passed**.
+- [x] Produce JUnit XML and a versioned JSON report.
 - [ ] Have an independent developer reproduce the result.
-- [ ] Review test assumptions against the pinned upstream source.
+- [ ] Review test assumptions against the pinned upstream source with an independent reviewer.
 
-## Next — Machine-readable reports
+## Current feature — Custom AVR-001 scenarios
 
-- [x] Define a versioned JSON schema.
-- [x] Include test ID, upstream ref, toolchain versions, counts, and outcomes.
-- [x] Preserve separate permission, execution, and postcondition categories.
-- [x] Add JUnit XML and JSON output suitable for CI artifacts.\n- [ ] Validate reports against successful and failing runs.
+- [x] Define a strict JSON schema for target allow/deny scenarios.
+- [x] Generate Solidity tests from validated JSON data without accepting arbitrary source code.
+- [x] Add validation unit tests.
+- [ ] Validate generated Solidity scenarios in Foundry CI.
+- [ ] Document the experimental CLI and collect developer feedback.
 
-## Later — Coverage expansion
+## Later — Workbench
 
-- [ ] Choose additional enforcers based on evidence and developer feedback.
-- [ ] Add boundary and malformed-input cases.
-- [ ] Document coverage gaps for every test module.
+- [ ] Design a usable test explorer and scenario editor.
+- [ ] Show generated test cases, execution logs, and failure explanations.
+- [ ] Export reproducible JSON and JUnit reports from user-configured runs.
+- [ ] Keep local execution available without paid APIs or hosted services.
 
-## Later — Integration
+## Later — Coverage and integration
 
-- [ ] Evaluate reusable CI workflows.
-- [ ] Evaluate a small command-line interface only if it materially improves usability.
-- [ ] Evaluate additional wallet frameworks after the first test model is independently reproduced.
+- [ ] Choose additional enforcers based on upstream relevance and developer feedback.
+- [ ] Add boundary and malformed-input cases for each supported enforcer.
+- [ ] Evaluate integration tests across DelegationManager and Smart Account components.
+- [ ] Evaluate reusable CI workflows after the test model is independently reproduced.
 
 ## Explicit non-goals for the current stage
 
 - Wallet or key custody.
 - Transaction signing or broadcasting.
-- Mainnet operations.
+- Mainnet operations or handling real assets.
 - A universal transaction proxy.
 - Security certification.
