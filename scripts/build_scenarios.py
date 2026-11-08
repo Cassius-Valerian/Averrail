@@ -13,8 +13,8 @@ from typing import Any
 SCHEMA_VERSION = "1.0.0"
 MAX_SCENARIOS = 50
 MAX_ALLOWED_TARGETS = 50
-ID_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,47}\\Z")
-ADDRESS_PATTERN = re.compile(r"0x[0-9a-fA-F]{40}\\Z")
+ID_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,47}\Z")
+ADDRESS_PATTERN = re.compile(r"0x[0-9a-fA-F]{40}\Z")
 
 
 class ScenarioValidationError(ValueError):
