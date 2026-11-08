@@ -59,8 +59,8 @@ if [[ -n "${AVERRAIL_SCENARIOS_FILE-}" ]]; then
   fi
 
   CUSTOM_TEST_FILE="AVERRAILCustomScenarioTest.t.sol"
-  python3 "$ROOT_DIR/scripts/build_scenarios.py" \\
-    --input "$SCENARIOS_INPUT" \\
+  python3 "$ROOT_DIR/scripts/build_scenarios.py" \
+    --input "$SCENARIOS_INPUT" \
     --output "$UPSTREAM_DIR/test/averrail/$CUSTOM_TEST_FILE"
   RUN_TEST_PATH="test/averrail/$CUSTOM_TEST_FILE"
   printf "Scenario mode: %s\n" "$SCENARIOS_INPUT"
