@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Convert Foundry JUnit XML into a versioned AVERRAIL run report."""
 import argparse
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -18,6 +19,8 @@ def main() -> int:
     parser.add_argument("--exit-code", required=True, type=int)
     parser.add_argument("--started-at", required=True)
     parser.add_argument("--finished-at", required=True)
+    parser.add_argument("--scenario-file", default="")
+    parser.add_argument("--scenario-name", default="")
     args = parser.parse_args()
 
     junit_path = Path(args.junit)
@@ -27,6 +30,36 @@ def main() -> int:
     except (OSError, ElementTree.ParseError) as exc:
         print(f"AVERRAIL: unable to parse JUnit report: {exc}", file=sys.stderr)
         return 2
+
+    scenario_config = None
+    if args.scenario_file:
+        scenario_path = Path(args.scenario_file)
+        try:
+            scenario_bytes = scenario_path.read_bytes()
+            scenario_document = json.loads(scenario_bytes.decode("utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            print(f"AVERRAIL: unable to read scenario configuration: {exc}", file=sys.stderr)
+            return 2
+
+        if not isinstance(scenario_document, dict) or not isinstance(
+            scenario_document.get("scenarios"), list
+        ):
+            print("AVERRAIL: scenario configuration has an invalid document shape.", file=sys.stderr)
+            return 2
+
+        scenario_rows = scenario_document["scenarios"]
+        scenario_ids = [
+            row["id"]
+            for row in scenario_rows
+            if isinstance(row, dict) and isinstance(row.get("id"), str)
+        ]
+        scenario_config = {
+            "file_name": args.scenario_name or scenario_path.name,
+            "sha256": hashlib.sha256(scenario_bytes).hexdigest(),
+            "schema_version": scenario_document.get("schema_version"),
+            "scenario_count": len(scenario_rows),
+            "scenario_ids": scenario_ids,
+        }
 
     test_cases = root.findall(".//testcase")
     case_rows = []
@@ -78,6 +111,7 @@ def main() -> int:
             "averrail_commit": args.averrail_commit,
         },
         "toolchain": {"foundry_version": args.foundry_version},
+        "scenario_config": scenario_config,
         "test_counts": {
             "total": total,
             "passed": passed,

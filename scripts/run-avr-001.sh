@@ -53,6 +53,8 @@ mkdir -p "$UPSTREAM_DIR/test/averrail"
 cp "$SOURCE_TEST" "$UPSTREAM_DIR/test/averrail/$TEST_FILE"
 
 RUN_TEST_PATH="test/averrail/$TEST_FILE"
+SCENARIOS_INPUT=""
+SCENARIO_NAME=""
 if [[ -n "${AVERRAIL_SCENARIOS_FILE-}" ]]; then
   SCENARIOS_INPUT="$AVERRAIL_SCENARIOS_FILE"
   if [[ "$SCENARIOS_INPUT" != /* ]]; then
@@ -63,14 +65,18 @@ if [[ -n "${AVERRAIL_SCENARIOS_FILE-}" ]]; then
     exit 1
   fi
 
+  SCENARIO_NAME="$(basename -- "$SCENARIOS_INPUT")"
+  SCENARIO_SNAPSHOT="$WORK_DIR/AVERRAILScenarios.json"
+  cp -- "$SCENARIOS_INPUT" "$SCENARIO_SNAPSHOT"
+  SCENARIOS_INPUT="$SCENARIO_SNAPSHOT"
+
   CUSTOM_TEST_FILE="AVERRAILCustomScenarioTest.t.sol"
   python3 "$ROOT_DIR/scripts/build_scenarios.py" \
     --input "$SCENARIOS_INPUT" \
     --output "$UPSTREAM_DIR/test/averrail/$CUSTOM_TEST_FILE"
   RUN_TEST_PATH="test/averrail/$CUSTOM_TEST_FILE"
-  printf "Scenario mode: %s\n" "$SCENARIOS_INPUT"
+  printf "Scenario mode: %s\n" "$SCENARIO_NAME"
 fi
-
 cd "$UPSTREAM_DIR"
 RUN_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 TEST_EXIT_CODE=0
@@ -95,7 +101,7 @@ python3 "$ROOT_DIR/scripts/write_run_report.py" \
   --foundry-version "$FOUNDRY_VERSION" \
   --exit-code "$TEST_EXIT_CODE" \
   --started-at "$RUN_STARTED_AT" \
-  --finished-at "$RUN_FINISHED_AT"
+  --finished-at "$RUN_FINISHED_AT" --scenario-file "$SCENARIOS_INPUT" --scenario-name "$SCENARIO_NAME"
 
 printf "\nAVERRAIL reports:\n  JUnit: %s\n  JSON:  %s\n" "$JUNIT_REPORT" "$JSON_REPORT"
 if [[ "$TEST_EXIT_CODE" -ne 0 ]]; then exit "$TEST_EXIT_CODE"; fi

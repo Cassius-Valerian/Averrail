@@ -72,7 +72,7 @@ Reports are written to:
 - `reports/avr-001.junit.xml`
 - `reports/avr-001-run.json`
 
-The JSON report records the exact upstream commit, AVERRAIL commit, Foundry version, test counts, per-test outcomes, and separate permission-validation, execution, and postcondition statuses.
+The JSON report records the exact upstream commit, AVERRAIL commit, Foundry version, test counts, per-test outcomes, and separate permission-validation, execution, and postcondition statuses. For custom runs it also records the scenario file name, SHA-256, schema version, scenario count, and scenario IDs, so a result can be tied to the exact input configuration.
 
 ## Custom permission scenarios (experimental)
 
