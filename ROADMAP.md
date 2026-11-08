@@ -16,10 +16,10 @@ This roadmap is milestone-based, not a promise of delivery dates.
 
 ## Next — Machine-readable reports
 
-- [ ] Define a versioned JSON schema.
-- [ ] Include test ID, upstream ref, toolchain versions, counts, and outcomes.
-- [ ] Preserve separate permission, execution, and postcondition categories.
-- [ ] Add deterministic output suitable for CI artifacts.
+- [x] Define a versioned JSON schema.
+- [x] Include test ID, upstream ref, toolchain versions, counts, and outcomes.
+- [x] Preserve separate permission, execution, and postcondition categories.
+- [x] Add JUnit XML and JSON output suitable for CI artifacts.\n- [ ] Validate reports against successful and failing runs.
 
 ## Later — Coverage expansion
 
