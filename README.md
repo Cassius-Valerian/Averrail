@@ -70,7 +70,7 @@ The runner:
 2. Fetches the upstream repository's required submodules.
 3. Copies the AVERRAIL test into the upstream Foundry project.
 4. Executes the seven conformance tests.
-5. Removes the temporary checkout on exit.
+5. Writes a JUnit XML report and a versioned AVERRAIL JSON report.\n6. Removes the temporary checkout on exit.
 
 No AVERRAIL API key, paid service, wallet connection, or environment secret is required. Git, Foundry (`forge`), and Python 3 must be installed locally.\n\nReports are written to `reports/avr-001.junit.xml` and `reports/avr-001-run.json`. The JSON report records the exact upstream commit, Foundry version, test counts, per-test outcomes, and separate permission-validation, execution, and postcondition statuses. The `reports/` directory is ignored by Git.
 
