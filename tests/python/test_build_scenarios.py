@@ -1,6 +1,4 @@
-import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -91,6 +89,12 @@ class ScenarioValidationTests(unittest.TestCase):
     def test_rejects_unknown_fields(self):
         document = valid_document()
         document["scenarios"][0]["execute_arbitrary_code"] = True
+        with self.assertRaises(ScenarioValidationError):
+            validate_document(document)
+
+    def test_rejects_non_string_expectation(self):
+        document = valid_document()
+        document["scenarios"][0]["expected"] = []
         with self.assertRaises(ScenarioValidationError):
             validate_document(document)
 
