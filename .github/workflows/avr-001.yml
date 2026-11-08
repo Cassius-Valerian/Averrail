@@ -22,10 +22,6 @@ concurrency:
   group: avr-001-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Foundryup retries transient GitHub download failures (HTTP 5xx / interrupted bodies).
-  FOUNDRYUP_MAX_RETRIES: "8"
-
 jobs:
   conformance-tests:
     name: AllowedTargetsEnforcer Conformance
