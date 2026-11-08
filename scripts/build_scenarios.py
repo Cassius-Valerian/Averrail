@@ -93,7 +93,7 @@ def validate_document(document: Any) -> list[dict[str, Any]]:
             cleaned_targets.append(normalized_address)
 
         expected = item["expected"]
-        if expected not in {"allow", "deny"}:
+        if not isinstance(expected, str) or expected not in {"allow", "deny"}:
             raise ScenarioValidationError(
                 f"{prefix}.expected must be either 'allow' or 'deny'."
             )
