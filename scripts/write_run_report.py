@@ -59,7 +59,7 @@ def main() -> int:
 
     total = len(test_cases)
     passed = total - failures - errors - skipped
-    result = "passed" if args.exit_code == 0 and total > 0 and failures == 0 and errors == 0 else "failed"
+    result = "passed" if args.exit_code == 0 and total > 0 and failures == 0 and errors == 0 and skipped == 0 else ("incomplete" if args.exit_code == 0 and total > 0 and skipped > 0 and failures == 0 and errors == 0 else "failed")
     report = {
         "schema_version": "1.0.0",
         "product": "AVERRAIL",
