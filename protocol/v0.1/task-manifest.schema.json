@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://averrail.dev/protocol/v0.1/task-manifest.schema.json",
+  "title": "AVERRAIL Task Manifest",
+  "description": "Declarative, non-executable description of a bounded agent-to-agent task. A valid manifest is not proof of identity, consent, execution, or safety.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "task_id",
+    "created_at",
+    "expires_at",
+    "requester",
+    "provider",
+    "capability",
+    "input",
+    "authorization",
+    "delegation",
+    "evidence_required"
+  ],
+  "properties": {
+    "protocol_version": { "const": "0.1.0" },
+    "task_id": {
+      "type": "string",
+      "pattern": "^task_[a-z0-9]{8,32}$"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "requester": { "$ref": "#/$defs/party" },
+    "provider": { "$ref": "#/$defs/party" },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$",
+          "maxLength": 120
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_type", "payload"],
+      "properties": {
+        "content_type": { "const": "application/json" },
+        "payload": { "type": "object" }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_tools", "allowed_resources", "max_invocations"],
+      "properties": {
+        "allowed_tools": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "allowed_resources": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "uniqueItems": true,
+          "maxItems": 30
+        },
+        "max_invocations": { "type": "integer", "minimum": 1, "maximum": 1000 }
+      }
+    },
+    "delegation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent_task_id", "chain"],
+      "properties": {
+        "parent_task_id": {
+          "type": ["string", "null"],
+          "pattern": "^task_[a-z0-9]{8,32}$"
+        },
+        "chain": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/identity_reference" },
+          "uniqueItems": true,
+          "maxItems": 8
+        }
+      }
+    },
+    "evidence_required": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "acceptance",
+          "execution_log",
+          "permission_decision",
+          "result_summary",
+          "postcondition"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 5
+    }
+  },
+  "$defs": {
+    "identity_reference": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9:_./-]{2,127}$"
+    },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity_ref", "role"],
+      "properties": {
+        "identity_ref": { "$ref": "#/$defs/identity_reference" },
+        "role": { "enum": ["agent", "human", "organization"] }
+      }
+    }
+  }
+}
