@@ -50,7 +50,7 @@ cp "$SOURCE_TEST" "$UPSTREAM_DIR/test/averrail/$TEST_FILE"
 cd "$UPSTREAM_DIR"
 RUN_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 TEST_EXIT_CODE=0
-if forge test --match-path "test/averrail/$TEST_FILE" --junit "$JUNIT_REPORT" -vvv; then
+if forge test "test/averrail/$TEST_FILE" --junit "$JUNIT_REPORT" -vvv; then
   TEST_EXIT_CODE=0
 else
   TEST_EXIT_CODE=$?
