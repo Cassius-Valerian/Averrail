@@ -1,0 +1,54 @@
+
+name: AVERRAIL AVR-001
+
+on:
+  push:
+    paths:
+      - "tests/avr-001/**"
+      - ".github/workflows/avr-001.yml"
+
+  pull_request:
+    paths:
+      - "tests/avr-001/**"
+      - ".github/workflows/avr-001.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance-tests:
+    name: AllowedTargetsEnforcer Conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout AVERRAIL
+        uses: actions/checkout@v4
+        with:
+          path: averrail
+
+      - name: Checkout MetaMask Delegation Framework
+        uses: actions/checkout@v4
+        with:
+          repository: MetaMask/delegation-framework
+          ref: v1.3.0
+          path: upstream
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Copy AVERRAIL tests
+        run: |
+          mkdir -p upstream/test/averrrail
+          cp averrail/tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol \
+            upstream/test/averrrail/
+
+      - name: Run AVR-001
+        working-directory: upstream
+        run: |
+          forge test \
+            --match-path test/averrrail/AVERRAILAllowedTargetsEnforcer.t.sol \
+            -vvv
