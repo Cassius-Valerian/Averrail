@@ -47,10 +47,29 @@ FOUNDRY_VERSION="$(forge --version | head -n 1)"
 mkdir -p "$UPSTREAM_DIR/test/averrail"
 cp "$SOURCE_TEST" "$UPSTREAM_DIR/test/averrail/$TEST_FILE"
 
+RUN_TEST_PATH="test/averrail/$TEST_FILE"
+if [[ -n "${AVERRAIL_SCENARIOS_FILE-}" ]]; then
+  SCENARIOS_INPUT="$AVERRAIL_SCENARIOS_FILE"
+  if [[ "$SCENARIOS_INPUT" != /* ]]; then
+    SCENARIOS_INPUT="$ROOT_DIR/$SCENARIOS_INPUT"
+  fi
+  if [[ ! -f "$SCENARIOS_INPUT" ]]; then
+    printf "AVERRAIL: scenario file not found: %s\\n" "$SCENARIOS_INPUT" >&2
+    exit 1
+  fi
+
+  CUSTOM_TEST_FILE="AVERRAILCustomScenarioTest.t.sol"
+  python3 "$ROOT_DIR/scripts/build_scenarios.py" \\
+    --input "$SCENARIOS_INPUT" \\
+    --output "$UPSTREAM_DIR/test/averrail/$CUSTOM_TEST_FILE"
+  RUN_TEST_PATH="test/averrail/$CUSTOM_TEST_FILE"
+  printf "Scenario mode: %s\\n" "$SCENARIOS_INPUT"
+fi
+
 cd "$UPSTREAM_DIR"
 RUN_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 TEST_EXIT_CODE=0
-if forge test "test/averrail/$TEST_FILE" --junit -vvv > "$JUNIT_REPORT"; then
+if forge test "$RUN_TEST_PATH" --junit -vvv > "$JUNIT_REPORT"; then
   TEST_EXIT_CODE=0
 else
   TEST_EXIT_CODE=$?
