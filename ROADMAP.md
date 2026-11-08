@@ -20,8 +20,10 @@ This roadmap is milestone-based, not a promise of delivery dates.
 - [x] Define a strict JSON schema for target allow/deny scenarios.
 - [x] Generate Solidity tests from validated JSON data without accepting arbitrary source code.
 - [x] Add validation unit tests.
-- [ ] Validate generated Solidity scenarios in Foundry CI.
-- [ ] Document the experimental CLI and collect developer feedback.
+- [x] Validate generated Solidity scenarios in Foundry CI: **9/9 passed** (seven baseline + two custom).
+- [x] Record scenario file name, SHA-256, schema version, count, and IDs in custom JSON reports.
+- [x] Verify report provenance and test counts in CI.
+- [ ] Collect independent developer feedback.
 
 ## Later — Workbench
 
