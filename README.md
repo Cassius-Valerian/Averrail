@@ -1,112 +1,174 @@
-# AVERRAIL
+<div align="center">
 
-**Open-source permission conformance testing for AI-agent wallet infrastructure.**
+# ＡＶＥＲＲＡＩＬ
 
-AVERRAIL makes wallet permission behavior testable, reproducible, and understandable.
+### Permission rules should be testable. Not assumed.
 
-> Current status: early developer tool. AVR-001 is the first runnable conformance test kit. It is not a wallet, custody service, transaction relay, security certification, or guarantee that a transaction will execute safely.
+**Open-source conformance tests for AI-agent wallet permission infrastructure.**
 
-## AVR-001 — AllowedTargetsEnforcer
+`VERIFY THE RULES. UNDERSTAND THE BOUNDARIES.`
 
-AVR-001 runs seven tests against the real `AllowedTargetsEnforcer` implementation from the MetaMask Delegation Framework, pinned by default to `v1.3.0`.
+</div>
 
-It checks:
+---
 
-| Case | Expected result |
+> **Project status · Early development**
+>
+> AVERRAIL is building a reproducible test suite for wallet permission enforcement. The first milestone, **AVR-001**, tests MetaMask's `AllowedTargetsEnforcer` against its upstream Solidity implementation. It is a developer testing tool—not a wallet, custody product, transaction relay, audit, or security certification.
+
+## ◈ Why AVERRAIL?
+
+AI agents are increasingly able to request actions through wallets and smart accounts. Those actions are governed by permissions, policies, and enforcement logic.
+
+But a permission rule should not be trusted merely because it exists in code or appears in a configuration. Developers need a way to ask:
+
+- Does the rule accept an operation that should be allowed?
+- Does it reject an operation that should be blocked?
+- Does it reject malformed permission data?
+- Can another developer reproduce the same result against a known upstream version?
+
+**AVERRAIL starts with one narrow question and tests it against real contract code.**
+
+## ⌁ First test kit: AVR-001
+
+**Target:** MetaMask Delegation Framework — `AllowedTargetsEnforcer`  
+**Default upstream ref:** `v1.3.0`  
+**Execution:** Foundry local EVM  
+**Test cases:** 7
+
+| Test case | Expected behavior |
 |---|---|
-| A listed target | Pass |
-| A second listed target | Pass |
-| A target outside the allowlist | Revert |
+| Listed target | Accept |
+| Second listed target | Accept |
+| Target outside the allowlist | Revert |
 | Empty terms | Revert |
-| Terms with an invalid byte length | Revert |
+| Invalid terms byte length | Revert |
 | Batch call type | Revert |
 | Try execution mode | Revert |
 
-The test suite runs the upstream Solidity contract in Foundry's local EVM. It does not connect to a wallet, use private keys, broadcast transactions, or interact with mainnet.
+These tests exercise the upstream enforcer implementation. They do not connect to a live wallet, use private keys, broadcast transactions, or interact with mainnet.
 
-## Run it locally
+## ▶ Run AVR-001
 
 ### Requirements
 
 - Git
-- [Foundry](https://getfoundry.sh/) with `forge` available on your PATH
-- macOS or Linux, or Windows with WSL / a Bash-compatible environment
+- Foundry (`forge`) installed and available on your PATH
+- macOS or Linux; Windows users can use WSL
 
-### Run
+### One command
 
-From the AVERRAIL repository root:
+From the repository root:
 
 ```bash
 bash scripts/run-avr-001.sh
 ```
 
-The runner will:
-1. Clone the pinned MetaMask Delegation Framework release into a temporary directory.
-2. Fetch its required Git submodules.
-3. Copy the AVERRAIL AVR-001 test into the upstream Foundry project.
-4. Run the seven tests with `forge test`.
-5. Remove the temporary checkout when finished.
+The runner:
 
-No AVERRAIL-specific API key, paid service, wallet connection, or environment secret is required.
+1. Clones the MetaMask Delegation Framework at the pinned `v1.3.0` ref.
+2. Fetches the upstream repository's required submodules.
+3. Copies the AVERRAIL test into the upstream Foundry project.
+4. Executes the seven conformance tests.
+5. Removes the temporary checkout on exit.
 
-### Test another upstream ref
+No AVERRAIL API key, paid service, wallet connection, or environment secret is required.
 
-The default is deliberately pinned to `v1.3.0`. To test another tag or branch, set `AVERRAIL_UPSTREAM_REF` explicitly:
+To explicitly select another upstream tag or branch:
 
 ```bash
 AVERRAIL_UPSTREAM_REF=v1.3.0 bash scripts/run-avr-001.sh
 ```
 
-Changing the upstream ref changes the code under test. Record the ref when sharing results.
+Changing the upstream ref changes the code being tested. Always record the ref alongside a shared result.
 
-## Continuous integration
+## ⌘ How the test run works
 
-GitHub Actions runs the same script on pushes, pull requests, and manual workflow dispatch. The workflow result is a reproducible test run against the pinned upstream release.
+```mermaid
+flowchart TD
+    A["AVERRAIL test kit"] --> B["Fetch pinned upstream source"]
+    B --> C["Copy AVR-001 test into Foundry project"]
+    C --> D["Run real Solidity enforcer in local EVM"]
+    D --> E{"Assertions"}
+    E -->|Expected behavior| F["PASS"]
+    E -->|Unexpected behavior| G["FAIL"]
+    F --> H["Review result and upstream ref"]
+    G --> H
+```
 
-## What a passing result means
+## ◉ Read a result correctly
 
-A pass means the tested `AllowedTargetsEnforcer` behavior matched the assertions in this test suite for the selected upstream ref and local test conditions.
+AVERRAIL separates three different questions:
 
-It does **not** prove:
-- that every delegation or wallet implementation is secure;
-- that a permitted action will execute successfully;
-- that state changes or postconditions will be correct;
-- that the broader MetaMask Delegation Framework has no vulnerabilities;
-- that any live wallet, account, or transaction is safe.
+| Layer | Question |
+|---|---|
+| **Permission validation** | Did the permission rule accept or reject the requested operation? |
+| **Execution outcome** | Did the operation actually execute? |
+| **Postcondition outcome** | Did the expected resulting state occur? |
 
-AVERRAIL keeps three concepts separate as the project expands:
+**AVR-001 currently tests permission validation only.** A passing permission test does not prove that a later operation will execute successfully or produce the intended state.
 
-1. **Permission validation** — whether the permission rule accepts or rejects the requested operation.
-2. **Execution outcome** — whether the operation actually executes.
-3. **Postcondition outcome** — whether the expected resulting state is observed.
+A pass means only that the tested upstream behavior matched the assertions under the stated test conditions and upstream ref.
 
-AVR-001 currently tests permission validation behavior only.
+## ⛨ Scope and non-goals
 
-## Scope and principles
+AVERRAIL is designed around reproducible developer testing.
 
-- Local-first, reproducible tests.
-- Open-source developer tooling.
-- No private-key custody.
-- No real-asset transaction execution.
-- No mainnet execution or transaction broadcasting.
-- No unsupported security or certification claims.
+It does **not** currently:
+- manage wallets or private keys;
+- sign, submit, or broadcast transactions;
+- move real assets;
+- execute on mainnet;
+- certify a wallet, enforcer, or framework as secure;
+- guarantee that a permitted action will succeed;
+- replace a professional security review or a protocol's own test suite.
 
-## Roadmap
-
-1. Make AVR-001 easy to download and run.
-2. Expand coverage only after the first kit is reproducible and reviewed.
-3. Add machine-readable reports that distinguish permission validation, execution, and postcondition outcomes.
-4. Evaluate additional enforcers and wallet frameworks based on developer demand.
-
-## Repository layout
+## ⌘ Project map
 
 ```text
-.github/workflows/avr-001.yml
-scripts/run-avr-001.sh
-tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol
-README.md
+AVERRAIL/
+├── .github/
+│   └── workflows/
+│       └── avr-001.yml
+├── docs/
+│   └── WHITEPAPER.md
+├── scripts/
+│   └── run-avr-001.sh
+├── tests/
+│   └── avr-001/
+│       └── AVERRAILAllowedTargetsEnforcer.t.sol
+└── README.md
 ```
+
+## ⟡ Roadmap
+
+- [x] Define the first narrow conformance target.
+- [x] Write seven AVR-001 test cases.
+- [x] Add a standalone local runner.
+- [x] Document the test kit and its boundaries.
+- [ ] Verify the standalone runner in a clean CI run.
+- [ ] Add a machine-readable result report with upstream version metadata.
+- [ ] Invite independent developers to reproduce and review AVR-001.
+- [ ] Select the next enforcer based on evidence and developer feedback.
+
+Milestones are evidence-based. New coverage will be added only after the current kit is reproducible and reviewed.
+
+## ◈ Documentation
+
+- [Technical whitepaper](docs/WHITEPAPER.md) — problem, design principles, test model, scope, and roadmap.
+- [AVR-001 test source](tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol)
+- [Standalone runner](scripts/run-avr-001.sh)
+
+## ⟡ Contributing
+
+Early feedback is welcome, especially:
+- independent reproduction of AVR-001;
+- corrections to test assumptions or upstream-version behavior;
+- suggestions for additional negative and boundary cases;
+- documentation improvements.
+
+Please include the upstream ref, Foundry version, command used, and relevant output when reporting a result. Do not include private keys, seed phrases, or sensitive wallet data in issues.
 
 ## License
 
-License terms will be added before the first public release.
+A license has not yet been selected. Until a license file is added, do not assume that this repository grants permission to redistribute or use its code.
