@@ -72,7 +72,7 @@ The runner:
 4. Executes the seven conformance tests.
 5. Removes the temporary checkout on exit.
 
-No AVERRAIL API key, paid service, wallet connection, or environment secret is required.
+No AVERRAIL API key, paid service, wallet connection, or environment secret is required. Git, Foundry (`forge`), and Python 3 must be installed locally.\n\nReports are written to `reports/avr-001.junit.xml` and `reports/avr-001-run.json`. The JSON report records the exact upstream commit, Foundry version, test counts, per-test outcomes, and separate permission-validation, execution, and postcondition statuses. The `reports/` directory is ignored by Git.
 
 To explicitly select another upstream tag or branch:
 
@@ -147,7 +147,7 @@ AVERRAIL/
 - [x] Add a standalone local runner.
 - [x] Document the test kit and its boundaries.
 - [ ] Verify the standalone runner in a clean CI run.
-- [ ] Add a machine-readable result report with upstream version metadata.
+- [x] Add JUnit XML and versioned JSON run reports with upstream version metadata.
 - [ ] Invite independent developers to reproduce and review AVR-001.
 - [ ] Select the next enforcer based on evidence and developer feedback.
 
