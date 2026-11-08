@@ -6,13 +6,13 @@ on:
       - "tests/avr-001/**"
       - "scripts/**"
       - ".github/workflows/avr-001.yml"
-
+      - "README.md"
   pull_request:
     paths:
       - "tests/avr-001/**"
       - "scripts/**"
       - ".github/workflows/avr-001.yml"
-
+      - "README.md"
   workflow_dispatch:
 
 permissions:
@@ -22,14 +22,31 @@ jobs:
   conformance-tests:
     name: AllowedTargetsEnforcer Conformance
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 25
     steps:
       - name: Checkout AVERRAIL
         uses: actions/checkout@v4
-
-      - name: Install Foundry
+      - name: Install Foundry (attempt 1)
+        id: foundry_attempt_1
         uses: foundry-rs/foundry-toolchain@v1
-
+        continue-on-error: true
+      - name: Install Foundry (attempt 2)
+        if: steps.foundry_attempt_1.outcome == 'failure'
+        id: foundry_attempt_2
+        uses: foundry-rs/foundry-toolchain@v1
+        continue-on-error: true
+      - name: Install Foundry (attempt 3)
+        if: steps.foundry_attempt_1.outcome == 'failure' && steps.foundry_attempt_2.outcome == 'failure'
+        uses: foundry-rs/foundry-toolchain@v1
+      - name: Verify Foundry installation
+        run: forge --version
       - name: Run AVR-001
         run: bash scripts/run-avr-001.sh
+      - name: Upload AVR-001 reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avr-001-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
