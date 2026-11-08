@@ -8,7 +8,12 @@ UPSTREAM_REF="v1.3.0"
 if [[ -n "${AVERRAIL_UPSTREAM_REF-}" ]]; then UPSTREAM_REF="$AVERRAIL_UPSTREAM_REF"; fi
 TEST_FILE="AVERRAILAllowedTargetsEnforcer.t.sol"
 REPORT_DIR="$ROOT_DIR/reports"
-if [[ -n "${AVERRAIL_REPORT_DIR-}" ]]; then REPORT_DIR="$AVERRAIL_REPORT_DIR"; fi
+if [[ -n "${AVERRAIL_REPORT_DIR-}" ]]; then
+  REPORT_DIR="$AVERRAIL_REPORT_DIR"
+  if [[ "$REPORT_DIR" != /* ]]; then
+    REPORT_DIR="$ROOT_DIR/$REPORT_DIR"
+  fi
+fi
 JUNIT_REPORT="$REPORT_DIR/avr-001.junit.xml"
 JSON_REPORT="$REPORT_DIR/avr-001-run.json"
 
