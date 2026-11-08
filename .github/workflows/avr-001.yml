@@ -42,13 +42,13 @@ jobs:
 
       - name: Copy AVERRAIL tests
         run: |
-          mkdir -p upstream/test/averrrail
+          mkdir -p upstream/test/averrail
           cp averrail/tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol \
-            upstream/test/averrrail/
+            upstream/test/averrail/
 
       - name: Run AVR-001
         working-directory: upstream
         run: |
           forge test \
-            --match-path test/averrrail/AVERRAILAllowedTargetsEnforcer.t.sol \
+            --match-path test/averrail/AVERRAILAllowedTargetsEnforcer.t.sol \
             -vvv
