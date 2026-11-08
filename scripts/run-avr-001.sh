@@ -54,7 +54,7 @@ if [[ -n "${AVERRAIL_SCENARIOS_FILE-}" ]]; then
     SCENARIOS_INPUT="$ROOT_DIR/$SCENARIOS_INPUT"
   fi
   if [[ ! -f "$SCENARIOS_INPUT" ]]; then
-    printf "AVERRAIL: scenario file not found: %s\\n" "$SCENARIOS_INPUT" >&2
+    printf "AVERRAIL: scenario file not found: %s\n" "$SCENARIOS_INPUT" >&2
     exit 1
   fi
 
@@ -63,7 +63,7 @@ if [[ -n "${AVERRAIL_SCENARIOS_FILE-}" ]]; then
     --input "$SCENARIOS_INPUT" \\
     --output "$UPSTREAM_DIR/test/averrail/$CUSTOM_TEST_FILE"
   RUN_TEST_PATH="test/averrail/$CUSTOM_TEST_FILE"
-  printf "Scenario mode: %s\\n" "$SCENARIOS_INPUT"
+  printf "Scenario mode: %s\n" "$SCENARIOS_INPUT"
 fi
 
 cd "$UPSTREAM_DIR"
