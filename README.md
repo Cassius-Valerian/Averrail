@@ -160,6 +160,24 @@ AVERRAIL/
 
 Milestones are evidence-based. Additional enforcers and broader integration tests will follow only after the current kit is reproducible and reviewed.
 
+## Agent task foundation (experimental)
+
+AVERRAIL now includes a first draft of a portable, declarative agent task contract:
+
+- [Platform architecture](docs/PLATFORM_ARCHITECTURE.md) — Check, Build, Protocol, and future Exchange surfaces.
+- [Task Manifest v0.1 schema](protocol/v0.1/task-manifest.schema.json) — bounded task scope, parties, delegation reference, and evidence requirements.
+- [Example manifest](examples/task-manifest.v0.1.json).
+- [Local validator](scripts/validate_task_manifest.py) — dependency-free structural and scope validation.
+
+Validate the example locally:
+
+```bash
+python3 scripts/validate_task_manifest.py examples/task-manifest.v0.1.json
+python3 -m unittest discover -s tests/python -v
+```
+
+This is an experimental local contract, not a live A2A transport or execution service. Validation does not authenticate identity, prove provider consent, execute a task, or certify an agent as safe. The manifest must not be treated as authorization to perform external actions.
+
 ## Documentation
 
 - [Technical whitepaper](docs/WHITEPAPER.md) — problem, design principles, test model, scope, and roadmap.
