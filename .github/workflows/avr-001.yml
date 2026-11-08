@@ -12,6 +12,8 @@ on:
   pull_request:
     paths:
       - "tests/avr-001/**"
+      - "tests/python/**"
+      - "examples/**"
       - "scripts/**"
       - ".github/workflows/avr-001.yml"
       - "README.md"
@@ -84,6 +86,12 @@ jobs:
           anvil --version
 
       - name: Run AVR-001
+        run: bash scripts/run-avr-001.sh
+
+      - name: Run AVR-001 custom scenarios
+        env:
+          AVERRAIL_SCENARIOS_FILE: examples/avr-001-scenarios.json
+          AVERRAIL_REPORT_DIR: reports/custom
         run: bash scripts/run-avr-001.sh
 
       - name: Upload AVR-001 reports
