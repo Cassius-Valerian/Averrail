@@ -1,12 +1,15 @@
 import copy
 import json
+import sys
 import unittest
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from validate_task_manifest import ManifestError, validate_manifest
 
 
-ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = json.loads((ROOT / "examples" / "task-manifest.v0.1.json").read_text(encoding="utf-8"))
 
 
@@ -35,7 +38,7 @@ class TaskManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "different identities"):
             validate_manifest(data)
 
-    def test_unknown_tool_scope_is_not_accepted_as_extra_field(self):
+    def test_unknown_authorization_field_is_rejected(self):
         data = copy.deepcopy(EXAMPLE)
         data["authorization"]["unrestricted"] = True
         with self.assertRaisesRegex(ManifestError, "unsupported fields"):
