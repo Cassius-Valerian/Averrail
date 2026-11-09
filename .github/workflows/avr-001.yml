@@ -75,6 +75,15 @@ jobs:
           AVERRAIL_REPORT_DIR: reports/guided-demo
         run: python3 scripts/averrail.py demo
 
+      - name: Run guided CLI with simulated user input
+        env:
+          AVERRAIL_REPORT_DIR: reports/guided-interactive
+        run: |
+          printf '%s\\n' \
+            '0x1111111111111111111111111111111111111111' \
+            '0x3333333333333333333333333333333333333333' \
+            | python3 scripts/averrail.py guided
+
       - name: Verify custom and guided report provenance
         run: |
           python3 - <<'PY'
@@ -85,6 +94,7 @@ jobs:
           for report_dir, expected_total in [
               ("reports/custom", 9),
               ("reports/guided-demo", 9),
+              ("reports/guided-interactive", 9),
           ]:
               root = Path(report_dir)
               report = json.loads((root / "avr-001-run.json").read_text(encoding="utf-8"))
