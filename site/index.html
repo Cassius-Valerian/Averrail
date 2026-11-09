@@ -26,10 +26,10 @@
   <p>Turn permission expectations into executable checks. Reproduce the result. Know exactly what it proves.</p>
   <p class="meta">Long-term direction: a portable permission-assurance layer for agentic systems. Today: a focused, local conformance-testing toolkit.</p>
   <div class="actions">
-    <a class="btn primary" href="https://github.com/Cassius-Valerian/Averrail#run-avr-001">RUN THE FIRST TEST KIT</a>
+    <a class="btn primary" href="https://github.com/Cassius-Valerian/Averrail#run-averrail">RUN THE FIRST TEST KIT</a>
     <a class="btn" href="./whitepaper.html">READ THE WHITEPAPER</a>
   </div>
-  <span class="tag">EARLY DEVELOPMENT · AVR-001</span>
+  <span class="tag">1.0 CANDIDATE · AVR-001</span>
   <p class="meta">Current target: MetaMask Delegation Framework · AllowedTargetsEnforcer</p>
 </section>
 
@@ -49,14 +49,14 @@
 <section id="avr001" class="section">
   <div class="wrap">
     <h2>First test pack · AVR-001</h2>
-    <p class="section-intro">Seven Solidity cases target MetaMask's AllowedTargetsEnforcer at upstream ref v1.3.0. An optional JSON scenario file generates bounded test cases without executing user-supplied Solidity.</p>
+    <p class="section-intro">Seven Solidity cases target MetaMask's AllowedTargetsEnforcer at upstream ref v1.3.0. The guided CLI adds a quick demo and a two-address allow/deny test, so users do not need to edit JSON. Advanced JSON scenarios remain optional.</p>
     <div class="grid">
       <article class="card"><h3>Positive cases</h3><p>Two listed-target cases must be accepted by the enforcer.</p></article>
       <article class="card"><h3>Negative cases</h3><p>Unlisted targets and empty terms must be rejected.</p></article>
       <article class="card"><h3>Boundary cases</h3><p>Malformed terms and unsupported call or execution modes are checked.</p></article>
     </div>
-    <div style="margin-top:22px" class="code">bash scripts/run-avr-001.sh</div>
-    <p class="meta">Requires Git, Foundry, and Python 3. Runs against a temporary upstream checkout in a local EVM. No wallet connection, key, signature, or mainnet transaction.</p>
+    <div style="margin-top:22px" class="code">python3 scripts/averrail.py</div>
+    <p class="meta">Choose Quick demo, Guided test, or Baseline suite. Requires Git, Foundry, and Python 3. Runs against a temporary upstream checkout in a local EVM. No wallet connection, key, signature, or mainnet transaction.</p>
     <p><a href="https://github.com/Cassius-Valerian/Averrail/actions">View GitHub Actions runs →</a> · <a href="https://github.com/Cassius-Valerian/Averrail/blob/main/ROADMAP.md">Read the roadmap →</a></p>
   </div>
 </section>

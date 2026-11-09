@@ -2,25 +2,30 @@
 
 Thank you for considering a contribution.
 
-AVERRAIL is in early development. The current project is a narrow permission-conformance test kit, not a general agent benchmark or security certification.
+AVERRAIL is in early development. The 1.0 candidate is a focused local permission-conformance test kit, not a general agent benchmark or security certification.
 
 ## Best contributions right now
 
 1. Reproduce AVR-001 from a clean environment.
-2. Review test assumptions against MetaMask Delegation Framework at the pinned upstream ref.
-3. Propose focused negative or boundary cases.
-4. Improve the local runner, report clarity, and troubleshooting guidance.
-5. Discuss one concrete developer problem before proposing a new adapter.
+2. Run the guided CLI without authoring JSON and report usability problems.
+3. Review test assumptions against MetaMask Delegation Framework at the pinned upstream ref.
+4. Propose focused negative or boundary cases.
+5. Improve the local runner, report clarity, and troubleshooting guidance.
+6. Discuss one concrete developer problem before proposing a new adapter.
+
+## Development checks
+
+```bash
+python3 -m unittest discover -s tests/python -v
+python3 scripts/averrail.py
+python3 scripts/averrail.py baseline
+```
+
+A full AVR-001 run requires Git, Foundry, and Python 3.
 
 ## Before opening an issue
 
-For a test failure, include:
-- AVERRAIL commit;
-- upstream repository and ref;
-- Foundry version;
-- operating system;
-- exact command;
-- relevant output.
+For a test failure, include the AVERRAIL commit, upstream repository and ref, Foundry version, operating system, exact command, and relevant output.
 
 Never include private keys, seed phrases, passwords, access tokens, or sensitive wallet data.
 

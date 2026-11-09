@@ -2,7 +2,7 @@
 
 The roadmap is intentionally sequential. Each stage must produce a working, independently checkable result before the next one begins.
 
-## Stage 1 — Prove the first test kit (current)
+## Stage 1 — Prove and package the first test kit (1.0 candidate)
 
 **Target:** MetaMask Delegation Framework <code>AllowedTargetsEnforcer</code>, upstream ref <code>v1.3.0</code>.
 
@@ -10,11 +10,17 @@ The roadmap is intentionally sequential. Each stage must produce a working, inde
 - [x] Add seven baseline Solidity cases.
 - [x] Add a standalone Foundry runner.
 - [x] Generate bounded custom scenarios from JSON without executing user-supplied Solidity.
+- [x] Add a guided CLI so users can run a demo or enter two addresses without editing JSON.
 - [x] Produce JUnit XML and versioned JSON reports.
-- [x] Run Python, baseline, and custom tests in GitHub Actions.
-- [ ] Ask an independent developer to reproduce the run.
+- [x] Preserve the exact scenario input beside custom-run reports.
+- [x] Run Python, baseline, custom-scenario, and no-JSON demo tests in GitHub Actions.
+- [ ] Ask an independent developer to reproduce the run from a clean environment.
 - [ ] Obtain an independent review of the test assumptions against the pinned upstream source.
 - [ ] Expand boundary coverage based on review findings.
+- [ ] Select and publish an explicit open-source license.
+- [ ] Complete a secret scan of the full Git history before changing repository visibility.
+
+**1.0 boundary:** a local developer test kit, not a hosted web service, agent runtime firewall, general PDP/PEP, MCP/A2A integration, certification, or marketplace.
 
 ## Stage 2 — Build the smallest adapter contract
 

@@ -12,6 +12,7 @@ on:
       - "README.md"
       - "ROADMAP.md"
       - "CONTRIBUTING.md"
+      - "SECURITY.md"
   pull_request:
     paths:
       - "tests/**"
@@ -23,6 +24,7 @@ on:
       - "README.md"
       - "ROADMAP.md"
       - "CONTRIBUTING.md"
+      - "SECURITY.md"
   workflow_dispatch:
 
 permissions:
@@ -68,29 +70,37 @@ jobs:
           AVERRAIL_REPORT_DIR: reports/custom
         run: bash scripts/run-avr-001.sh
 
-      - name: Verify custom report provenance
+      - name: Run guided CLI demo (no JSON authoring)
+        env:
+          AVERRAIL_REPORT_DIR: reports/guided-demo
+        run: python3 scripts/averrail.py demo
+
+      - name: Verify custom and guided report provenance
         run: |
           python3 - <<'PY'
           import hashlib
           import json
           from pathlib import Path
 
-          report = json.loads(Path("reports/custom/avr-001-run.json").read_text(encoding="utf-8"))
-          source = Path("examples/avr-001-scenarios.json").read_bytes()
-          config = report["scenario_config"]
+          for report_dir, expected_total in [
+              ("reports/custom", 9),
+              ("reports/guided-demo", 9),
+          ]:
+              root = Path(report_dir)
+              report = json.loads((root / "avr-001-run.json").read_text(encoding="utf-8"))
+              snapshot = root / "avr-001-scenarios.json"
+              config = report["scenario_config"]
 
-          assert report["result"] == "passed", report["result"]
-          assert report["test_counts"] == {
-              "total": 9, "passed": 9, "failed": 0, "errors": 0, "skipped": 0
-          }, report["test_counts"]
-          assert config["file_name"] == "avr-001-scenarios.json", config
-          assert config["sha256"] == hashlib.sha256(source).hexdigest(), config
-          assert config["schema_version"] == "1.0.0", config
-          assert config["scenario_count"] == 2, config
-          assert config["scenario_ids"] == [
-              "allow_listed_target", "deny_unlisted_target"
-          ], config
-          print("Custom scenario report provenance verified.")
+              assert report["result"] == "passed", report["result"]
+              assert report["test_counts"] == {
+                  "total": expected_total, "passed": expected_total,
+                  "failed": 0, "errors": 0, "skipped": 0
+              }, report["test_counts"]
+              assert config["snapshot_file"] == snapshot.name, config
+              assert config["sha256"] == hashlib.sha256(snapshot.read_bytes()).hexdigest(), config
+              assert config["schema_version"] == "1.0.0", config
+              assert config["scenario_count"] == 2, config
+          print("Custom and no-JSON guided report provenance verified.")
           PY
 
       - name: Upload AVR-001 reports

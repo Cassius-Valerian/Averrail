@@ -1,6 +1,6 @@
 # AVERRAIL Product Architecture
 
-**Product and technical boundaries · Draft v0.3 · 9 November 2026**
+**Product and technical boundaries · Draft v0.4 · 9 November 2026**
 
 ## Product definition
 
@@ -8,7 +8,7 @@
 
 Its job is to make permission behavior around agent-authorized actions testable, explainable, and reproducible.
 
-**Today:** AVERRAIL is a local conformance-testing toolkit. AVR-001 tests one real Solidity enforcer.
+**Today:** AVERRAIL 1.0 is a local conformance-testing toolkit. AVR-001 tests one real Solidity enforcer with built-in, guided, and advanced scenario entry points.
 
 **Later:** adapters may test policy decisions and runtime enforcement at agent-tool and agent-to-agent boundaries. These are future capabilities, not current features.
 
@@ -53,9 +53,37 @@ A policy decision without enforcement is not enough. A test of a policy engine i
 | **Test packs** | Allowed, denied, malformed, and boundary cases | AVR-001 implemented |
 | **Adapters** | Connect test cases to real PDP/PEP implementations | Local EVM adapter implemented; common contract not yet stable |
 | **Runner** | Execute in a controlled environment and clean up | Foundry runner implemented |
-| **Evidence** | Record versions, inputs, test results, and limits | JUnit and JSON reports implemented |
+| **Evidence** | Record versions, inputs, test results, and limits | JUnit and JSON reports implemented; custom input snapshot retained |
 
-The core workflow stays the same as AVERRAIL adds targets. A new integration should not create an entirely new product surface.
+## User entry points in 1.0
+
+The first release does not require users to author JSON.
+
+~~~text
+python3 scripts/averrail.py
+   |
+   +-- Quick demo
+   |     Uses two deterministic fixture addresses
+   |
+   +-- Guided test
+   |     User enters one allowed and one blocked target
+   |
+   +-- Baseline suite
+         Runs the seven built-in conformance cases
+                 |
+                 v
+      Bounded scenario JSON (generated internally)
+                 |
+                 v
+      Foundry against pinned upstream source
+                 |
+                 v
+      JUnit + JSON report + scenario input snapshot
+~~~
+
+Advanced users may continue to provide a bounded JSON scenario file directly. Both entry paths use the same schema validation and Solidity test generator. Arbitrary Solidity or shell commands are not accepted as scenario input.
+
+The guided workflow currently needs Git, Python 3, and Foundry in a local development environment. **There is no hosted browser-based test runner in 1.0.** A future web interface would need a secure execution service; a static page alone cannot execute Foundry.
 
 ## Standards and integrations
 
@@ -89,14 +117,14 @@ Build a small comparable test set and evaluate both against a real developer use
 
 The long-term opportunity is a shared trust and evidence layer that independent developers and agent builders can extend. A directory, work-commissioning marketplace, or paid exchange is a later business hypothesis—not part of the current MVP.
 
-## Non-goals for the MVP
+## Non-goals for 1.0
 
 - A new agent communication or task protocol.
 - A custom policy language.
 - A universal agent safety score.
 - A general-purpose runtime firewall.
 - Wallet custody, private-key handling, or transaction broadcasting.
-- Hosted agent execution.
+- Hosted agent execution or browser-based testing.
 - A marketplace, payment rail, token, or escrow service.
 
 ## Design rules
@@ -111,4 +139,4 @@ The long-term opportunity is a shared trust and evidence layer that independent 
 
 ## Success criterion
 
-A developer unfamiliar with AVERRAIL can clone the repository, run AVR-001, inspect the report, and explain exactly what it proves. The next adapter is added only when a real developer use case and reproducible test target have been identified.
+A developer unfamiliar with AVERRAIL can start with the guided CLI without writing JSON, run AVR-001, inspect the report and exact scenario snapshot, and explain exactly what the result proves. The next adapter is added only when a real developer use case and reproducible test target have been identified.

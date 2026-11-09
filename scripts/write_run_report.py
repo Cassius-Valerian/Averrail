@@ -3,10 +3,12 @@
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -32,6 +34,7 @@ def main() -> int:
         return 2
 
     scenario_config = None
+    snapshot_name = None
     if args.scenario_file:
         scenario_path = Path(args.scenario_file)
         try:
@@ -53,8 +56,10 @@ def main() -> int:
             for row in scenario_rows
             if isinstance(row, dict) and isinstance(row.get("id"), str)
         ]
+        snapshot_name = "avr-001-scenarios.json"
         scenario_config = {
             "file_name": args.scenario_name or scenario_path.name,
+            "snapshot_file": snapshot_name,
             "sha256": hashlib.sha256(scenario_bytes).hexdigest(),
             "schema_version": scenario_document.get("schema_version"),
             "scenario_count": len(scenario_rows),
@@ -92,9 +97,17 @@ def main() -> int:
 
     total = len(test_cases)
     passed = total - failures - errors - skipped
-    result = "passed" if args.exit_code == 0 and total > 0 and failures == 0 and errors == 0 and skipped == 0 else ("incomplete" if args.exit_code == 0 and total > 0 and skipped > 0 and failures == 0 and errors == 0 else "failed")
+    result = (
+        "passed"
+        if args.exit_code == 0 and total > 0 and failures == 0 and errors == 0 and skipped == 0
+        else (
+            "incomplete"
+            if args.exit_code == 0 and total > 0 and skipped > 0 and failures == 0 and errors == 0
+            else "failed"
+        )
+    )
     report = {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "product": "AVERRAIL",
         "suite": "AVR-001",
         "target": "MetaMask Delegation Framework / AllowedTargetsEnforcer",
@@ -132,13 +145,20 @@ def main() -> int:
             "This is not a security audit, certification, or guarantee of safety.",
         ],
     }
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    if args.scenario_file and snapshot_name:
+        snapshot_path = output_path.parent / snapshot_name
+        shutil.copyfile(Path(args.scenario_file), snapshot_path)
+        print(f"AVERRAIL scenario snapshot: {snapshot_path}")
+
     output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"AVERRAIL report status: {result} ({passed}/{total} passed)")
     if total == 0:
         print("AVERRAIL: JUnit report contains no test cases; refusing to mark the run as passed.", file=sys.stderr)
         return 3
     return 0 if result == "passed" else 1
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

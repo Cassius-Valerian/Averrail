@@ -1,10 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080d18">
-<meta name="description" content="AVERRAIL technical whitepaper: permission conformance for agent-authorized actions.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d18"><meta name="description" content="AVERRAIL technical whitepaper: permission conformance for agent-authorized actions.">
 <title>AVERRAIL — Technical Whitepaper</title>
 <style>
 :root{color-scheme:dark;--bg:#080d18;--surface:#101a2b;--line:#24344d;--text:#e8eef8;--muted:#9aabc2;--cyan:#76d7e8;--max:880px}
@@ -14,108 +12,32 @@
 <body>
 <header class="wrap nav"><a href="./">← AVERRAIL HOME</a></header>
 <main class="wrap doc">
-<div class="eyebrow">Technical whitepaper · Draft v0.2 · 9 November 2026</div>
-<h1>AVERRAIL</h1>
-<p class="subtitle">A portable permission-assurance layer for agentic systems</p>
-<p class="note">Long-term direction: a portable permission-assurance layer. Current implementation: a local conformance-testing toolkit with one real Solidity target. MCP and A2A integrations are future work, not existing features.</p>
-
+<div class="eyebrow">Technical whitepaper · Draft v0.3 · 9 November 2026</div>
+<h1>AVERRAIL</h1><p class="subtitle">A portable permission-assurance layer for agentic systems</p>
+<p class="note">1.0 candidate: a local conformance-testing toolkit for one real Solidity enforcement component. The guided CLI does not require JSON authoring. MCP/A2A integrations and browser-hosted execution remain future work.</p>
 <blockquote><strong>Thesis.</strong> Permission expectations should be executable tests, and test results should carry enough provenance to be independently reproduced.</blockquote>
-
-<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol>
-<li><a href="#problem">The problem</a></li>
-<li><a href="#role">AVERRAIL's role</a></li>
-<li><a href="#avr001">Current implementation: AVR-001</a></li>
-<li><a href="#architecture">Architecture</a></li>
-<li><a href="#standards">Interoperability with MCP and A2A</a></li>
-<li><a href="#security">Security model and limitations</a></li>
-<li><a href="#roadmap">Product roadmap</a></li>
-</ol></nav>
-
-<h2 id="problem">1. The problem</h2>
-<p>AI agents can request actions through tools, accounts, and connected services. Each connection creates a permission boundary: which action may be requested, by whom, against which target, and under what conditions. A policy is only meaningful if its enforcement behavior can be tested.</p>
-<p>A useful verification process must distinguish three layers:</p>
-<ol><li><strong>Permission validation:</strong> did the enforcement component accept or reject the request according to the policy?</li><li><strong>Execution outcome:</strong> did the requested operation actually execute?</li><li><strong>Postcondition:</strong> did execution produce the intended resulting state?</li></ol>
-<p>AVR-001 currently tests the first layer only.</p>
-
-<h2 id="role">2. AVERRAIL's role</h2>
-<p>AVERRAIL is being built to verify permission behavior around agent-authorized actions. It does not decide whether an AI agent is intelligent or generally safe.</p>
-<p>Keep three responsibilities separate: a <strong>Policy Decision Point (PDP)</strong> evaluates a request; a <strong>Policy Enforcement Point (PEP)</strong> allows or blocks the real action; AVERRAIL supplies tests and evidence for that real path. AVERRAIL does not currently provide a general PDP or PEP.</p>
-<table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
-<tr><td>Test pack</td><td>Defines expected allow, deny, malformed, and boundary cases.</td></tr>
-<tr><td>Adapter</td><td>Connects the test workflow to the real enforcement implementation.</td></tr>
-<tr><td>Runner</td><td>Executes cases in a controlled environment.</td></tr>
-<tr><td>Evidence report</td><td>Records implementation version, toolchain, cases, and outcomes.</td></tr>
-</tbody></table>
-
-<h2 id="avr001">3. Current implementation: AVR-001</h2>
-<h3>3.1 Target and method</h3>
-<p>AVR-001 tests MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>, using upstream ref <code>v1.3.0</code> by default. The runner clones the upstream project, copies the AVERRAIL Solidity tests into its Foundry test tree, runs them in a local EVM, writes JUnit and JSON reports, then removes the temporary checkout.</p>
-<p>No live wallet, private key, signature, mainnet connection, or real asset is involved.</p>
-<h3>3.2 Current coverage</h3>
-<table><thead><tr><th>Case</th><th>Expected behavior</th></tr></thead><tbody>
-<tr><td>Listed target</td><td>Accept</td></tr><tr><td>Second listed target</td><td>Accept</td></tr><tr><td>Unlisted target</td><td>Revert</td></tr><tr><td>Empty terms</td><td>Revert</td></tr><tr><td>Malformed terms length</td><td>Revert</td></tr><tr><td>Unsupported batch call type</td><td>Revert</td></tr><tr><td>Unsupported try execution mode</td><td>Revert</td></tr>
-</tbody></table>
-<h3>3.3 Verified cloud run</h3>
-<p>GitHub Actions run <a href="https://github.com/Cassius-Valerian/Averrail/actions/runs/42597042265">#47</a> completed successfully in a hosted Ubuntu environment: 16 Python unit tests, 7 baseline Foundry tests, and 9 Foundry tests in the custom-scenario run. The custom run includes the seven baseline tests plus two generated scenarios. CI also checked the custom report's scenario hash and metadata.</p>
-<p class="muted">This verifies that this test workflow ran successfully in that environment. It is not an independent security review or proof of complete coverage.</p>
-
-<h2 id="architecture">4. Architecture</h2>
-<pre>Test expectations
-       |
-       v
-   Test pack
-       |
-       v
-     Adapter  &lt;--- real target implementation
-       |
-       v
- Local runner
-       |
-       v
- JUnit + JSON evidence</pre>
-<p>Reports should identify the AVERRAIL commit, upstream repository and resolved commit, test pack and scenario input, toolchain version, and individual test outcomes. Results must remain traceable to the conditions under which they were produced.</p>
-
-<h2 id="standards">5. Interoperability with MCP and A2A</h2>
-<p>AVERRAIL should integrate with existing standards rather than create a competing agent communication or task protocol.</p>
-<h3>5.1 MCP</h3>
-<p>MCP standardizes tool and resource interaction. Its 2026-07-28 release adds method and tool-name headers for Streamable HTTP routing and hardens authorization. The authorization model is transport-specific: future AVERRAIL tests must target the actual server or gateway policy, not assume every MCP server implements the same per-tool checks. A useful first fixture is one public tool and one protected tool, tested with no credentials, valid credentials, insufficient scope, and malformed requests.</p>
-<h3>5.2 A2A</h3>
-<p>A2A standardizes agent discovery, messages, tasks, and artifacts. A2A servers authorize authenticated requests using their own policies. <code>TASK_STATE_AUTH_REQUIRED</code> signals that further authorization is needed; it does not itself grant permission. Scope, validity, and revocation semantics depend on the implementation, credential issuer, or extension. AVERRAIL should test the actual authorization check before a delegated action and reuse the A2A task model.</p>
-<h3>5.3 Policy engines</h3>
-<p>Do not build a custom policy language yet. Evaluate <strong>OPA</strong>, a general-purpose policy engine that separates decisions from enforcement, and <strong>Cedar</strong>, an authorization-specific engine that evaluates principal, action, resource, and context. Compare them against one real use case before choosing an integration.</p>
-<h3>5.4 Clear boundary</h3>
-<table><thead><tr><th>Concern</th><th>Primary responsibility</th></tr></thead><tbody>
-<tr><td>Tool and resource interaction</td><td>MCP</td></tr>
-<tr><td>Agent discovery and agent-to-agent task communication</td><td>A2A</td></tr>
-<tr><td>Policy decision</td><td>Application or selected PDP</td></tr>
-<tr><td>Action enforcement</td><td>Actual server, gateway, account, or service</td></tr>
-<tr><td>Conformance tests and evidence</td><td>AVERRAIL</td></tr>
-</tbody></table>
-
-<h2 id="security">6. Security model and limitations</h2>
-<p>AVR-001 tests permission validation for one upstream enforcer and a small set of cases. It does not cover every input, every enforcer, every smart account, live network state, arbitrary agents or MCP servers, or all execution outcomes and postconditions.</p>
-<p>A passing result means only that the stated assertions matched the targeted implementation under the recorded conditions. AVERRAIL must not request wallet secrets, sign or broadcast transactions, run arbitrary user-supplied source code, or claim universal agent safety.</p>
-
-<h2 id="roadmap">7. Product roadmap</h2>
-<ol>
-<li><strong>Reproducible test kit:</strong> independently reproduce AVR-001, review assumptions, and improve boundary coverage.</li>
-<li><strong>Adapter and policy-engine evaluation:</strong> define a minimal adapter and compare OPA/Cedar against the same real test cases.</li>
-<li><strong>MCP integration:</strong> test one local server/gateway with public and protected tools.</li>
-<li><strong>A2A integration:</strong> test authorization before a delegated task action, reusing the standard task model.</li>
-<li><strong>Extension ecosystem:</strong> consider third-party packs, discovery, and an exchange only after real adoption.</li>
-</ol>
-<p>The first milestone is intentionally modest: let a developer run a known test pack against a known permission implementation and reproduce the result. The platform should grow from verified use cases, not from a large protocol drafted before real users need it.</p>
-
-<blockquote><strong>AVERRAIL — Test the permission boundary. Keep the evidence.</strong></blockquote>
-
-<h2>References</h2>
-<ul>
-<li><a href="https://github.com/MetaMask/delegation-framework/blob/v1.3.0/src/enforcers/AllowedTargetsEnforcer.sol">MetaMask AllowedTargetsEnforcer at v1.3.0</a></li>
-<li><a href="https://book.getfoundry.sh/">Foundry documentation</a></li>
-<li><a href="https://a2a-protocol.org/v1.0.0/specification/">A2A Protocol specification v1.0.0</a></li>
-<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP authorization specification</a></li>
-</ul>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#problem">The problem</a></li><li><a href="#role">AVERRAIL's role</a></li><li><a href="#avr001">Current implementation</a></li><li><a href="#guided">A simpler user path</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#standards">Interoperability</a></li><li><a href="#security">Limitations</a></li><li><a href="#roadmap">Roadmap</a></li></ol></nav>
+<h2 id="problem">1. The problem</h2><p>AI agents can request actions through tools, accounts, and connected services. Each connection creates a permission boundary. A policy is only meaningful if its enforcement behavior can be tested. Verification must distinguish permission validation, execution outcome, and postcondition. AVR-001 currently tests the first layer only.</p>
+<h2 id="role">2. AVERRAIL's role</h2><p>A <strong>Policy Decision Point (PDP)</strong> evaluates a request. A <strong>Policy Enforcement Point (PEP)</strong> allows or blocks the real action. AVERRAIL supplies tests and evidence for the actual decision/enforcement path; it does not currently provide a general PDP or PEP.</p>
+<table><thead><tr><th>Component</th><th>Responsibility</th><th>1.0 candidate status</th></tr></thead><tbody><tr><td>Test pack</td><td>Allowed, denied, malformed, boundary cases</td><td>AVR-001</td></tr><tr><td>Adapter</td><td>Connects tests to real enforcement</td><td>One local EVM target</td></tr><tr><td>Runner</td><td>Controlled test execution</td><td>Foundry</td></tr><tr><td>Evidence</td><td>Versions, cases, results, limitations</td><td>JUnit and JSON; snapshot retained</td></tr></tbody></table>
+<h2 id="avr001">3. Current implementation: AVR-001</h2><p>AVR-001 tests MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> at upstream ref <code>v1.3.0</code>. It runs the AVERRAIL Solidity checks in a temporary local Foundry EVM, writes JUnit and JSON reports, preserves scenario input, and removes the temporary checkout.</p><table><thead><tr><th>Case</th><th>Expected behavior</th></tr></thead><tbody><tr><td>Listed target</td><td>Accept</td></tr><tr><td>Second listed target</td><td>Accept</td></tr><tr><td>Unlisted target</td><td>Revert</td></tr><tr><td>Empty terms</td><td>Revert</td></tr><tr><td>Malformed terms length</td><td>Revert</td></tr><tr><td>Unsupported batch call type</td><td>Revert</td></tr><tr><td>Unsupported try execution mode</td><td>Revert</td></tr></tbody></table><p>No live wallet, private key, signature, mainnet connection, or real asset is involved.</p>
+<h2 id="guided">4. A simpler user path — no JSON authoring</h2><pre>python3 scripts/averrail.py</pre><ul><li><strong>Quick demo:</strong> built-in allow/deny cases; no input needed.</li><li><strong>Guided test:</strong> enter one target to allow and one to block.</li><li><strong>Baseline suite:</strong> run the seven built-in checks.</li></ul><p>The guided flow validates the addresses, creates a bounded scenario internally, then uses the same Solidity generator and Foundry runner as the advanced path. The exact input is saved beside the report and its SHA-256 recorded. Advanced users can still use JSON.</p><p><strong>Requirements:</strong> Git, Python 3, Foundry, and a local development environment. There is no hosted browser-based test runner in 1.0.</p>
+<h2 id="architecture">5. Architecture</h2><pre>User entry: Quick demo / Guided CLI / Advanced JSON
+                    |
+                    v
+            Bounded scenarios
+                    |
+                    v
+             AVR-001 test pack
+                    |
+                    v
+        Local EVM adapter + Foundry
+                    |
+                    v
+       JUnit + JSON + input snapshot</pre><p>Reports identify the AVERRAIL commit, upstream ref and resolved commit, toolchain, scenarios, test counts, and limitations. A passing result proves only the stated assertions under the recorded conditions.</p>
+<h2 id="standards">6. Interoperability with MCP, A2A, OPA, and Cedar</h2><h3>MCP — agent to tools</h3><p>MCP standardizes tool/resource interaction. A future adapter must test the actual server or gateway policy. Authorization behavior is transport-specific.</p><h3>A2A — agent to agent</h3><p>A2A standardizes agent discovery and task exchange. <code>TASK_STATE_AUTH_REQUIRED</code> requests authorization; it does not itself grant permission. AVERRAIL should reuse A2A's task model.</p><h3>Policy engines</h3><p>OPA and Cedar are candidates, not selections. Compare them against one real developer use case before choosing an integration.</p>
+<h2 id="security">7. Security model and limitations</h2><p>AVR-001 tests permission validation for one upstream enforcer and a small set of cases. It does not test every input, live network state, arbitrary agents or MCP servers, execution outcomes, or postconditions. It is not an audit or security certification. AVERRAIL does not request secrets, sign or broadcast transactions, or run arbitrary user-provided Solidity.</p>
+<h2 id="roadmap">8. Roadmap and release boundary</h2><ol><li>Prove and package the test kit, including independent reproduction and review.</li><li>Stabilize a minimal adapter contract.</li><li>Test one real MCP permission boundary.</li><li>Test one real A2A delegation boundary.</li><li>Open third-party extensions, and consider an exchange only if adoption justifies it.</li></ol><p class="note">AVERRAIL 1.0 is a local developer test kit, not a hosted service, general runtime firewall, MCP/A2A integration, certification, wallet service, or marketplace.</p>
 </main>
-<footer class="wrap footer">AVERRAIL · Draft v0.3 · 9 November 2026</footer>
-</body>
-</html>
+<footer class="wrap footer">AVERRAIL · Permission behavior should be testable, not assumed.</footer>
+</body></html>
