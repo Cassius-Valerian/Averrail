@@ -24,6 +24,7 @@
   <h1>AVERRAIL</h1>
   <p class="lead">Agent permissions.<br>Tested, not assumed.</p>
   <p>Turn permission expectations into executable checks. Reproduce the result. Know exactly what it proves.</p>
+  <p class="meta">Long-term direction: a portable permission-assurance layer for agentic systems. Today: a focused, local conformance-testing toolkit.</p>
   <div class="actions">
     <a class="btn primary" href="https://github.com/Cassius-Valerian/Averrail#run-avr-001">RUN THE FIRST TEST KIT</a>
     <a class="btn" href="./whitepaper.html">READ THE WHITEPAPER</a>
@@ -35,7 +36,7 @@
 <section id="approach" class="section">
   <div class="wrap">
     <h2>One focused job</h2>
-    <p class="section-intro">AVERRAIL tests whether a permission-enforcement component behaves as expected under defined conditions. It starts with one real upstream implementation—not a universal claim about every AI agent.</p>
+    <p class="section-intro">AVERRAIL is being built toward a shared verification layer for permissions around agent actions. The current product tests one real upstream enforcement component; future adapters will target real tool servers, gateways, and agent handoffs.</p>
     <div class="flow" aria-label="AVERRAIL workflow">
       <div>Test pack<span>Expected allow / deny behavior</span></div>
       <div>Adapter<span>Real target implementation</span></div>
@@ -78,10 +79,10 @@
   <div class="wrap">
     <h2>Built to integrate, not compete</h2>
     <div class="grid two">
-      <article class="card"><h3>MCP</h3><p>Use MCP for tool and resource interaction. A future AVERRAIL adapter may test permission enforcement around an MCP server.</p></article>
-      <article class="card"><h3>A2A</h3><p>Use A2A for agent discovery and agent-to-agent task communication. A future adapter may test policy and delegation evidence around task handoffs.</p></article>
+      <article class="card"><h3>MCP</h3><p>MCP standardizes tool/resource interaction. A future AVERRAIL adapter will test the actual server or gateway policy at the tool-call boundary; MCP authorization is transport-specific.</p></article>
+      <article class="card"><h3>A2A</h3><p>A2A standardizes agent discovery and task exchange. A future adapter will test whether authorization is checked before a delegated action; <code>AUTH_REQUIRED</code> is a request for authorization, not a permission grant.</p></article>
     </div>
-    <p class="meta">MCP and A2A integrations are planned, not implemented. AVERRAIL does not define a replacement transport or task protocol.</p>
+    <p class="meta">MCP and A2A integrations are planned, not implemented. AVERRAIL does not define a replacement transport or task protocol. Policy-engine options such as OPA and Cedar will be evaluated before choosing an integration.</p>
   </div>
 </section>
 
@@ -90,8 +91,8 @@
     <h2>Build in the right order</h2>
     <div class="grid">
       <article class="card"><h3>01 · Prove</h3><p>Independent reproduction and stronger tests for the first permission target.</p></article>
-      <article class="card"><h3>02 · Generalize</h3><p>A small adapter interface and a second real integration selected from developer needs.</p></article>
-      <article class="card"><h3>03 · Extend</h3><p>Third-party test packs and, much later, a discovery or service exchange if adoption justifies it.</p></article>
+      <article class="card"><h3>02 · Generalize</h3><p>A minimal adapter interface and an evidence-based evaluation of existing policy engines.</p></article>
+      <article class="card"><h3>03 · Extend</h3><p>Real MCP and A2A integrations first; third-party extensions and an exchange only if adoption justifies them.</p></article>
     </div>
   </div>
 </section>

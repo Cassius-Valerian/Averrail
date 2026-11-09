@@ -16,8 +16,8 @@
 <main class="wrap doc">
 <div class="eyebrow">Technical whitepaper · Draft v0.2 · 9 November 2026</div>
 <h1>AVERRAIL</h1>
-<p class="subtitle">Permission Conformance for Agent-Authorized Actions</p>
-<p class="note">This document describes an early developer-tool project. The current implementation is intentionally narrow. Proposed MCP and A2A integrations are future work, not existing features.</p>
+<p class="subtitle">A portable permission-assurance layer for agentic systems</p>
+<p class="note">Long-term direction: a portable permission-assurance layer. Current implementation: a local conformance-testing toolkit with one real Solidity target. MCP and A2A integrations are future work, not existing features.</p>
 
 <blockquote><strong>Thesis.</strong> Permission expectations should be executable tests, and test results should carry enough provenance to be independently reproduced.</blockquote>
 
@@ -38,7 +38,8 @@
 <p>AVR-001 currently tests the first layer only.</p>
 
 <h2 id="role">2. AVERRAIL's role</h2>
-<p>AVERRAIL tests a permission boundary. It does not decide whether an AI agent is intelligent, trustworthy, or generally safe.</p>
+<p>AVERRAIL is being built to verify permission behavior around agent-authorized actions. It does not decide whether an AI agent is intelligent or generally safe.</p>
+<p>Keep three responsibilities separate: a <strong>Policy Decision Point (PDP)</strong> evaluates a request; a <strong>Policy Enforcement Point (PEP)</strong> allows or blocks the real action; AVERRAIL supplies tests and evidence for that real path. AVERRAIL does not currently provide a general PDP or PEP.</p>
 <table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
 <tr><td>Test pack</td><td>Defines expected allow, deny, malformed, and boundary cases.</td></tr>
 <tr><td>Adapter</td><td>Connects the test workflow to the real enforcement implementation.</td></tr>
@@ -75,17 +76,20 @@
 <p>Reports should identify the AVERRAIL commit, upstream repository and resolved commit, test pack and scenario input, toolchain version, and individual test outcomes. Results must remain traceable to the conditions under which they were produced.</p>
 
 <h2 id="standards">5. Interoperability with MCP and A2A</h2>
-<p>AVERRAIL should integrate with existing standards rather than create a competing agent communication protocol.</p>
+<p>AVERRAIL should integrate with existing standards rather than create a competing agent communication or task protocol.</p>
 <h3>5.1 MCP</h3>
-<p>The Model Context Protocol standardizes how AI applications connect to servers that expose tools and resources. Its specification includes an authorization model for supported HTTP-based transports. A future AVERRAIL MCP adapter could test whether a configured tool policy and its enforcement implementation behave as expected. It would not replace MCP's message format or authorization flow.</p>
+<p>MCP standardizes tool and resource interaction. Its 2026-07-28 release adds method and tool-name headers for Streamable HTTP routing and hardens authorization. The authorization model is transport-specific: future AVERRAIL tests must target the actual server or gateway policy, not assume every MCP server implements the same per-tool checks. A useful first fixture is one public tool and one protected tool, tested with no credentials, valid credentials, insufficient scope, and malformed requests.</p>
 <h3>5.2 A2A</h3>
-<p>The Agent2Agent protocol standardizes communication between independent agent systems, including agent discovery, messages, tasks, and artifacts. A future AVERRAIL A2A integration could examine permission and delegation boundaries around task handoffs while relying on A2A for communication and task lifecycle.</p>
-<h3>5.3 Clear boundary</h3>
+<p>A2A standardizes agent discovery, messages, tasks, and artifacts. A2A servers authorize authenticated requests using their own policies. <code>TASK_STATE_AUTH_REQUIRED</code> signals that further authorization is needed; it does not itself grant permission. Scope, validity, and revocation semantics depend on the implementation, credential issuer, or extension. AVERRAIL should test the actual authorization check before a delegated action and reuse the A2A task model.</p>
+<h3>5.3 Policy engines</h3>
+<p>Do not build a custom policy language yet. Evaluate <strong>OPA</strong>, a general-purpose policy engine that separates decisions from enforcement, and <strong>Cedar</strong>, an authorization-specific engine that evaluates principal, action, resource, and context. Compare them against one real use case before choosing an integration.</p>
+<h3>5.4 Clear boundary</h3>
 <table><thead><tr><th>Concern</th><th>Primary responsibility</th></tr></thead><tbody>
 <tr><td>Tool and resource interaction</td><td>MCP</td></tr>
 <tr><td>Agent discovery and agent-to-agent task communication</td><td>A2A</td></tr>
-<tr><td>Permission test cases and conformance evidence</td><td>AVERRAIL</td></tr>
-<tr><td>Actual runtime enforcement</td><td>Connected wallet, server, account, or agent platform</td></tr>
+<tr><td>Policy decision</td><td>Application or selected PDP</td></tr>
+<tr><td>Action enforcement</td><td>Actual server, gateway, account, or service</td></tr>
+<tr><td>Conformance tests and evidence</td><td>AVERRAIL</td></tr>
 </tbody></table>
 
 <h2 id="security">6. Security model and limitations</h2>
@@ -95,10 +99,10 @@
 <h2 id="roadmap">7. Product roadmap</h2>
 <ol>
 <li><strong>Reproducible test kit:</strong> independently reproduce AVR-001, review assumptions, and improve boundary coverage.</li>
-<li><strong>Stable adapter interface:</strong> define the smallest interface needed to add another real enforcement target.</li>
-<li><strong>Agent-tool integration:</strong> evaluate one MCP permission-testing use case against a real local server.</li>
-<li><strong>Agent-to-agent integration:</strong> evaluate permission and delegation evidence around A2A task handoffs.</li>
-<li><strong>Extension ecosystem:</strong> consider third-party test packs and a service exchange only after the verification layer has real adoption.</li>
+<li><strong>Adapter and policy-engine evaluation:</strong> define a minimal adapter and compare OPA/Cedar against the same real test cases.</li>
+<li><strong>MCP integration:</strong> test one local server/gateway with public and protected tools.</li>
+<li><strong>A2A integration:</strong> test authorization before a delegated task action, reusing the standard task model.</li>
+<li><strong>Extension ecosystem:</strong> consider third-party packs, discovery, and an exchange only after real adoption.</li>
 </ol>
 <p>The first milestone is intentionally modest: let a developer run a known test pack against a known permission implementation and reproduce the result. The platform should grow from verified use cases, not from a large protocol drafted before real users need it.</p>
 
@@ -112,6 +116,6 @@
 <li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP authorization specification</a></li>
 </ul>
 </main>
-<footer class="wrap footer">AVERRAIL · Draft v0.2 · 9 November 2026</footer>
+<footer class="wrap footer">AVERRAIL · Draft v0.3 · 9 November 2026</footer>
 </body>
 </html>

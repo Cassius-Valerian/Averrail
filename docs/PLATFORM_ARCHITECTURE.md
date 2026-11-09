@@ -1,123 +1,114 @@
 # AVERRAIL Product Architecture
 
-**Product and technical boundaries · Draft v0.2 · 9 November 2026**
+**Product and technical boundaries · Draft v0.3 · 9 November 2026**
 
-## One-sentence definition
+## Product definition
 
-**AVERRAIL is a conformance-testing toolkit for permission enforcement around agent-authorized actions.**
+**AVERRAIL is being built toward a portable permission-assurance layer for agentic systems.**
 
-It turns permission expectations into executable tests and produces evidence that developers can reproduce.
+Its job is to make permission behavior around agent-authorized actions testable, explainable, and reproducible.
 
-## The one core workflow
+**Today:** AVERRAIL is a local conformance-testing toolkit. AVR-001 tests one real Solidity enforcer.
+
+**Later:** adapters may test policy decisions and runtime enforcement at agent-tool and agent-to-agent boundaries. These are future capabilities, not current features.
+
+## The problem AVERRAIL owns
+
+When an agent asks a tool, account, or service to do something, the system needs to decide whether that action is permitted and enforce the decision at the real boundary.
+
+Developers need evidence that the system:
+- allows actions that the policy permits;
+- rejects actions outside the policy;
+- handles missing, expired, or insufficient authorization correctly;
+- records which implementation and policy version produced the decision.
+
+AVERRAIL verifies this behavior. It does not replace the application that owns the data, identity, policy, or action.
+
+## The architecture: three roles
 
 ~~~text
-Developer defines expected permission behavior
-                   |
-                   v
-               Test pack
-                   |
-                   v
-      Adapter connects the real target
-                   |
-                   v
-       Runner executes controlled tests
-                   |
-                   v
-      Report records results + provenance
+Policy / authorization decision
+   Existing app logic, OPA, Cedar, or another PDP
+                    |
+                    v
+Actual enforcement point (PEP)
+   MCP server, gateway, smart account, or service
+                    |
+          AVERRAIL tests this path
+                    |
+                    v
+Test pack -> Adapter -> Runner -> Evidence report
 ~~~
 
-The product should be built around this workflow. Do not turn each future opportunity into a separate product before the core is useful.
+- **Policy Decision Point (PDP):** evaluates a request and returns an allow/deny decision. This may be an application's own logic or an existing engine.
+- **Policy Enforcement Point (PEP):** blocks or allows the real action. The connected server, gateway, wallet/account, or service remains responsible for enforcement.
+- **AVERRAIL:** supplies test cases, exercises the actual decision/enforcement path, and records reproducible evidence.
 
-## Four components
+A policy decision without enforcement is not enough. A test of a policy engine in isolation does not prove that a production tool server actually applies that decision. Future adapters must make the tested boundary explicit.
 
-### 1. Test packs
+## The four modules AVERRAIL builds
 
-A test pack expresses expected behavior:
-- actions that should be allowed;
-- actions that should be rejected;
-- malformed or boundary inputs;
-- the assumptions and upstream versions relevant to each test.
-
-AVR-001 is the first test pack.
-
-### 2. Adapters
-
-An adapter connects the common test workflow to a real permission implementation.
-
-| Adapter | Status | Purpose |
+| Module | Responsibility | Current status |
 |---|---|---|
-| Local EVM / MetaMask <code>AllowedTargetsEnforcer</code> | **Implemented in AVR-001** | Test an actual Solidity permission enforcer |
-| MCP tool-permission adapter | Planned | Test policies around tools exposed by an MCP server |
-| A2A handoff/delegation adapter | Long-term evaluation | Test policy evidence around work delegated between agents |
+| **Test packs** | Allowed, denied, malformed, and boundary cases | AVR-001 implemented |
+| **Adapters** | Connect test cases to real PDP/PEP implementations | Local EVM adapter implemented; common contract not yet stable |
+| **Runner** | Execute in a controlled environment and clean up | Foundry runner implemented |
+| **Evidence** | Record versions, inputs, test results, and limits | JUnit and JSON reports implemented |
 
-A new adapter must have a real target implementation, explicit assumptions, positive and negative tests, and a reproducible environment.
+The core workflow stays the same as AVERRAIL adds targets. A new integration should not create an entirely new product surface.
 
-### 3. Runner
+## Standards and integrations
 
-The runner:
-- prepares the target implementation;
-- applies the test pack;
-- runs the cases in a controlled environment;
-- captures individual results;
-- cleans up temporary resources.
+### MCP — agent to tools
 
-The current Foundry runner operates locally and does not connect to a live wallet or broadcast transactions.
+MCP standardizes tool/resource interaction. Its 2026-07-28 release adds method and tool-name headers for Streamable HTTP routing and improves authorization hardening. Authorization behavior still depends on deployment and transport: AVERRAIL must test the actual server or gateway policy, not assume every MCP server shares one per-tool authorization model.
 
-### 4. Evidence report
+**Planned experiment:** a local MCP server with one public tool and one protected tool; test no credentials, valid credentials, insufficient scope, and malformed requests.
 
-Each report should identify:
-- AVERRAIL commit and test pack;
-- upstream repository, ref, and resolved commit;
-- input scenario file and digest, when applicable;
-- toolchain version;
-- total, passed, failed, and skipped test counts;
-- per-test outcomes;
-- limitations of the test.
+### A2A — agent to agent
 
-A report describes observed test behavior. It must never silently become a broad “safe” badge.
+A2A standardizes agent discovery and task/message/artifact exchange. Its server authorizes authenticated requests using implementation-specific policies. The <code>TASK_STATE_AUTH_REQUIRED</code> state requests further authorization but does not itself grant permission to perform an operation.
 
-## How AVERRAIL relates to MCP and A2A
+**Planned experiment:** a local pair of A2A agents where one delegates a bounded task; test whether the receiving agent checks the actual authorization before performing a protected action. Reuse A2A's task lifecycle—do not invent another task protocol.
 
-AVERRAIL should integrate with existing standards rather than compete with them.
+### Policy engines — do not invent a DSL yet
 
-- **MCP** is the tool/resource interaction layer between AI applications and servers. Its HTTP authorization flow is defined by the MCP specification.
-- **A2A** is the agent-to-agent communication standard, including discovery, tasks, messages, and artifacts.
-- **AVERRAIL** should test permission enforcement and preserve the evidence around those integrations.
+OPA and Cedar are candidates, not decisions:
+- OPA is a general-purpose policy engine that separates decision-making from enforcement.
+- Cedar is an authorization-specific engine with explicit principal, action, resource, and context inputs.
 
-This means AVERRAIL does not need its own transport protocol, agent card format, message model, or task lifecycle. Those would duplicate established standards and make adoption harder.
+Build a small comparable test set and evaluate both against a real developer use case before choosing an integration. The first goal is an adapter, not a new policy language.
 
-## Product expansion, in the correct order
+## Product sequence
 
-1. **Reliable test kit:** prove that developers can reproduce AVR-001 and understand its scope.
-2. **Adapter interface:** make a second real permission target straightforward to add.
-3. **MCP integration:** test a concrete tool-permission use case against a real local server.
-4. **A2A integration:** test permission and delegation boundaries around actual task handoffs.
-5. **Extensions and exchange:** only after developers publish useful adapters and there is demonstrated demand for discovery or paid services.
+1. **Prove AVR-001.** Independent reproduction and careful review of the current test assumptions.
+2. **Stabilize adapters.** Define a minimal interface and compare policy-engine integration options.
+3. **Test a real MCP boundary.** One local server/gateway, a small set of tools, clear allow/deny cases.
+4. **Test a real A2A handoff.** Reuse the existing task model and verify permission at the action boundary.
+5. **Open the ecosystem.** Third-party test packs, discovery, and eventually an exchange only if real usage justifies them.
 
-The extension ecosystem and exchange are long-term business hypotheses. They are not MVP deliverables.
+The long-term opportunity is a shared trust and evidence layer that independent developers and agent builders can extend. A directory, work-commissioning marketplace, or paid exchange is a later business hypothesis—not part of the current MVP.
 
-## Non-goals for the current MVP
+## Non-goals for the MVP
 
+- A new agent communication or task protocol.
+- A custom policy language.
 - A universal agent safety score.
-- An agent intelligence benchmark.
-- A runtime firewall for arbitrary software.
-- A new A2A or MCP replacement protocol.
-- Wallet custody, secret storage, or transaction broadcasting.
+- A general-purpose runtime firewall.
+- Wallet custody, private-key handling, or transaction broadcasting.
 - Hosted agent execution.
-- Token issuance, escrow, or payment handling.
-- A marketplace or reputation network.
+- A marketplace, payment rail, token, or escrow service.
 
 ## Design rules
 
-- **Narrow before broad:** support one target correctly before adding another.
-- **Test real implementations:** mocks may help unit tests, but cannot be presented as upstream conformance.
-- **Least privilege:** permission cases should make scope and limits explicit.
-- **Reproducible evidence:** pin dependencies and record resolved versions.
-- **Honest result semantics:** permission validation, execution, and postconditions remain separate.
-- **Local-first:** the core workflow should remain usable without a paid API or hosted runtime.
-- **Standards-first:** reuse MCP and A2A where they already solve communication and lifecycle problems.
-- **No premature marketplace:** first prove that developers need and trust the testing layer.
+- **One core job:** test real permission decisions and enforcement.
+- **Real targets only:** do not present a mock as upstream conformance.
+- **Least privilege:** test explicit actor, action, resource, and context boundaries.
+- **Evidence over badges:** show the tested conditions and limitations.
+- **Reuse standards:** MCP for tool interaction; A2A for agent-to-agent tasks.
+- **No premature abstraction:** stabilize one real adapter before generalizing.
+- **Local-first:** core tests must remain runnable without paid APIs or hosted infrastructure.
 
-## Current success criterion
+## Success criterion
 
-A developer who has never contributed to AVERRAIL should be able to clone the repository, run AVR-001 from a clean environment, inspect the report, and explain exactly what a passing result proves—and what it does not.
+A developer unfamiliar with AVERRAIL can clone the repository, run AVR-001, inspect the report, and explain exactly what it proves. The next adapter is added only when a real developer use case and reproducible test target have been identified.

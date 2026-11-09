@@ -1,54 +1,57 @@
 # AVERRAIL Roadmap
 
-The roadmap is evidence-led. A stage is complete only when its output runs and can be independently checked.
+The roadmap is intentionally sequential. Each stage must produce a working, independently checkable result before the next one begins.
 
-## Stage 1 — Make AVR-001 reproducible (current)
+## Stage 1 — Prove the first test kit (current)
 
-**Goal:** A dependable local conformance test kit for MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> at upstream ref <code>v1.3.0</code>.
+**Target:** MetaMask Delegation Framework <code>AllowedTargetsEnforcer</code>, upstream ref <code>v1.3.0</code>.
 
 - [x] Pin the initial upstream target.
 - [x] Add seven baseline Solidity cases.
 - [x] Add a standalone Foundry runner.
-- [x] Generate bounded custom scenarios from JSON.
-- [x] Produce JUnit XML and a versioned JSON report.
-- [x] Verify Python, baseline, and custom-scenario tests in GitHub Actions.
-- [ ] Independently reproduce AVR-001 outside the maintainer's workflow.
-- [ ] Obtain an independent review of test assumptions against the pinned upstream implementation.
-- [ ] Expand negative and boundary coverage where evidence supports it.
+- [x] Generate bounded custom scenarios from JSON without executing user-supplied Solidity.
+- [x] Produce JUnit XML and versioned JSON reports.
+- [x] Run Python, baseline, and custom tests in GitHub Actions.
+- [ ] Ask an independent developer to reproduce the run.
+- [ ] Obtain an independent review of the test assumptions against the pinned upstream source.
+- [ ] Expand boundary coverage based on review findings.
 
-## Stage 2 — Stabilize the adapter interface
+## Stage 2 — Build the smallest adapter contract
 
-- [ ] Define a small, documented adapter contract.
-- [ ] Separate portable test-case intent from target-specific execution details.
-- [ ] Standardize evidence fields across adapters.
-- [ ] Add compatibility and regression tests for the adapter interface.
+- [ ] Define the minimum interface for a test pack, target adapter, runner, and evidence report.
+- [ ] Separate test intent from target-specific inputs without building a universal schema too early.
+- [ ] Define a common result format for decision, execution, and postcondition outcomes.
+- [ ] Compare OPA and Cedar using the same small allow/deny test set.
+- [ ] Do not build a proprietary policy language until a real use case proves existing options inadequate.
 
-## Stage 3 — First agent-tool integration
+## Stage 3 — Test one real MCP permission boundary
 
-- [ ] Select one concrete MCP permission use case.
-- [ ] Build a local test fixture using a real MCP server and its configured tools.
-- [ ] Test allowed, denied, missing-scope, and malformed requests.
-- [ ] Keep MCP transport and authorization semantics intact; AVERRAIL adds test coverage and evidence.
+- [ ] Build a local MCP server with one public tool and one protected tool.
+- [ ] Add a gateway or server-side policy check at the actual tool-call boundary.
+- [ ] Test no credentials, valid credentials, insufficient scope, malformed requests, and policy changes.
+- [ ] Respect MCP's transport-specific authorization model; do not treat HTTP and STDIO as interchangeable.
+- [ ] Produce evidence identifying the server, configuration, test case, and decision.
 
-## Stage 4 — Agent-to-agent integration
+## Stage 4 — Test one A2A delegation boundary
 
-- [ ] Select one concrete A2A task-handoff use case.
-- [ ] Test permission scope and delegation evidence around the handoff.
-- [ ] Reuse A2A discovery, message, task, and artifact semantics.
-- [ ] Avoid introducing a competing A2A task protocol.
+- [ ] Build a local two-agent handoff using the existing A2A task model.
+- [ ] Test whether the receiving agent authorizes the requested action before execution.
+- [ ] Exercise <code>TASK_STATE_AUTH_REQUIRED</code> as an authorization request, never as a permission grant by itself.
+- [ ] Record identity/authentication assumptions, credential scope, policy decision, and observed outcome.
+- [ ] Do not create a competing task manifest or transport protocol.
 
-## Stage 5 — Extension ecosystem (long-term)
+## Stage 5 — Open the extension ecosystem (long-term)
 
-- [ ] Document how independent developers can contribute test packs and adapters.
-- [ ] Consider a registry or directory only after there are useful third-party extensions.
-- [ ] Consider a service exchange only after there is evidence of demand and trustworthy task-result evidence.
+- [ ] Let third parties publish independently maintained test packs and adapters.
+- [ ] Consider an extension directory only after useful external contributions exist.
+- [ ] Consider agent discovery, work commissioning, or a service exchange only after repeated demand and trustworthy evidence of task outcomes.
 
-## Explicit non-goals for the current MVP
+## Current MVP non-goals
 
-- Wallet or key custody.
-- Transaction signing or broadcasting.
-- Mainnet operations or handling real assets.
-- Arbitrary user-supplied code execution.
+- A new MCP/A2A replacement protocol.
+- A proprietary policy language.
 - A universal agent safety score or security certification.
-- A replacement for MCP or A2A.
-- A hosted agent runtime, payment rail, token, escrow, or marketplace.
+- A general-purpose runtime firewall.
+- Wallet custody, private-key management, transaction signing, or broadcasting.
+- Hosted agent execution, payment rails, tokens, or escrow.
+- A task marketplace in the first release.
