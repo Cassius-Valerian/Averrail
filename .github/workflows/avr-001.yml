@@ -79,10 +79,10 @@ jobs:
         env:
           AVERRAIL_REPORT_DIR: reports/guided-interactive
         run: |
-          printf '%s\\n' \
-            '0x1111111111111111111111111111111111111111' \
-            '0x3333333333333333333333333333333333333333' \
-            | python3 scripts/averrail.py guided
+          python3 scripts/averrail.py guided <<'EOF'
+          0x1111111111111111111111111111111111111111
+          0x3333333333333333333333333333333333333333
+          EOF
 
       - name: Verify custom and guided report provenance
         run: |
