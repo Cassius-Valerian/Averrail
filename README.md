@@ -144,8 +144,14 @@ AVERRAIL currently does not:
 ~~~text
 .
 ├── .github/workflows/avr-001.yml
+├── LICENSE
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── README.md
+├── ROADMAP.md
 ├── docs/
 │   ├── PLATFORM_ARCHITECTURE.md
+│   ├── USER_GUIDE.md
 │   └── WHITEPAPER.md
 ├── examples/
 │   └── avr-001-scenarios.json
