@@ -184,7 +184,7 @@ AVERRAIL currently does not:
 
 ## Project access and release status
 
-The repository is currently private and this is a **1.0 release candidate**, not a public stable release. A license has not yet been selected, independent reproduction and test review are still pending, and the repository history needs a final secret scan. Do not assume that the code may be redistributed or reused until an explicit license is published.
+The repository is currently private and this is a **1.0 release candidate**, not a public stable release. **Apache License 2.0** is now included on this candidate branch. Independent reproduction and test review are still pending, and the repository history needs a final secret scan. The license applies to AVERRAIL-owned material; third-party components remain subject to their own licenses.
 
 ---
 
