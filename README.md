@@ -38,9 +38,9 @@ We start with one real integration, prove the testing workflow, and expand only 
 | Reports | JUnit XML and versioned JSON with source and toolchain provenance |
 | CI | GitHub Actions runs Python tests and both baseline and custom Foundry suites |
 
-The latest verified cloud run completed **25 Python unit tests**, **7 baseline Solidity tests**, and **9 Solidity tests in the custom-scenario run**. The latter includes the seven baseline tests plus two generated cases.
+The latest verified cloud run completed **16 Python unit tests**, **7 baseline Solidity tests**, and **9 Solidity tests in the custom-scenario run**. The latter includes the seven baseline tests plus two generated cases. The run also verified the scenario report's source hash and metadata.
 
-[Open the verified GitHub Actions run](https://github.com/Cassius-Valerian/Averrail/actions/runs/42535808518).
+[Open the verified GitHub Actions run](https://github.com/Cassius-Valerian/Averrail/actions/runs/42595747486).
 
 ## Run AVR-001
 

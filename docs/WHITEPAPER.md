@@ -80,9 +80,9 @@ The custom scenario input is bounded JSON describing target addresses and expect
 
 ### 3.3 Verified cloud run
 
-GitHub Actions run [#44](https://github.com/Cassius-Valerian/Averrail/actions/runs/42535808518) completed successfully in a hosted Ubuntu environment:
+GitHub Actions run [#45](https://github.com/Cassius-Valerian/Averrail/actions/runs/42595747486) completed successfully in a hosted Ubuntu environment:
 
-- 25 Python unit tests passed.
+- 16 Python unit tests passed.
 - 7 baseline Foundry tests passed.
 - 9 Foundry tests passed in the custom-scenario run (7 inherited baseline tests plus 2 generated scenarios).
 - The custom report's scenario filename, SHA-256, schema version, scenario count, and IDs were checked in CI.
