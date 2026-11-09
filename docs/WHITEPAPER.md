@@ -88,7 +88,7 @@ The custom scenario input is bounded JSON describing target addresses and expect
 
 ### 3.3 Verified cloud run
 
-GitHub Actions run [#45](https://github.com/Cassius-Valerian/Averrail/actions/runs/42595747486) completed successfully in a hosted Ubuntu environment:
+GitHub Actions run [#47](https://github.com/Cassius-Valerian/Averrail/actions/runs/42597042265) completed successfully in a hosted Ubuntu environment:
 
 - 16 Python unit tests passed.
 - 7 baseline Foundry tests passed.

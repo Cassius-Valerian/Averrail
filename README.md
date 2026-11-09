@@ -38,7 +38,7 @@ The first wedge is deliberately small: does this real enforcement component allo
 
 The latest verified cloud run completed **16 Python unit tests**, **7 baseline Solidity tests**, and **9 Solidity tests in the custom-scenario run**. The latter includes the seven baseline tests plus two generated cases. The run also verified the scenario report's source hash and metadata.
 
-[Open the verified GitHub Actions run](https://github.com/Cassius-Valerian/Averrail/actions/runs/42595747486).
+[Open the verified GitHub Actions run](https://github.com/Cassius-Valerian/Averrail/actions/runs/42597042265).
 
 ## Run AVR-001
 
