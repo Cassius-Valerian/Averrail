@@ -2,7 +2,7 @@
 
 Thank you for considering a contribution.
 
-AVERRAIL is in early development. The 1.0 candidate is a focused local permission-conformance test kit, not a general agent benchmark or security certification.
+AVERRAIL is in early development. The 1.0 candidate is a focused local permission-conformance test kit for MetaMask Delegation Framework's `AllowedTargetsEnforcer`, not a general agent benchmark or security certification.
 
 ## Best contributions right now
 
@@ -11,7 +11,7 @@ AVERRAIL is in early development. The 1.0 candidate is a focused local permissio
 3. Review test assumptions against MetaMask Delegation Framework at the pinned upstream ref.
 4. Propose focused negative or boundary cases.
 5. Improve the local runner, report clarity, and troubleshooting guidance.
-6. Discuss one concrete developer problem before proposing a new adapter.
+6. Discuss one concrete developer problem before proposing another test target.
 
 ## Development checks
 
@@ -40,8 +40,8 @@ Never include private keys, seed phrases, passwords, access tokens, or sensitive
 
 ## Scope discipline
 
-The current priority is AVR-001 and the adapter interface. MCP and A2A integrations are future work. AVERRAIL intends to complement those standards, not replace their transport, message, or task models.
+The current priority is AVR-001. A local A2A authorization test is a planned experiment, not an implemented integration. AVERRAIL intends to reuse A2A's task and message model rather than replace the protocol.
 
 ## License
 
-The repository is currently private and has no selected license. Do not assume that contributions or repository code may be redistributed or reused until an explicit license and contribution policy are published.
+The candidate branch includes Apache License 2.0 for AVERRAIL-owned material; see `LICENSE`. Third-party dependencies and copied upstream material remain subject to their respective licenses. Check the relevant notices before redistributing bundled or modified third-party components.
