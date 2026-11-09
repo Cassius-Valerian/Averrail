@@ -6,7 +6,7 @@
 
 **Executable checks. Reproducible results. Clear limits.**
 
-<code>POLICY EXPECTATIONS → TEST RUNNER → EVIDENCE</code>
+<code>TEST CASES → LOCAL RUNNER → EVIDENCE</code>
 
 </div>
 
@@ -14,17 +14,15 @@
 
 > **AVERRAIL 1.0 candidate · First test kit: AVR-001**
 >
-> AVERRAIL is being built toward a **portable permission-assurance layer for agentic systems**: help developers define what an agent may do, test the real component that enforces those limits, and retain evidence of the result.
+> AVERRAIL is a local developer toolkit for testing permission-enforcement behavior. Its first test pack targets MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> and runs the real Solidity implementation in Foundry.
 >
-> **What this first release actually does:** it is a local conformance-testing toolkit for MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>. It tests the real Solidity implementation in Foundry. It does not yet provide a general agent runtime firewall, an MCP/A2A integration, or an online hosted testing service.
+> This candidate is deliberately limited to one integration. It does not provide a general agent runtime firewall, an MCP/A2A adapter, or an online hosted testing service.
 
-## The idea
+## What AVERRAIL does
 
-AI agents act through tools, accounts, and connected services. Developers need to know whether each real enforcement point follows the intended permission rules.
+Agent-connected systems rely on permission rules to decide which actions are allowed. Those rules need to be tested against the component that actually enforces them.
 
-The long-term product has one responsibility: **make permission decisions around agent actions testable and explainable across different systems.**
-
-The first wedge is deliberately small: does this real enforcement component allow what the policy intends—and reject what it should reject? AVERRAIL does not need to own every agent runtime or invent another communication protocol. It needs reliable test packs, adapters for real enforcement points, and evidence developers can reproduce.
+AVERRAIL turns specific allow/deny expectations into repeatable tests against a real implementation. The current candidate focuses on one Solidity enforcer so that the test input, execution path, results, and limitations can be inspected.
 
 ## What works in the 1.0 candidate
 
@@ -35,7 +33,7 @@ The first wedge is deliberately small: does this real enforcement component allo
 | Advanced scenarios | Bounded JSON remains available for developers who want to automate or version their own cases |
 | Runner | Clones a pinned upstream version, runs Foundry locally, then removes the temporary checkout |
 | Reports | JUnit XML and versioned JSON, including the scenario snapshot, source hash, and toolchain provenance |
-| CI | GitHub Actions tests the Python code, baseline Foundry suite, sample scenarios, and the no-JSON demo path |
+| CI | GitHub Actions workflow covers Python tests, Foundry tests, and the guided demo path |
 
 ## Run AVERRAIL
 
@@ -109,23 +107,21 @@ A test result must say exactly what was tested.
 
 A passing test means that a specific assertion matched the behavior of a specific implementation under the recorded conditions. It does not prove that the whole wallet, agent, or framework is secure.
 
-## Where AVERRAIL fits
+## Standards and possible future work
 
-AVERRAIL complements existing agent standards rather than replacing them.
+AVERRAIL does not replace agent communication protocols. The current candidate has no MCP or A2A integration.
 
-- **MCP** standardizes tool and resource interaction. Its 2026-07-28 release adds method/tool-name headers that HTTP gateways can use for routing and authorization. Its authorization model is transport-specific; it is not a universal per-tool policy engine for every MCP deployment.
-- **A2A** standardizes agent discovery, messages, tasks, and artifacts. A2A servers authenticate requests and authorize them using their own policies. Its <code>TASK_STATE_AUTH_REQUIRED</code> state requests further authorization; it does not itself grant permission for an operation.
-- **AVERRAIL's intended role** is to test what the actual policy/enforcement point does and preserve reproducible evidence around that decision.
+- **A2A:** A future, narrowly scoped prototype may test whether a receiving agent checks authorization at the protected-action boundary during a two-agent task handoff. The test would reuse A2A's task model. A2A's <code>TASK_STATE_AUTH_REQUIRED</code> state indicates that further authorization is required; the state itself is not a permission grant.
+- **MCP:** An integration may be considered later if a concrete server-side permission boundary and reproducible test target are identified.
 
-MCP and A2A integrations are future work, not current features. AVERRAIL will reuse their task, identity, and transport models rather than create competing ones. See the [MCP 2026-07-28 release](https://blog.modelcontextprotocol.io/posts/2026-07-28/) and [A2A authorization specification](https://a2a-protocol.org/v1.0.0/specification/).
+These are planned experiments, not current features. See the [A2A v1.0.1 specification](https://a2a-protocol.org/v1.0.1/specification/) and the [MCP specification](https://modelcontextprotocol.io/specification/).
 
-## Product sequence
+## Next engineering steps
 
-1. **Prove.** Independently reproduce AVR-001 and improve its test coverage.
-2. **Generalize.** Define a small adapter contract and evaluate existing policy engines such as [OPA](https://www.openpolicyagent.org/docs) and [Cedar](https://docs.cedarpolicy.com/). Do not create a new policy language yet.
-3. **Integrate.** Test one real MCP tool-permission boundary in a local server or gateway.
-4. **Extend across agents.** Test permission and delegation evidence around A2A task handoffs, while reusing A2A's existing task model.
-5. **Open the ecosystem.** Consider third-party test packs, discovery, and a service exchange only after developers are using and contributing to the verification layer.
+1. Obtain an independent reproduction of AVR-001 and review the test assumptions against the pinned upstream source.
+2. Define only the adapter interface needed by a concrete second test target.
+3. Prototype a local A2A handoff and verify the receiving agent's authorization decision before a protected action.
+4. Reassess additional integrations only after the current test target and the A2A experiment are reproducible.
 
 ## Scope and safety boundaries
 
@@ -184,7 +180,7 @@ AVERRAIL currently does not:
 
 ## Project access and release status
 
-The repository is currently private and this is a **1.0 release candidate**, not a public stable release. **Apache License 2.0** is now included on this candidate branch. Independent reproduction and test review are still pending, and the repository history needs a final secret scan. The license applies to AVERRAIL-owned material; third-party components remain subject to their own licenses.
+The repository is currently private and this is a **1.0 release candidate**, not a public stable release. **Apache License 2.0** is included on this candidate branch and applies to AVERRAIL-owned material; third-party components remain subject to their own licenses. Independent reproduction and test review are still pending, as is a final secret scan of the repository history.
 
 ---
 
