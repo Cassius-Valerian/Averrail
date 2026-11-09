@@ -4,29 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080d18">
-<meta name="description" content="AVERRAIL makes AI-agent wallet permission behavior testable, reproducible, and understandable.">
-<title>AVERRAIL — Permission rules should be testable.</title>
+<meta name="description" content="AVERRAIL tests permission enforcement around agent-authorized actions with reproducible evidence.">
+<title>AVERRAIL — Agent permissions, tested.</title>
 <style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#24344d;--text:#e8eef8;--muted:#9aabc2;--cyan:#76d7e8;--blue:#8caeff;--green:#8de0bd}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#18304b 0,transparent 52%),var(--bg);color:var(--text);font:16px/1.7 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1080px,calc(100% - 40px));margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);gap:20px}.brand{font-weight:900;letter-spacing:.18em;color:var(--text)}.navlinks{display:flex;gap:22px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}.hero{padding:92px 0 72px;text-align:center}.eyebrow{color:var(--cyan);letter-spacing:.22em;text-transform:uppercase;font-size:.76rem;font-weight:700}.hero h1{font-size:clamp(2.8rem,9vw,6.2rem);line-height:1.04;letter-spacing:.13em;margin:22px 0}.hero p{max-width:720px;margin:18px auto;color:var(--muted);font-size:1.18rem}.hero .lead{color:var(--text);font-size:clamp(1.1rem,2vw,1.45rem)}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:32px}.btn{display:inline-block;padding:12px 19px;border-radius:8px;border:1px solid var(--line);font-weight:700}.primary{background:var(--cyan);color:#07111d;border-color:var(--cyan)}.section{padding:54px 0;border-top:1px solid var(--line)}h2{font-size:1.8rem;letter-spacing:.02em;margin:0 0 18px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:linear-gradient(145deg,#121f32,#0d1523);border:1px solid var(--line);border-radius:12px;padding:22px}.card h3{margin:0 0 8px;color:var(--cyan)}.tag{display:inline-block;color:var(--green);border:1px solid #285847;border-radius:99px;padding:3px 10px;font-size:.78rem;letter-spacing:.08em}.code{background:#050a12;border:1px solid var(--line);padding:18px;border-radius:10px;overflow:auto;color:#b9e8f1;font: .95rem ui-monospace,SFMono-Regular,Consolas,monospace}.steps{counter-reset:step;list-style:none;padding:0}.steps li{counter-increment:step;padding:10px 0 10px 44px;position:relative}.steps li:before{content:counter(step,decimal-leading-zero);position:absolute;left:0;color:var(--cyan);font:700 .85rem ui-monospace,monospace}.footer{padding:35px 0 55px;color:var(--muted);border-top:1px solid var(--line);font-size:.9rem}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:65px 0 52px}.nav{align-items:flex-start;flex-direction:column}.navlinks{gap:14px}}
+:root{color-scheme:dark;--bg:#080d18;--surface:#101a2b;--surface2:#0c1422;--line:#24344d;--text:#e8eef8;--muted:#9aabc2;--cyan:#76d7e8;--blue:#8caeff;--green:#8de0bd;--max:1120px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -18%,#1a3553 0,transparent 52%),var(--bg);color:var(--text);font:16px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(var(--max),calc(100% - 44px));margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);gap:24px}.brand{font-weight:900;letter-spacing:.2em;color:var(--text);font-size:1.04rem}.navlinks{display:flex;gap:24px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}.hero{padding:104px 0 82px;text-align:center}.eyebrow{color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;font-size:.72rem;font-weight:800}.hero h1{font-size:clamp(3rem,10vw,6.8rem);line-height:1;letter-spacing:.13em;margin:22px 0}.hero .lead{font-size:clamp(1.25rem,3vw,1.75rem);max-width:760px;color:var(--text);margin:22px auto 10px;line-height:1.35}.hero p{max-width:720px;color:var(--muted);margin:16px auto}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:30px 0 18px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:8px;border:1px solid var(--line);font-weight:700}.primary{background:var(--cyan);color:#07111d;border-color:var(--cyan)}.meta{font-size:.82rem;color:var(--muted)}.section{padding:60px 0;border-top:1px solid var(--line)}.section h2{font-size:1.75rem;letter-spacing:.01em;margin:0 0 16px}.section-intro{color:var(--muted);max-width:760px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}.two{grid-template-columns:repeat(2,1fr)}.card{background:linear-gradient(145deg,var(--surface),var(--surface2));border:1px solid var(--line);border-radius:14px;padding:23px}.card h3{margin:0 0 8px;color:var(--cyan);font-size:1.05rem}.card p{margin:0;color:var(--muted)}.tag{display:inline-block;color:var(--green);border:1px solid #285847;border-radius:99px;padding:4px 10px;font-size:.74rem;letter-spacing:.06em}.code{background:#050a12;border:1px solid var(--line);padding:18px 20px;border-radius:10px;overflow:auto;color:#b9e8f1;font:.93rem ui-monospace,SFMono-Regular,Consolas,monospace}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}.flow div{padding:16px;border:1px solid var(--line);background:var(--surface2);border-radius:10px;text-align:center;font-weight:650}.flow span{display:block;color:var(--muted);font-size:.78rem;font-weight:400}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:22px}table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}th{color:var(--cyan);font-size:.84rem}td{color:var(--muted)}tr:last-child td{border-bottom:0}.status{color:var(--green);font-weight:750}.footer{padding:34px 0 56px;color:var(--muted);border-top:1px solid var(--line);font-size:.9rem}.footer strong{color:var(--text)}@media(max-width:760px){.grid,.two{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.hero{padding:74px 0 60px}.nav{align-items:flex-start;flex-direction:column}.navlinks{gap:14px}.section{padding:46px 0}}@media(max-width:420px){.flow{grid-template-columns:1fr}.wrap{width:min(var(--max),calc(100% - 32px))}}
 </style>
 </head>
 <body>
-<header class="wrap nav"><a class="brand" href="./">AVERRAIL</a><nav class="navlinks"><a href="#why">WHY</a><a href="#avr001">AVR-001</a><a href="#run">RUN</a><a href="./whitepaper.html">WHITEPAPER</a><a href="https://github.com/Cassius-Valerian/Averrail">GITHUB ↗</a></nav></header>
+<header class="wrap nav">
+  <a class="brand" href="./">AVERRAIL</a>
+  <nav class="navlinks" aria-label="Main navigation">
+    <a href="#approach">APPROACH</a><a href="#avr001">AVR-001</a><a href="#standards">STANDARDS</a><a href="./whitepaper.html">WHITEPAPER</a><a href="https://github.com/Cassius-Valerian/Averrail">GITHUB ↗</a>
+  </nav>
+</header>
 <main>
 <section class="wrap hero">
-<div class="eyebrow">OPEN-SOURCE CONFORMANCE TESTING</div>
-<h1>AVERRAIL</h1>
-<p class="lead">Permission rules should be testable. Not assumed.</p>
-<p>Making wallet permission behavior for AI-agent infrastructure testable, reproducible, and understandable.</p>
-<div class="actions"><a class="btn primary" href="#run">RUN AVR-001</a><a class="btn" href="./whitepaper.html">READ THE WHITEPAPER</a><a class="btn" href="https://github.com/Cassius-Valerian/Averrail">VIEW SOURCE</a></div>
-<p><span class="tag">EARLY DEVELOPMENT · AVR-001</span></p>
+  <div class="eyebrow">Permission conformance · Local-first · Evidence-led</div>
+  <h1>AVERRAIL</h1>
+  <p class="lead">Agent permissions.<br>Tested, not assumed.</p>
+  <p>Turn permission expectations into executable checks. Reproduce the result. Know exactly what it proves.</p>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/Cassius-Valerian/Averrail#run-avr-001">RUN THE FIRST TEST KIT</a>
+    <a class="btn" href="./whitepaper.html">READ THE WHITEPAPER</a>
+  </div>
+  <span class="tag">EARLY DEVELOPMENT · AVR-001</span>
+  <p class="meta">Current target: MetaMask Delegation Framework · AllowedTargetsEnforcer</p>
 </section>
-<section id="why" class="section"><div class="wrap"><h2>01 / The problem</h2><p class="muted">AI agents can request actions through wallets and smart accounts. Permission rules define what is allowed and what must be rejected. AVERRAIL starts from a simple premise: those rules should be tested against executable implementations—not merely trusted because they are documented or configured.</p><div class="grid"><article class="card"><h3>Testable</h3><p class="muted">Turn permission expectations into executable assertions.</p></article><article class="card"><h3>Reproducible</h3><p class="muted">Run against a known upstream source ref and share the result.</p></article><article class="card"><h3>Understandable</h3><p class="muted">Make the test boundary and its limitations explicit.</p></article></div></div></section>
-<section id="avr001" class="section"><div class="wrap"><h2>02 / First test kit — AVR-001</h2><p class="muted">AVR-001 targets MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>, using upstream ref <code>v1.3.0</code> by default. Seven Solidity tests exercise the real upstream implementation in Foundry's local EVM.</p><div class="grid"><article class="card"><h3>Accept</h3><p class="muted">Two listed target cases.</p></article><article class="card"><h3>Reject</h3><p class="muted">Disallowed target and empty terms.</p></article><article class="card"><h3>Boundary checks</h3><p class="muted">Malformed terms, batch call type, and try execution mode.</p></article></div></div></section>
-<section id="run" class="section"><div class="wrap"><h2>03 / Run it locally</h2><p class="muted">Requirements: Git, Foundry (<code>forge</code>), and macOS/Linux or Windows with WSL.</p><div class="code">bash scripts/run-avr-001.sh</div><ol class="steps"><li>Clone the pinned upstream framework into a temporary directory.</li><li>Copy the AVERRAIL test into its Foundry test tree.</li><li>Execute the seven assertions with <code>forge test</code>.</li><li>Remove the temporary checkout.</li></ol><p><a href="https://github.com/Cassius-Valerian/Averrail#run-avr-001">Full installation instructions on GitHub →</a></p></div></section>
-<section class="section"><div class="wrap"><h2>04 / Know what a pass means</h2><div class="grid"><article class="card"><h3>Permission validation</h3><p class="muted">Did the permission rule accept or reject the request? This is what AVR-001 currently tests.</p></article><article class="card"><h3>Execution outcome</h3><p class="muted">Did the operation actually execute? This is a separate question.</p></article><article class="card"><h3>Postcondition</h3><p class="muted">Did the expected resulting state occur? This is also separate.</p></article></div><p class="muted">A passing AVR-001 test is not a security certification, does not prove a transaction will execute, and does not guarantee that a wallet or account is safe.</p></div></section>
-<section class="section"><div class="wrap"><h2>05 / Build with evidence</h2><p class="muted">The roadmap prioritizes a reproducible first test kit, machine-readable reports, independent reproduction, and carefully selected additional enforcers. No wallet custody, private-key handling, transaction broadcasting, or mainnet execution.</p><p><a href="./whitepaper.html">Read the technical whitepaper →</a>　·　<a href="https://github.com/Cassius-Valerian/Averrail/issues">Issues and feedback →</a></p></div></section>
+
+<section id="approach" class="section">
+  <div class="wrap">
+    <h2>One focused job</h2>
+    <p class="section-intro">AVERRAIL tests whether a permission-enforcement component behaves as expected under defined conditions. It starts with one real upstream implementation—not a universal claim about every AI agent.</p>
+    <div class="flow" aria-label="AVERRAIL workflow">
+      <div>Test pack<span>Expected allow / deny behavior</span></div>
+      <div>Adapter<span>Real target implementation</span></div>
+      <div>Runner<span>Controlled local execution</span></div>
+      <div>Evidence<span>Versioned report and results</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="avr001" class="section">
+  <div class="wrap">
+    <h2>First test pack · AVR-001</h2>
+    <p class="section-intro">Seven Solidity cases target MetaMask's AllowedTargetsEnforcer at upstream ref v1.3.0. An optional JSON scenario file generates bounded test cases without executing user-supplied Solidity.</p>
+    <div class="grid">
+      <article class="card"><h3>Positive cases</h3><p>Two listed-target cases must be accepted by the enforcer.</p></article>
+      <article class="card"><h3>Negative cases</h3><p>Unlisted targets and empty terms must be rejected.</p></article>
+      <article class="card"><h3>Boundary cases</h3><p>Malformed terms and unsupported call or execution modes are checked.</p></article>
+    </div>
+    <div style="margin-top:22px" class="code">bash scripts/run-avr-001.sh</div>
+    <p class="meta">Requires Git, Foundry, and Python 3. Runs against a temporary upstream checkout in a local EVM. No wallet connection, key, signature, or mainnet transaction.</p>
+    <p><a href="https://github.com/Cassius-Valerian/Averrail/actions">View GitHub Actions runs →</a> · <a href="https://github.com/Cassius-Valerian/Averrail/blob/main/ROADMAP.md">Read the roadmap →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>What a passing result means</h2>
+    <div class="table-wrap">
+      <table><thead><tr><th>Layer</th><th>Question</th><th>Status</th></tr></thead><tbody>
+        <tr><td>Permission validation</td><td>Did the enforcer accept or reject the tested request?</td><td class="status">Tested in AVR-001</td></tr>
+        <tr><td>Execution outcome</td><td>Did the operation actually execute?</td><td>Not tested</td></tr>
+        <tr><td>Postcondition</td><td>Did execution produce the intended state?</td><td>Not tested</td></tr>
+      </tbody></table>
+    </div>
+    <p class="section-intro">A passing test is evidence for its stated cases and implementation version. It is not a security audit, a guarantee of agent safety, or certification of the whole system.</p>
+  </div>
+</section>
+
+<section id="standards" class="section">
+  <div class="wrap">
+    <h2>Built to integrate, not compete</h2>
+    <div class="grid two">
+      <article class="card"><h3>MCP</h3><p>Use MCP for tool and resource interaction. A future AVERRAIL adapter may test permission enforcement around an MCP server.</p></article>
+      <article class="card"><h3>A2A</h3><p>Use A2A for agent discovery and agent-to-agent task communication. A future adapter may test policy and delegation evidence around task handoffs.</p></article>
+    </div>
+    <p class="meta">MCP and A2A integrations are planned, not implemented. AVERRAIL does not define a replacement transport or task protocol.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Build in the right order</h2>
+    <div class="grid">
+      <article class="card"><h3>01 · Prove</h3><p>Independent reproduction and stronger tests for the first permission target.</p></article>
+      <article class="card"><h3>02 · Generalize</h3><p>A small adapter interface and a second real integration selected from developer needs.</p></article>
+      <article class="card"><h3>03 · Extend</h3><p>Third-party test packs and, much later, a discovery or service exchange if adoption justifies it.</p></article>
+    </div>
+  </div>
+</section>
 </main>
-<footer class="wrap footer">AVERRAIL · Permission rules should be testable.<br>Early developer tooling. Not a wallet, audit, or security certification.</footer>
-</body></html>
+<footer class="wrap footer">
+  <strong>AVERRAIL</strong> · Permission behavior should be testable, not assumed.<br>
+  Early developer tooling. Not a wallet, runtime firewall, audit, or security certification.
+</footer>
+</body>
+</html>

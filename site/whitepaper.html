@@ -1,29 +1,117 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080d18"><title>AVERRAIL — Technical Whitepaper</title><style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#24344d;--text:#e8eef8;--muted:#9aabc2;--cyan:#76d7e8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.8 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(850px,calc(100% - 40px));margin:auto}.nav{padding:24px 0;border-bottom:1px solid var(--line)}a{color:var(--cyan);text-decoration:none}.doc{padding:55px 0 90px}.eyebrow{color:var(--cyan);letter-spacing:.2em;font-size:.75rem}.doc h1{font-size:clamp(2.4rem,7vw,4rem);line-height:1.1;letter-spacing:.08em}.doc h2{margin-top:42px;border-bottom:1px solid var(--line);padding-bottom:8px}.doc h3{color:var(--cyan)}.muted{color:var(--muted)}blockquote{border-left:3px solid var(--cyan);padding:8px 18px;margin:24px 0;background:var(--panel)}table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--cyan)}code{background:var(--panel);padding:2px 5px;border-radius:4px}pre{background:#050a12;border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;color:#b9e8f1}.footer{padding:30px 0;color:var(--muted);border-top:1px solid var(--line)}
-</style></head><body><header class="wrap nav"><a href="./">← AVERRAIL HOME</a></header><main class="wrap doc">
-<div class="eyebrow">TECHNICAL WHITEPAPER · DRAFT v0.1 · 8 NOVEMBER 2026</div>
-<h1>AVERRAIL</h1><h2>A Testable Permission Layer for AI-Agent Wallet Infrastructure</h2>
-<p class="muted">Design document for an early developer-tool project. This paper describes the problem, principles, and initial test method. It does not claim that all proposed capabilities have been implemented.</p>
-<blockquote><strong>Abstract</strong><br>AI agents can request actions through wallets and smart-account systems. Those actions are constrained by permission mechanisms. A permission mechanism is only useful if its behavior can be independently tested. AVERRAIL is an open-source effort to make wallet permission behavior testable, reproducible, and understandable.</blockquote>
-<h2>1. The problem</h2><p>Agentic software changes the relationship between software and authorization. An AI agent may select tools, construct requests, and ask an account system to perform an operation. Developers need to know whether permission boundaries behave as intended.</p><p>Three questions must remain distinct:</p><ol><li><strong>Permission validation:</strong> does the rule accept or reject the requested operation?</li><li><strong>Execution outcome:</strong> does the operation actually execute?</li><li><strong>Postcondition outcome:</strong> does the expected resulting state occur?</li></ol><p>A permission check can pass while execution later fails. Successful execution does not automatically prove the intended state change occurred. AVR-001 addresses the first question only.</p>
-<h2>2. Design objective</h2><ul><li><strong>Executable evidence:</strong> assertions run against the real upstream implementation.</li><li><strong>Reproducibility:</strong> record the upstream version or ref.</li><li><strong>Narrow scope:</strong> test one enforcer before expanding.</li><li><strong>Explicit boundaries:</strong> state what a passing test does and does not prove.</li><li><strong>Developer usability:</strong> provide a runnable test kit and clear instructions.</li><li><strong>No custody:</strong> do not collect or manage private keys, seed phrases, or wallet credentials.</li></ul>
-<h2>3. Initial scope: AVR-001</h2><h3>3.1 Target</h3><p>AVR-001 targets MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>, using upstream ref <code>v1.3.0</code> as its default test target. The suite is written in Solidity and executed with Foundry's local EVM.</p><h3>3.2 Test matrix</h3><table><thead><tr><th>Case</th><th>Expected result</th></tr></thead><tbody><tr><td>Listed target</td><td>Accept</td></tr><tr><td>Second listed target</td><td>Accept</td></tr><tr><td>Target outside allowlist</td><td>Revert</td></tr><tr><td>Empty terms</td><td>Revert</td></tr><tr><td>Invalid terms byte length</td><td>Revert</td></tr><tr><td>Batch call type</td><td>Revert</td></tr><tr><td>Try execution mode</td><td>Revert</td></tr></tbody></table>
-<h3>3.3 Execution flow</h3><pre>AVERRAIL test kit
-      ↓
-Pinned upstream source
-      ↓
-Foundry project + AVERRAIL assertions
-      ↓
-Local EVM execution
-      ↓
-Pass / fail result</pre><p>The runner uses a temporary working directory and removes it on exit. It does not require a live wallet or transaction broadcast.</p>
-<h2>4. Result semantics</h2><h3>Permission validation</h3><p>This is the current AVR-001 layer. It checks whether the enforcer accepts or rejects the tested operation according to the assertions.</p><h3>Execution outcome</h3><p>This is separate. A permission rule accepting an operation does not establish that the operation will execute successfully.</p><h3>Postcondition outcome</h3><p>This is separate too. Successful execution does not automatically establish that the intended state change occurred. AVR-001 does not currently test postconditions.</p>
-<h2>5. Threat model and limitations</h2><p>AVR-001 is a conformance test kit, not a complete security model. It can reveal mismatches for the test cases it contains. It cannot establish the absence of vulnerabilities, prove all possible inputs safe, or certify an entire wallet or delegation framework.</p><p>Current gaps include other encodings, enforcers, delegation configurations, smart-account implementations, live chain state, network conditions, transaction signing and settlement, and interactions beyond the tested cases.</p>
-<h2>6. What AVERRAIL is—and is not</h2><p><strong>AVERRAIL is:</strong> a developer-oriented conformance-testing project; a way to publish explicit test cases and their boundaries; an initial test kit for a narrow, real upstream contract.</p><p><strong>AVERRAIL is not currently:</strong> a wallet, key-management service, transaction relay, universal runtime proxy, audit firm, or security certification.</p>
-<h2>7. Roadmap</h2><ol><li>Complete and review AVR-001; verify clean-environment reproduction.</li><li>Design a versioned JSON result format containing test ID, upstream ref, tool versions, counts, and outcomes.</li><li>Select additional enforcers based on developer demand and review.</li><li>Evaluate CI-friendly output and reusable test interfaces.</li></ol><p>No phase is complete solely because a feature has been proposed or documented.</p>
-<h2>8. Open questions</h2><ol><li>Which permission behaviors are most difficult for developers to test?</li><li>Which result fields are essential for comparing runs across versions?</li><li>Which additional enforcers have stable, testable interfaces?</li><li>How should unsupported or not-yet-tested behavior be represented?</li><li>What is the smallest useful integration format?</li></ol>
-<h2>9. Conclusion</h2><p>AVERRAIL begins with a small, falsifiable proposition: a developer should be able to run a known set of tests against a known permission enforcer and independently reproduce the result. Its value depends on correctness, transparency, and reproducibility—not on the number of features claimed.</p><blockquote><strong>AVERRAIL — Permission rules should be testable.</strong></blockquote>
-<h2>References</h2><ul><li><a href="https://github.com/MetaMask/delegation-framework/blob/v1.3.0/src/enforcers/AllowedTargetsEnforcer.sol">MetaMask AllowedTargetsEnforcer.sol</a></li><li><a href="https://github.com/MetaMask/delegation-framework">MetaMask Delegation Framework</a></li><li><a href="https://book.getfoundry.sh/">Foundry documentation</a></li></ul>
-<p class="muted">Draft v0.1 · 8 November 2026. This document describes the current initial scope and known limitations.</p>
-</main><footer class="wrap footer">AVERRAIL · <a href="./">Back to home</a></footer></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="AVERRAIL technical whitepaper: permission conformance for agent-authorized actions.">
+<title>AVERRAIL — Technical Whitepaper</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--surface:#101a2b;--line:#24344d;--text:#e8eef8;--muted:#9aabc2;--cyan:#76d7e8;--max:880px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#18304b 0,transparent 48%),var(--bg);color:var(--text);font:16px/1.82 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(var(--max),calc(100% - 44px));margin:auto}a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.nav{padding:22px 0;border-bottom:1px solid var(--line)}.doc{padding:56px 0 90px}.eyebrow{color:var(--cyan);letter-spacing:.18em;text-transform:uppercase;font-size:.72rem;font-weight:800}.doc h1{font-size:clamp(2.5rem,7vw,4.4rem);line-height:1.06;letter-spacing:.1em;margin:18px 0 8px}.subtitle{font-size:1.35rem;line-height:1.35;color:var(--muted);margin:0 0 28px}.doc h2{margin:48px 0 14px;border-bottom:1px solid var(--line);padding-bottom:9px;font-size:1.55rem}.doc h3{color:var(--cyan);font-size:1.05rem;margin-top:28px}.muted{color:var(--muted)}blockquote{border-left:3px solid var(--cyan);padding:12px 18px;margin:24px 0;background:var(--surface);border-radius:0 9px 9px 0}table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;border:1px solid var(--line);border-radius:10px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);min-width:140px}th{color:var(--cyan);font-size:.88rem}td{color:var(--muted)}tr:last-child td{border-bottom:0}code{background:var(--surface);padding:2px 5px;border-radius:4px;color:#c6eaf3}pre{background:#050a12;border:1px solid var(--line);border-radius:10px;padding:18px;overflow:auto;color:#b9e8f1;font-size:.9rem}.toc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:30px 0}.toc strong{color:var(--cyan)}.toc ol{margin:10px 0 0;padding-left:22px}.note{border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:var(--muted)}.footer{padding:28px 0;color:var(--muted);border-top:1px solid var(--line);font-size:.9rem}@media(max-width:600px){.wrap{width:calc(100% - 32px)}.doc{padding-top:40px}.doc h2{margin-top:38px}}
+</style>
+</head>
+<body>
+<header class="wrap nav"><a href="./">← AVERRAIL HOME</a></header>
+<main class="wrap doc">
+<div class="eyebrow">Technical whitepaper · Draft v0.2 · 9 November 2026</div>
+<h1>AVERRAIL</h1>
+<p class="subtitle">Permission Conformance for Agent-Authorized Actions</p>
+<p class="note">This document describes an early developer-tool project. The current implementation is intentionally narrow. Proposed MCP and A2A integrations are future work, not existing features.</p>
+
+<blockquote><strong>Thesis.</strong> Permission expectations should be executable tests, and test results should carry enough provenance to be independently reproduced.</blockquote>
+
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#role">AVERRAIL's role</a></li>
+<li><a href="#avr001">Current implementation: AVR-001</a></li>
+<li><a href="#architecture">Architecture</a></li>
+<li><a href="#standards">Interoperability with MCP and A2A</a></li>
+<li><a href="#security">Security model and limitations</a></li>
+<li><a href="#roadmap">Product roadmap</a></li>
+</ol></nav>
+
+<h2 id="problem">1. The problem</h2>
+<p>AI agents can request actions through tools, accounts, and connected services. Each connection creates a permission boundary: which action may be requested, by whom, against which target, and under what conditions. A policy is only meaningful if its enforcement behavior can be tested.</p>
+<p>A useful verification process must distinguish three layers:</p>
+<ol><li><strong>Permission validation:</strong> did the enforcement component accept or reject the request according to the policy?</li><li><strong>Execution outcome:</strong> did the requested operation actually execute?</li><li><strong>Postcondition:</strong> did execution produce the intended resulting state?</li></ol>
+<p>AVR-001 currently tests the first layer only.</p>
+
+<h2 id="role">2. AVERRAIL's role</h2>
+<p>AVERRAIL tests a permission boundary. It does not decide whether an AI agent is intelligent, trustworthy, or generally safe.</p>
+<table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Test pack</td><td>Defines expected allow, deny, malformed, and boundary cases.</td></tr>
+<tr><td>Adapter</td><td>Connects the test workflow to the real enforcement implementation.</td></tr>
+<tr><td>Runner</td><td>Executes cases in a controlled environment.</td></tr>
+<tr><td>Evidence report</td><td>Records implementation version, toolchain, cases, and outcomes.</td></tr>
+</tbody></table>
+
+<h2 id="avr001">3. Current implementation: AVR-001</h2>
+<h3>3.1 Target and method</h3>
+<p>AVR-001 tests MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>, using upstream ref <code>v1.3.0</code> by default. The runner clones the upstream project, copies the AVERRAIL Solidity tests into its Foundry test tree, runs them in a local EVM, writes JUnit and JSON reports, then removes the temporary checkout.</p>
+<p>No live wallet, private key, signature, mainnet connection, or real asset is involved.</p>
+<h3>3.2 Current coverage</h3>
+<table><thead><tr><th>Case</th><th>Expected behavior</th></tr></thead><tbody>
+<tr><td>Listed target</td><td>Accept</td></tr><tr><td>Second listed target</td><td>Accept</td></tr><tr><td>Unlisted target</td><td>Revert</td></tr><tr><td>Empty terms</td><td>Revert</td></tr><tr><td>Malformed terms length</td><td>Revert</td></tr><tr><td>Unsupported batch call type</td><td>Revert</td></tr><tr><td>Unsupported try execution mode</td><td>Revert</td></tr>
+</tbody></table>
+<h3>3.3 Verified cloud run</h3>
+<p>GitHub Actions run <a href="https://github.com/Cassius-Valerian/Averrail/actions/runs/42535808518">#44</a> completed successfully in a hosted Ubuntu environment: 25 Python unit tests, 7 baseline Foundry tests, and 9 Foundry tests in the custom-scenario run. The custom run includes the seven baseline tests plus two generated scenarios. CI also checked the custom report's scenario hash and metadata.</p>
+<p class="muted">This verifies that this test workflow ran successfully in that environment. It is not an independent security review or proof of complete coverage.</p>
+
+<h2 id="architecture">4. Architecture</h2>
+<pre>Test expectations
+       |
+       v
+   Test pack
+       |
+       v
+     Adapter  &lt;--- real target implementation
+       |
+       v
+ Local runner
+       |
+       v
+ JUnit + JSON evidence</pre>
+<p>Reports should identify the AVERRAIL commit, upstream repository and resolved commit, test pack and scenario input, toolchain version, and individual test outcomes. Results must remain traceable to the conditions under which they were produced.</p>
+
+<h2 id="standards">5. Interoperability with MCP and A2A</h2>
+<p>AVERRAIL should integrate with existing standards rather than create a competing agent communication protocol.</p>
+<h3>5.1 MCP</h3>
+<p>The Model Context Protocol standardizes how AI applications connect to servers that expose tools and resources. Its specification includes an authorization model for supported HTTP-based transports. A future AVERRAIL MCP adapter could test whether a configured tool policy and its enforcement implementation behave as expected. It would not replace MCP's message format or authorization flow.</p>
+<h3>5.2 A2A</h3>
+<p>The Agent2Agent protocol standardizes communication between independent agent systems, including agent discovery, messages, tasks, and artifacts. A future AVERRAIL A2A integration could examine permission and delegation boundaries around task handoffs while relying on A2A for communication and task lifecycle.</p>
+<h3>5.3 Clear boundary</h3>
+<table><thead><tr><th>Concern</th><th>Primary responsibility</th></tr></thead><tbody>
+<tr><td>Tool and resource interaction</td><td>MCP</td></tr>
+<tr><td>Agent discovery and agent-to-agent task communication</td><td>A2A</td></tr>
+<tr><td>Permission test cases and conformance evidence</td><td>AVERRAIL</td></tr>
+<tr><td>Actual runtime enforcement</td><td>Connected wallet, server, account, or agent platform</td></tr>
+</tbody></table>
+
+<h2 id="security">6. Security model and limitations</h2>
+<p>AVR-001 tests permission validation for one upstream enforcer and a small set of cases. It does not cover every input, every enforcer, every smart account, live network state, arbitrary agents or MCP servers, or all execution outcomes and postconditions.</p>
+<p>A passing result means only that the stated assertions matched the targeted implementation under the recorded conditions. AVERRAIL must not request wallet secrets, sign or broadcast transactions, run arbitrary user-supplied source code, or claim universal agent safety.</p>
+
+<h2 id="roadmap">7. Product roadmap</h2>
+<ol>
+<li><strong>Reproducible test kit:</strong> independently reproduce AVR-001, review assumptions, and improve boundary coverage.</li>
+<li><strong>Stable adapter interface:</strong> define the smallest interface needed to add another real enforcement target.</li>
+<li><strong>Agent-tool integration:</strong> evaluate one MCP permission-testing use case against a real local server.</li>
+<li><strong>Agent-to-agent integration:</strong> evaluate permission and delegation evidence around A2A task handoffs.</li>
+<li><strong>Extension ecosystem:</strong> consider third-party test packs and a service exchange only after the verification layer has real adoption.</li>
+</ol>
+<p>The first milestone is intentionally modest: let a developer run a known test pack against a known permission implementation and reproduce the result. The platform should grow from verified use cases, not from a large protocol drafted before real users need it.</p>
+
+<blockquote><strong>AVERRAIL — Test the permission boundary. Keep the evidence.</strong></blockquote>
+
+<h2>References</h2>
+<ul>
+<li><a href="https://github.com/MetaMask/delegation-framework/blob/v1.3.0/src/enforcers/AllowedTargetsEnforcer.sol">MetaMask AllowedTargetsEnforcer at v1.3.0</a></li>
+<li><a href="https://book.getfoundry.sh/">Foundry documentation</a></li>
+<li><a href="https://a2a-protocol.org/v1.0.0/specification/">A2A Protocol specification v1.0.0</a></li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP authorization specification</a></li>
+</ul>
+</main>
+<footer class="wrap footer">AVERRAIL · Draft v0.2 · 9 November 2026</footer>
+</body>
+</html>

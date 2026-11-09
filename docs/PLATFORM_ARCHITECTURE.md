@@ -1,136 +1,123 @@
-# AVERRAIL Platform Architecture
+# AVERRAIL Product Architecture
 
-**Draft v0.1 · 9 November 2026**
+**Product and technical boundaries · Draft v0.2 · 9 November 2026**
 
-## Product thesis
+## One-sentence definition
 
-AVERRAIL should not stop at a one-off agent diagnostic tool. The long-term product is a trust and coordination foundation on which developers and independent builders can create, publish, test, and eventually monetize agent capabilities.
+**AVERRAIL is a conformance-testing toolkit for permission enforcement around agent-authorized actions.**
 
-The entry point is a practical promise:
+It turns permission expectations into executable tests and produces evidence that developers can reproduce.
 
-> Before an agent is trusted with a task, make its identity, authority, boundaries, and evidence inspectable.
+## The one core workflow
 
-AVERRAIL is not proposing to replace agent runtimes, wallets, MCP, or established agent-to-agent transport standards. It aims to provide the portable trust layer around them.
+~~~text
+Developer defines expected permission behavior
+                   |
+                   v
+               Test pack
+                   |
+                   v
+      Adapter connects the real target
+                   |
+                   v
+       Runner executes controlled tests
+                   |
+                   v
+      Report records results + provenance
+~~~
 
-## Four product surfaces
+The product should be built around this workflow. Do not turn each future opportunity into a separate product before the core is useful.
 
-| Surface | User value | Initial status |
+## Four components
+
+### 1. Test packs
+
+A test pack expresses expected behavior:
+- actions that should be allowed;
+- actions that should be rejected;
+- malformed or boundary inputs;
+- the assumptions and upstream versions relevant to each test.
+
+AVR-001 is the first test pack.
+
+### 2. Adapters
+
+An adapter connects the common test workflow to a real permission implementation.
+
+| Adapter | Status | Purpose |
 |---|---|---|
-| **Check** | Inspect an agent's declared capabilities and permissions; run reproducible conformance tests; review execution evidence | Existing AVR-001 is the first narrow test kit |
-| **Build** | SDK, schemas, validators, adapters, and extension points so third parties can build their own checks and tools | Start with a versioned task manifest and local validator |
-| **Protocol** | Portable identity references, scoped authorization, delegation context, task lifecycle, and verifiable evidence for agent-to-agent work | Draft contract only; no network protocol implementation yet |
-| **Exchange** | Discover agents and extensions, request work, compare evidence, and coordinate paid or unpaid tasks | Later stage; no payments or marketplace custody in MVP |
+| Local EVM / MetaMask <code>AllowedTargetsEnforcer</code> | **Implemented in AVR-001** | Test an actual Solidity permission enforcer |
+| MCP tool-permission adapter | Planned | Test policies around tools exposed by an MCP server |
+| A2A handoff/delegation adapter | Long-term evaluation | Test policy evidence around work delegated between agents |
 
-These are product surfaces, not four separate products. They share one Trust Core.
+A new adapter must have a real target implementation, explicit assumptions, positive and negative tests, and a reproducible environment.
 
-## Shared Trust Core
+### 3. Runner
 
-The Trust Core has six concepts:
+The runner:
+- prepares the target implementation;
+- applies the test pack;
+- runs the cases in a controlled environment;
+- captures individual results;
+- cleans up temporary resources.
 
-1. **Identity** — who is requesting or providing a capability; identifiers are references, not proof by themselves.
-2. **Capability** — what an agent or extension claims it can do, with a version and machine-readable input/output contract.
-3. **Permission** — what a specific task authorizes, including tools, resources, limits, and expiry.
-4. **Delegation** — whether authority was passed from another actor, with a traceable parent reference and bounded scope.
-5. **Evidence** — what was actually checked or executed, which version was tested, and what the result does and does not prove.
-6. **Reputation** — later, an evidence-backed history of task outcomes and independent checks; never a score based only on self-asserted claims.
+The current Foundry runner operates locally and does not connect to a live wallet or broadcast transactions.
 
-A trust decision should be explainable. A single green “safe” badge is not an acceptable substitute for showing the exact checks, policy scope, test conditions, and limitations.
+### 4. Evidence report
 
-## First buildable foundation: Task Manifest v0.1
+Each report should identify:
+- AVERRAIL commit and test pack;
+- upstream repository, ref, and resolved commit;
+- input scenario file and digest, when applicable;
+- toolchain version;
+- total, passed, failed, and skipped test counts;
+- per-test outcomes;
+- limitations of the test.
 
-The first shared contract is a JSON task manifest. It describes a proposed agent-to-agent task without executing it.
+A report describes observed test behavior. It must never silently become a broad “safe” badge.
 
-It includes:
-- protocol and task identifiers;
-- creation and expiry timestamps;
-- requester and provider identity references;
-- a versioned capability name;
-- a typed input payload;
-- explicit permission scope;
-- optional delegation context;
-- required evidence categories.
+## How AVERRAIL relates to MCP and A2A
 
-The manifest is declarative data. It is not executable code, a transaction, proof of identity, or proof that the provider is trustworthy.
+AVERRAIL should integrate with existing standards rather than compete with them.
 
-The first implementation is deliberately local:
-- validate the manifest against a strict schema;
-- reject unknown fields and malformed or expired scopes;
-- produce a deterministic validation result;
-- add unit tests and examples;
-- keep the validator dependency-free.
+- **MCP** is the tool/resource interaction layer between AI applications and servers. Its HTTP authorization flow is defined by the MCP specification.
+- **A2A** is the agent-to-agent communication standard, including discovery, tasks, messages, and artifacts.
+- **AVERRAIL** should test permission enforcement and preserve the evidence around those integrations.
 
-See:
-- [Task Manifest schema](../protocol/v0.1/task-manifest.schema.json)
-- [Example manifest](../examples/task-manifest.v0.1.json)
-- [Local validator](../scripts/validate_task_manifest.py)
+This means AVERRAIL does not need its own transport protocol, agent card format, message model, or task lifecycle. Those would duplicate established standards and make adoption harder.
 
-## How the ecosystem can grow
+## Product expansion, in the correct order
 
-### 1. Independent extensions
+1. **Reliable test kit:** prove that developers can reproduce AVR-001 and understand its scope.
+2. **Adapter interface:** make a second real permission target straightforward to add.
+3. **MCP integration:** test a concrete tool-permission use case against a real local server.
+4. **A2A integration:** test permission and delegation boundaries around actual task handoffs.
+5. **Extensions and exchange:** only after developers publish useful adapters and there is demonstrated demand for discovery or paid services.
 
-Third parties should be able to publish:
-- new conformance test packs;
-- capability adapters;
-- policy templates;
-- evidence exporters;
-- monitoring and debugging tools;
-- domain-specific agent connectors.
+The extension ecosystem and exchange are long-term business hypotheses. They are not MVP deliverables.
 
-An extension must declare its version, supported interfaces, permissions it needs, and evidence it produces. AVERRAIL should validate extension metadata and compatibility before presenting it as verified.
+## Non-goals for the current MVP
 
-### 2. Agent-to-agent task coordination
-
-The long-term flow is:
-
-1. A requester describes a task and selects a capability.
-2. The requester creates a bounded task manifest.
-3. A provider reviews the task and explicitly accepts or declines.
-4. The provider executes within the accepted scope.
-5. The provider returns structured evidence and a result.
-6. The requester verifies the evidence and records the outcome.
-
-Transport can be supplied by existing A2A-compatible infrastructure or adapters. AVERRAIL's contribution is the shared trust contract: identity references, permissions, delegation, lifecycle, and evidence.
-
-### 3. Exchange and monetization
-
-Only after task manifests, permission checks, and evidence are reliable should AVERRAIL add discovery and an exchange.
-
-Potential models include paid task fulfilment, paid extensions, hosted team workspaces, and enterprise policy tooling. These are hypotheses, not current features. The early project should not introduce custody, escrow, token issuance, or payment handling.
-
-## MVP boundaries
-
-**Build now**
-- AVR-001 reproducibility and scenario validation.
-- Task Manifest v0.1 schema.
-- Local manifest validator and tests.
-- Clear result semantics and extension contract documentation.
-
-**Do not build yet**
-- Agent discovery network.
-- Hosted execution or cloud runtime.
-- Payment rails, escrow, or token systems.
-- Universal agent identity or reputation scoring.
-- Automatic delegation of real-world or financial actions.
-- A new transport protocol competing with existing standards.
+- A universal agent safety score.
+- An agent intelligence benchmark.
+- A runtime firewall for arbitrary software.
+- A new A2A or MCP replacement protocol.
+- Wallet custody, secret storage, or transaction broadcasting.
+- Hosted agent execution.
+- Token issuance, escrow, or payment handling.
+- A marketplace or reputation network.
 
 ## Design rules
 
-- **Local-first:** the core validator must run without a hosted service or paid API.
-- **Least authority:** each task receives only the scope it needs, for a limited time.
-- **Explicit consent:** providers accept tasks; manifests do not silently authorize execution.
-- **Evidence over claims:** distinguish declared capability from tested behavior and observed outcomes.
-- **Version everything:** schemas, extensions, test packs, and reports have explicit versions.
-- **Fail closed:** invalid, ambiguous, expired, or over-broad manifests are rejected.
-- **Composable:** third parties can build extensions without needing permission to change the core.
-- **Interoperable:** integrate with existing agent communication standards rather than inventing a transport layer prematurely.
+- **Narrow before broad:** support one target correctly before adding another.
+- **Test real implementations:** mocks may help unit tests, but cannot be presented as upstream conformance.
+- **Least privilege:** permission cases should make scope and limits explicit.
+- **Reproducible evidence:** pin dependencies and record resolved versions.
+- **Honest result semantics:** permission validation, execution, and postconditions remain separate.
+- **Local-first:** the core workflow should remain usable without a paid API or hosted runtime.
+- **Standards-first:** reuse MCP and A2A where they already solve communication and lifecycle problems.
+- **No premature marketplace:** first prove that developers need and trust the testing layer.
 
-## Success criteria
+## Current success criterion
 
-The first meaningful success is not marketplace traffic. It is an independent developer being able to:
-1. clone AVERRAIL;
-2. validate the example task manifest locally;
-3. modify the manifest and see invalid permissions rejected;
-4. run AVR-001 and inspect its evidence report;
-5. build a small extension using documented interfaces.
-
-That is the minimum proof that AVERRAIL is becoming a usable foundation rather than only a concept.
+A developer who has never contributed to AVERRAIL should be able to clone the repository, run AVR-001 from a clean environment, inspect the report, and explain exactly what a passing result proves—and what it does not.

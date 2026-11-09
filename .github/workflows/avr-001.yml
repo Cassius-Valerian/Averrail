@@ -1,34 +1,40 @@
-name: AVERRAIL AVR-001
+name: AVERRAIL CI
 
 on:
   push:
     paths:
-      - "tests/avr-001/**"
-      - "tests/python/**"
-      - "examples/**"
+      - "tests/**"
       - "scripts/**"
-      - ".github/workflows/avr-001.yml"
+      - "examples/**"
+      - "docs/**"
+      - "site/**"
+      - ".github/workflows/**"
       - "README.md"
+      - "ROADMAP.md"
+      - "CONTRIBUTING.md"
   pull_request:
     paths:
-      - "tests/avr-001/**"
-      - "tests/python/**"
-      - "examples/**"
+      - "tests/**"
       - "scripts/**"
-      - ".github/workflows/avr-001.yml"
+      - "examples/**"
+      - "docs/**"
+      - "site/**"
+      - ".github/workflows/**"
       - "README.md"
+      - "ROADMAP.md"
+      - "CONTRIBUTING.md"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: avr-001-${{ github.ref }}
+  group: averrail-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   conformance-tests:
-    name: AllowedTargetsEnforcer Conformance
+    name: Python and AVR-001 Conformance
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -37,44 +43,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate scenario generator
+      - name: Run Python unit tests
         run: python3 -m unittest discover -s tests/python -v
 
-      # Pin both the installer action and Foundry itself. This avoids silently
-      # changing the test toolchain when a new stable Foundry release appears.
-      - name: Install Foundry (attempt 1)
-        id: foundry_attempt_1
-        uses: foundry-rs/foundry-toolchain@b00af27efadbc7b4ca8b82abbd903b17cc874d2a # v1.9.0
-        with:
-          version: v1.9.0
-        continue-on-error: true
-
-      - name: Install Foundry (attempt 2)
-        if: steps.foundry_attempt_1.outcome == 'failure'
-        id: foundry_attempt_2
-        uses: foundry-rs/foundry-toolchain@b00af27efadbc7b4ca8b82abbd903b17cc874d2a # v1.9.0
-        with:
-          version: v1.9.0
-        continue-on-error: true
-
-      - name: Install Foundry (attempt 3)
-        if: steps.foundry_attempt_1.outcome == 'failure' && steps.foundry_attempt_2.outcome == 'failure'
-        id: foundry_attempt_3
-        uses: foundry-rs/foundry-toolchain@b00af27efadbc7b4ca8b82abbd903b17cc874d2a # v1.9.0
-        with:
-          version: v1.9.0
-        continue-on-error: true
-
-      - name: Install Foundry (attempt 4)
-        if: steps.foundry_attempt_1.outcome == 'failure' && steps.foundry_attempt_2.outcome == 'failure' && steps.foundry_attempt_3.outcome == 'failure'
-        id: foundry_attempt_4
-        uses: foundry-rs/foundry-toolchain@b00af27efadbc7b4ca8b82abbd903b17cc874d2a # v1.9.0
-        with:
-          version: v1.9.0
-        continue-on-error: true
-
-      - name: Install Foundry (attempt 5)
-        if: steps.foundry_attempt_1.outcome == 'failure' && steps.foundry_attempt_2.outcome == 'failure' && steps.foundry_attempt_3.outcome == 'failure' && steps.foundry_attempt_4.outcome == 'failure'
+      # Pin both the installer action and Foundry itself so that a new
+      # upstream release cannot silently change the test toolchain.
+      - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@b00af27efadbc7b4ca8b82abbd903b17cc874d2a # v1.9.0
         with:
           version: v1.9.0
@@ -85,7 +59,7 @@ jobs:
           cast --version
           anvil --version
 
-      - name: Run AVR-001
+      - name: Run AVR-001 baseline suite
         run: bash scripts/run-avr-001.sh
 
       - name: Run AVR-001 custom scenarios
@@ -94,7 +68,7 @@ jobs:
           AVERRAIL_REPORT_DIR: reports/custom
         run: bash scripts/run-avr-001.sh
 
-      - name: Verify scenario report provenance
+      - name: Verify custom report provenance
         run: |
           python3 - <<'PY'
           import hashlib
@@ -116,7 +90,7 @@ jobs:
           assert config["scenario_ids"] == [
               "allow_listed_target", "deny_unlisted_target"
           ], config
-          print("Scenario report provenance verified.")
+          print("Custom scenario report provenance verified.")
           PY
 
       - name: Upload AVR-001 reports

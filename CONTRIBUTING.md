@@ -1,40 +1,42 @@
 # Contributing to AVERRAIL
 
-Thank you for taking an interest in AVERRAIL.
+Thank you for considering a contribution.
 
-AVERRAIL is in early development. The most useful contributions at this stage are careful reproduction, test review, documentation corrections, and narrowly scoped test cases.
+AVERRAIL is in early development. The current project is a narrow permission-conformance test kit, not a general agent benchmark or security certification.
+
+## Best contributions right now
+
+1. Reproduce AVR-001 from a clean environment.
+2. Review test assumptions against MetaMask Delegation Framework at the pinned upstream ref.
+3. Propose focused negative or boundary cases.
+4. Improve the local runner, report clarity, and troubleshooting guidance.
+5. Discuss one concrete developer problem before proposing a new adapter.
 
 ## Before opening an issue
 
-Please check whether the issue already exists. For a test failure, include:
-
-- AVERRAIL commit or version;
+For a test failure, include:
+- AVERRAIL commit;
 - upstream repository and ref;
 - Foundry version;
 - operating system;
 - exact command;
-- relevant error output.
+- relevant output.
 
-Never include private keys, seed phrases, credentials, or sensitive wallet data.
+Never include private keys, seed phrases, passwords, access tokens, or sensitive wallet data.
 
 ## Contribution principles
 
-- Test real upstream behavior; do not replace the target with a mock and present it as conformance.
+- Test real upstream behavior; do not present a mock as conformance.
 - Keep each test case focused and explain its expected behavior.
-- Distinguish permission validation from execution and postcondition outcomes.
-- State assumptions and upstream version dependencies.
-- Avoid unsupported claims of security, safety, or certification.
-- Keep changes small enough to review.
+- Record version and environment assumptions.
+- Separate permission validation from execution and postcondition outcomes.
+- Avoid unsupported claims of safety, security, or certification.
+- Prefer a small, reviewable change over a broad framework proposal.
 
-## Current contribution priorities
+## Scope discipline
 
-1. Reproduce AVR-001 from a clean environment.
-2. Review test encoding, modes, and expected revert behavior against the pinned upstream source.
-3. Identify missing negative and boundary cases.
-4. Improve installation and troubleshooting documentation.
+The current priority is AVR-001 and the adapter interface. MCP and A2A integrations are future work. AVERRAIL intends to complement those standards, not replace their transport, message, or task models.
 
-## Development status
+## License
 
-The project has not yet selected a license. Until a license is added, do not assume that this repository grants permission to redistribute or use its code.
-
-For now, please use GitHub Issues for factual bug reports and proposed improvements.
+The repository is currently private and has no selected license. Do not assume that contributions or repository code may be redistributed or reused until an explicit license and contribution policy are published.

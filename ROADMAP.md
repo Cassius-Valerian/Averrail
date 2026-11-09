@@ -1,48 +1,54 @@
 # AVERRAIL Roadmap
 
-This roadmap is milestone-based, not a promise of delivery dates.
+The roadmap is evidence-led. A stage is complete only when its output runs and can be independently checked.
 
-## Current milestone — AVR-001 reproducibility
+## Stage 1 — Make AVR-001 reproducible (current)
 
-**Goal:** A reproducible test kit for MetaMask `AllowedTargetsEnforcer`.
+**Goal:** A dependable local conformance test kit for MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> at upstream ref <code>v1.3.0</code>.
 
-- [x] Select the upstream target and pin the default reference to `v1.3.0`.
-- [x] Write seven positive and negative baseline test cases.
-- [x] Add a standalone runner.
-- [x] Document scope and limitations.
-- [x] Pin the Foundry CI toolchain and verify a clean run: **7/7 passed**.
+- [x] Pin the initial upstream target.
+- [x] Add seven baseline Solidity cases.
+- [x] Add a standalone Foundry runner.
+- [x] Generate bounded custom scenarios from JSON.
 - [x] Produce JUnit XML and a versioned JSON report.
-- [ ] Have an independent developer reproduce the result.
-- [ ] Review test assumptions against the pinned upstream source with an independent reviewer.
+- [x] Verify Python, baseline, and custom-scenario tests in GitHub Actions.
+- [ ] Independently reproduce AVR-001 outside the maintainer's workflow.
+- [ ] Obtain an independent review of test assumptions against the pinned upstream implementation.
+- [ ] Expand negative and boundary coverage where evidence supports it.
 
-## Current feature — Custom AVR-001 scenarios
+## Stage 2 — Stabilize the adapter interface
 
-- [x] Define a strict JSON schema for target allow/deny scenarios.
-- [x] Generate Solidity tests from validated JSON data without accepting arbitrary source code.
-- [x] Add validation unit tests.
-- [x] Validate generated Solidity scenarios in Foundry CI: **9/9 passed** (seven baseline + two custom).
-- [x] Record scenario file name, SHA-256, schema version, count, and IDs in custom JSON reports.
-- [x] Verify report provenance and test counts in CI.
-- [ ] Collect independent developer feedback.
+- [ ] Define a small, documented adapter contract.
+- [ ] Separate portable test-case intent from target-specific execution details.
+- [ ] Standardize evidence fields across adapters.
+- [ ] Add compatibility and regression tests for the adapter interface.
 
-## Later — Workbench
+## Stage 3 — First agent-tool integration
 
-- [ ] Design a usable test explorer and scenario editor.
-- [ ] Show generated test cases, execution logs, and failure explanations.
-- [ ] Export reproducible JSON and JUnit reports from user-configured runs.
-- [ ] Keep local execution available without paid APIs or hosted services.
+- [ ] Select one concrete MCP permission use case.
+- [ ] Build a local test fixture using a real MCP server and its configured tools.
+- [ ] Test allowed, denied, missing-scope, and malformed requests.
+- [ ] Keep MCP transport and authorization semantics intact; AVERRAIL adds test coverage and evidence.
 
-## Later — Coverage and integration
+## Stage 4 — Agent-to-agent integration
 
-- [ ] Choose additional enforcers based on upstream relevance and developer feedback.
-- [ ] Add boundary and malformed-input cases for each supported enforcer.
-- [ ] Evaluate integration tests across DelegationManager and Smart Account components.
-- [ ] Evaluate reusable CI workflows after the test model is independently reproduced.
+- [ ] Select one concrete A2A task-handoff use case.
+- [ ] Test permission scope and delegation evidence around the handoff.
+- [ ] Reuse A2A discovery, message, task, and artifact semantics.
+- [ ] Avoid introducing a competing A2A task protocol.
 
-## Explicit non-goals for the current stage
+## Stage 5 — Extension ecosystem (long-term)
+
+- [ ] Document how independent developers can contribute test packs and adapters.
+- [ ] Consider a registry or directory only after there are useful third-party extensions.
+- [ ] Consider a service exchange only after there is evidence of demand and trustworthy task-result evidence.
+
+## Explicit non-goals for the current MVP
 
 - Wallet or key custody.
 - Transaction signing or broadcasting.
 - Mainnet operations or handling real assets.
-- A universal transaction proxy.
-- Security certification.
+- Arbitrary user-supplied code execution.
+- A universal agent safety score or security certification.
+- A replacement for MCP or A2A.
+- A hosted agent runtime, payment rail, token, escrow, or marketplace.
