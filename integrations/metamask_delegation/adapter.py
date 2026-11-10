@@ -24,8 +24,8 @@ from averrail_foundation import (
 _UPSTREAM_REF = "v1.3.0"
 _ROOT = Path(__file__).resolve().parents[2]
 _RUNNER = _ROOT / "scripts" / "run-avr-001.sh"
-_ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}\\Z")
-_SCENARIO_ID_RE = re.compile(r"[a-z][a-z0-9_]{0,47}\\Z")
+_ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]{40}\Z")
+_SCENARIO_ID_RE = re.compile(r"[a-z][a-z0-9_]{0,47}\Z")
 
 
 class MetaMaskAllowedTargetsAdapter:
@@ -114,7 +114,7 @@ class MetaMaskAllowedTargetsAdapter:
             report_dir = workspace / "reports"
             report_file = report_dir / "avr-001-run.json"
             scenario_file.write_text(
-                json.dumps(document, indent=2) + "\\n",
+                json.dumps(document, indent=2) + "\n",
                 encoding="utf-8",
             )
 
@@ -141,10 +141,10 @@ class MetaMaskAllowedTargetsAdapter:
                 ) from exc
 
             if not report_file.is_file():
-                tail = (completed.stdout + "\\n" + completed.stderr)[-4000:]
+                tail = (completed.stdout + "\n" + completed.stderr)[-4000:]
                 raise RuntimeError(
                     "MetaMask Foundry runner did not produce its JSON report. "
-                    f"Exit code: {completed.returncode}. Output tail:\\n{tail}"
+                    f"Exit code: {completed.returncode}. Output tail:\n{tail}"
                 )
 
             try:
