@@ -211,7 +211,7 @@ class SafeAllowanceModuleAdapter:
             )
             source = source_file.read_text(encoding="utf-8")
             version_match = re.search(
-                r' string public constant VERSION = "([^"]+)"', source
+                r'string public constant VERSION = "([^"]+)"', source
             )
             if not version_match or version_match.group(1) != _CONTRACT_VERSION:
                 raise RuntimeError(
