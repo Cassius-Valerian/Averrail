@@ -106,6 +106,19 @@ jobs:
             --adapter integrations.safe_allowance:SafeAllowanceModuleAdapter \
             --output reports/safe-allowance-foundation.json
 
+      - name: Print Safe adapter diagnostics
+        if: always()
+        run: |
+          if [ -f reports/safe-allowance-foundation.json ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/safe-allowance-foundation.json").read_text(encoding="utf-8"))
+          for row in report.get("results", []):
+              print(f"{row.get('case_id')}: {row.get('status')} — {row.get('details')}")
+          PY
+          fi
+
       - name: Verify Safe evidence report
         run: |
           python - <<'PY'
