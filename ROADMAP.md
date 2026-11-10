@@ -1,56 +1,79 @@
 # AVERRAIL Roadmap
 
-This roadmap covers the current test kit and the next concrete integration experiment. Items marked as planned are not implemented features.
+This roadmap distinguishes implemented code from proposed expansion. New integrations are not supported until their tests are reproducible against a named implementation and version.
 
 ## Stage 1 — Verify and package AVR-001 (1.0 candidate)
 
-**Target:** MetaMask Delegation Framework <code>AllowedTargetsEnforcer</code>, upstream ref <code>v1.3.0</code>.
+**Target:** MetaMask Delegation Framework `AllowedTargetsEnforcer`, upstream ref `v1.3.0`.
 
 - [x] Pin the initial upstream target.
 - [x] Add seven baseline Solidity cases.
-- [x] Add a standalone Foundry runner.
-- [x] Generate bounded custom scenarios without executing user-supplied Solidity.
-- [x] Add a guided CLI for the demo and two-address allow/deny test.
+- [x] Add the Foundry runner and guided CLI.
 - [x] Produce JUnit XML and versioned JSON reports.
-- [x] Preserve the exact scenario input beside custom-run reports.
-- [x] Add GitHub Actions coverage for Python, Foundry, and guided-run paths.
-- [x] Include Apache License 2.0 for AVERRAIL-owned material on the candidate branch.
-- [ ] Obtain an independent reproduction from a clean environment.
-- [ ] Review the test assumptions against the pinned upstream source.
-- [ ] Expand boundary coverage based on review findings.
-- [ ] Complete a secret scan of the full Git history before changing repository visibility.
+- [x] Add CI coverage for the baseline and custom scenario paths.
+- [ ] Obtain independent reproduction from a clean environment.
+- [ ] Review test assumptions against the pinned upstream source.
+- [ ] Complete a secret scan of repository history before changing repository visibility.
 
-**1.0 boundary:** a local developer test kit for one Solidity enforcement component. It is not a hosted service, general-purpose runtime firewall, general PDP/PEP, MCP/A2A integration, audit, or certification.
+**1.0 boundary:** a local developer test kit for one Solidity enforcement component. It is not a hosted service, general runtime firewall, general PDP/PEP, agent protocol integration, audit, or certification.
 
-## Stage 2 — Specify one additional test target
+## Stage 2 — Establish the extension foundation (experimental branch)
 
-- [ ] Select a concrete local A2A implementation and a protected action that can be tested reproducibly.
-- [ ] Map the actual receiving-agent authorization boundary before designing an adapter.
-- [ ] Define the smallest adapter interface required by that target; avoid a universal schema until a second real implementation requires it.
-- [ ] Keep permission validation distinct from execution outcome and postcondition evidence.
+**Current work:** `feature/foundation-sdk-v0.1`.
 
-## Stage 3 — Prototype an A2A authorization test
+- [x] Define an initial declarative Test Pack contract.
+- [x] Add a Python Adapter protocol.
+- [x] Add a shared runner and evidence model.
+- [x] Distinguish policy decision, enforcement, execution, and postcondition.
+- [x] Add a CLI to create and validate starter test packs.
+- [x] Add an example pack, authoring guide, unit tests, and dedicated CI workflow.
+- [ ] Verify the first CI run and fix issues.
+- [ ] Review and refine the contract against AVR-001 and the A2A prototype.
+- [ ] Port at least one real existing target into the adapter contract.
+- [ ] Publish a stable version only after API review and independent reproduction.
 
-- [ ] Build a local two-agent task handoff using the existing A2A task model.
-- [ ] Test that the receiving agent authenticates the caller as configured and checks authorization before the protected action.
-- [ ] Cover permitted, denied, missing-authorization, and insufficient-authorization cases where supported by the chosen implementation.
-- [ ] Treat <code>TASK_STATE_AUTH_REQUIRED</code> as an indication that more authorization is required, not as permission to perform an operation.
-- [ ] Record the implementation version, test inputs, policy assumptions, decisions, and observed results.
-- [ ] Document exactly what the test does and does not prove.
+**Boundary:** no automatic loading of third-party adapter code, no marketplace, no hosted runner, and no claim of sandboxing in v0.1.
 
-## Stage 4 — Reassess further integrations
+## Stage 3 — Expand wallet and smart-account coverage
 
-- [ ] Consider an MCP test only after identifying a concrete server or gateway enforcement boundary.
-- [ ] Reuse the selected protocol's existing identity, message, and task models.
-- [ ] Add another target only when its behavior can be tested locally and reproduced by another developer.
+Proposed order:
 
-## Current scope boundaries
+1. Complete AVR-001 for MetaMask Delegation Framework.
+2. Build one reproducible Safe Smart Account test target, starting with a named Allowance/Spending Limit or module boundary.
+3. Evaluate ERC-7579 compatibility tests across named account/module implementations.
+4. Track ERC-7715 wallet permission-request compatibility as exploratory work while the standard remains Draft.
 
-- No replacement for A2A, MCP, or another communication protocol.
-- No proprietary policy language.
-- No universal agent safety score.
-- No general-purpose runtime firewall.
-- No wallet custody, private-key handling, or transaction broadcasting.
-- No hosted agent execution in the 1.0 candidate.
+Each integration must identify the exact implementation/version and must not imply support for an entire wallet when only one module or boundary has been tested.
 
-The next release decision should be based on reproducible tests against a real second target, not on the number of planned integrations.
+See [Integration Targets](docs/INTEGRATION_TARGETS.md).
+
+## Stage 4 — Expand Agent protocol coverage
+
+1. Port the existing local A2A authorization prototype into the common Adapter and Evidence contracts.
+2. Add a separate A2A in-task authorization lifecycle test using `TASK_STATE_AUTH_REQUIRED`; verify that the state itself is never treated as a permission grant.
+3. Build one local MCP Streamable HTTP server test for a public tool and a protected tool, exercising the actual authorization boundary and discovery behavior.
+
+Reuse A2A and MCP identity, message, task, and transport models. Do not create a replacement protocol.
+
+## Stage 5 — Enable community-created extensions
+
+Only after the authoring contract is stable and external developers can reproduce it:
+
+- publish extension contribution templates and compatibility checks;
+- add versioned metadata and explicit maintainership information;
+- establish review and security expectations for executable adapters;
+- consider an extension directory and discovery workflow.
+
+A commercial service exchange is a separate business hypothesis. It is not required for the initial open foundation.
+
+## Current non-goals
+
+- A replacement for A2A, MCP, or other communication protocols.
+- A proprietary policy language.
+- A universal Agent safety score or security certification.
+- A general-purpose runtime firewall.
+- Wallet custody, private-key management, or transaction broadcasting.
+- Unreviewed execution of third-party extensions.
+- A token, payment rail, or marketplace in the first release.
+
+Release decisions should be based on reproducible evidence and developer adoption, not on the number of integrations listed in the roadmap.
