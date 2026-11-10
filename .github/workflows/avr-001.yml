@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "tests/**"
+      - "sdk/**"
+      - "schemas/**"
       - "scripts/**"
       - "examples/**"
       - "docs/**"
@@ -121,3 +123,26 @@ jobs:
           path: reports/
           if-no-files-found: warn
           retention-days: 14
+
+  foundation-sdk:
+    name: Foundation SDK Contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout AVERRAIL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate example Test Pack
+        run: |
+          python3 -m json.tool schemas/test-pack-v0.1.schema.json > /dev/null
+          PYTHONPATH=sdk python -m averrail_foundation validate examples/foundation/minimal-allow-deny.json
+
+      - name: Run Foundation SDK unit tests
+        run: PYTHONPATH=sdk python -m unittest discover -s tests/foundation -v
