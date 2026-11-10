@@ -49,9 +49,9 @@ See [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
 ## Stage 4 — Expand Agent protocol coverage
 
-1. Port the existing local A2A authorization prototype into the common Adapter and Evidence contracts.
-2. Add a separate A2A in-task authorization lifecycle test using `TASK_STATE_AUTH_REQUIRED`; verify that the state itself is never treated as a permission grant.
-3. Build one local MCP Streamable HTTP server test for a public tool and a protected tool, exercising the actual authorization boundary and discovery behavior.
+1. [x] Port the local A2A receiver authorization prototype into the common Adapter, Test Pack, Runner, and Evidence contracts on this development branch.
+2. [ ] Independently reproduce the A2A adapter run and add a separate in-task authorization lifecycle test using `TASK_STATE_AUTH_REQUIRED`; the state itself must never be treated as a permission grant.
+3. [ ] Build one local MCP Streamable HTTP server test for a public tool and a protected tool, exercising the actual authorization boundary and discovery behavior.
 
 Reuse A2A and MCP identity, message, task, and transport models. Do not create a replacement protocol.
 
