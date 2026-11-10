@@ -1,4 +1,4 @@
-"""Small synchronous runner shared by all AVERRAIL adapters."""
+"""Run AVERRAIL Test Packs and generate portable evidence."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import uuid
-from typing import Any
+from typing import Any, Mapping
 
-from .adapter import Adapter
-from .models import CaseResult, Observation, RunReport, TestPack
+from .adapter import Adapter, BatchAdapter
+from .models import CaseResult, Observation, RunReport, TestCase, TestPack
 
 REPORT_SCHEMA_VERSION = "averrail.run-report.v0.1"
 
@@ -19,17 +19,71 @@ def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if value is not None else {}
 
 
+def _error_result(case: TestCase, message: str) -> CaseResult:
+    expected = {
+        "decision": case.expected_decision,
+        "enforcement": case.expected_enforcement,
+    }
+    if case.expected_execution is not None:
+        expected["execution"] = case.expected_execution
+    if case.expected_postcondition is not None:
+        expected["postcondition"] = case.expected_postcondition
+    return CaseResult(
+        case_id=case.id,
+        status="error",
+        expected=expected,
+        observed={
+            "decision": "error",
+            "enforcement": "not_observed",
+            "execution": "unknown",
+            "postcondition": "not_checked",
+        },
+        details=message,
+    )
+
+
+def _evaluate_case(case: TestCase, observation: Observation) -> CaseResult:
+    if not isinstance(observation, Observation):
+        raise TypeError("Adapter execution must return an Observation")
+
+    expected = {
+        "decision": case.expected_decision,
+        "enforcement": case.expected_enforcement,
+    }
+    if case.expected_execution is not None:
+        expected["execution"] = case.expected_execution
+    if case.expected_postcondition is not None:
+        expected["postcondition"] = case.expected_postcondition
+
+    observed = {
+        "decision": observation.decision,
+        "enforcement": observation.enforcement,
+        "execution": observation.execution,
+        "postcondition": observation.postcondition,
+    }
+    passed = all(observed.get(key) == value for key, value in expected.items())
+    return CaseResult(
+        case_id=case.id,
+        status="passed" if passed else "failed",
+        expected=expected,
+        observed=observed,
+        details=observation.details,
+        evidence=_mapping(observation.evidence),
+    )
+
+
 def run_pack(
     pack: TestPack,
-    adapter: Adapter,
+    adapter: Adapter | BatchAdapter,
     *,
     source_bytes: bytes | None = None,
 ) -> RunReport:
-    """Run a pack against a matching adapter and produce portable evidence.
+    """Run a pack and record the observed results and exact pack hash.
 
-    When exact source bytes are supplied, the report hashes those bytes.
-    Otherwise it hashes a deterministic JSON serialization of the validated
-    model and labels that basis explicitly.
+    Per-case adapters implement execute(case). Targets with expensive startup
+    may additionally implement execute_many(cases), returning observations
+    keyed by case ID. The runner uses this optional batch path once per pack,
+    then evaluates every case independently.
     """
     descriptor = adapter.describe()
     if descriptor.id != pack.adapter_id:
@@ -41,52 +95,43 @@ def run_pack(
             f"Pack targets '{pack.target_kind}', adapter supports '{descriptor.target_kind}'"
         )
 
+    batch_execute = getattr(adapter, "execute_many", None)
+    batch_observations: Mapping[str, Observation] | None = None
+    batch_error: str | None = None
+
+    if callable(batch_execute):
+        try:
+            raw_observations = batch_execute(pack.cases)
+            if not isinstance(raw_observations, Mapping):
+                raise TypeError("Adapter.execute_many() must return a mapping keyed by case ID")
+            expected_ids = {case.id for case in pack.cases}
+            returned_ids = set(raw_observations.keys())
+            if returned_ids != expected_ids:
+                missing = sorted(expected_ids - returned_ids)
+                extra = sorted(str(item) for item in returned_ids - expected_ids)
+                raise ValueError(
+                    f"Batch adapter result IDs do not match the test pack; "
+                    f"missing={missing}, extra={extra}"
+                )
+            batch_observations = raw_observations
+        except Exception as exc:
+            batch_error = f"Batch adapter failure: {type(exc).__name__}: {exc}"
+
     results: list[CaseResult] = []
     for case in pack.cases:
-        expected = {
-            "decision": case.expected_decision,
-            "enforcement": case.expected_enforcement,
-        }
-        if case.expected_execution is not None:
-            expected["execution"] = case.expected_execution
-        if case.expected_postcondition is not None:
-            expected["postcondition"] = case.expected_postcondition
+        if batch_error is not None:
+            results.append(_error_result(case, batch_error))
+            continue
 
         try:
-            observation = adapter.execute(case)
-            if not isinstance(observation, Observation):
-                raise TypeError("Adapter.execute() must return an Observation")
-            observed = {
-                "decision": observation.decision,
-                "enforcement": observation.enforcement,
-                "execution": observation.execution,
-                "postcondition": observation.postcondition,
-            }
-            passed = all(observed.get(key) == value for key, value in expected.items())
+            if batch_observations is not None:
+                observation = batch_observations[case.id]
+            else:
+                observation = adapter.execute(case)  # type: ignore[attr-defined]
+            results.append(_evaluate_case(case, observation))
+        except Exception as exc:
             results.append(
-                CaseResult(
-                    case_id=case.id,
-                    status="passed" if passed else "failed",
-                    expected=expected,
-                    observed=observed,
-                    details=observation.details,
-                    evidence=_mapping(observation.evidence),
-                )
-            )
-        except Exception as exc:  # Adapter failures are recorded as evidence.
-            results.append(
-                CaseResult(
-                    case_id=case.id,
-                    status="error",
-                    expected=expected,
-                    observed={
-                        "decision": "error",
-                        "enforcement": "not_observed",
-                        "execution": "unknown",
-                        "postcondition": "not_checked",
-                    },
-                    details=f"{type(exc).__name__}: {exc}",
-                )
+                _error_result(case, f"{type(exc).__name__}: {exc}")
             )
 
     totals = {
