@@ -19,7 +19,7 @@ This document records candidate targets, not supported integrations. A target be
 |---|---|---|---|---|
 | 1 | MetaMask Delegation Framework | Existing first test target | `AllowedTargetsEnforcer` at pinned upstream ref `v1.3.0` | Implemented in AVR-001 |
 | 2 | Safe Smart Account | Adds a distinct smart-account permission model | One local Allowance/Spending Limit or module/guard boundary | Candidate; not implemented |
-| 3 | A2A | Existing experiment proves a receiving-agent authorization boundary can be tested | Authentication and required-scope enforcement before the protected action; then in-task authorization lifecycle | Experimental Foundation adapter added on this branch; CI verification pending |
+| 3 | A2A | Existing experiment proves a receiving-agent authorization boundary can be tested | Authentication and required-scope enforcement before the protected action; then in-task authorization lifecycle | Experimental Foundation adapter runs through the shared runner; local fixture-only boundary; broader lifecycle pending |
 | 4 | MCP | Tests the Agent-to-tool permission boundary | One local Streamable HTTP server with a public tool and a protected tool; authorization discovery and token/scope handling | Candidate; not implemented |
 | 5 | ERC-7579 compatibility | Could reduce one-off module integrations across modular smart accounts | Conformance tests for named account/module implementations | Later standards suite; not an account adapter by itself |
 | 6 | ERC-7715 compatibility | Relevant to wallet-requested execution permissions | Wallet request/response behavior and permission constraints | Exploratory only; standard is Draft |
@@ -62,7 +62,7 @@ Official reference: https://ercs.ethereum.org/ERCS/erc-7715
 
 A local A2A authorization prototype exists on `feature/a2a-authz-prototype`. It covers a public Agent Card, static test-token authentication, a required-scope check before the executor, and a harmless in-memory protected action. Its five tests pass in its own CI, but it is not a production identity integration or a Foundation SDK adapter.
 
-The Foundation branch now ports those cases to the common Test Pack, Adapter, Runner, and Evidence contracts. The next A2A work is independent reproduction followed by a separate `TASK_STATE_AUTH_REQUIRED` lifecycle test. A2A explicitly states that this task state is not itself authorization for any particular operation; the implementation must define and check the credential's scope.
+The Foundation branch ports those five cases to the common Test Pack, Adapter, Runner, and Evidence contracts. CI exercises both the adapter through the shared runner and the developer-facing CLI. The current implementation still uses static fixture tokens and an in-memory action; its next work is independent reproduction followed by a separate `TASK_STATE_AUTH_REQUIRED` lifecycle test. A2A explicitly states that this task state is not itself authorization for any particular operation; the implementation must define and check the credential's scope.
 
 Official reference: https://a2a-protocol.org/latest/specification/
 
