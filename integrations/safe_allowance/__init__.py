@@ -1,0 +1,1 @@
+"""Experimental Safe Allowance Module adapter for AVERRAIL Foundation."""\n\nfrom .adapter import SafeAllowanceModuleAdapter\n\n__all__ = ["SafeAllowanceModuleAdapter"]\n
