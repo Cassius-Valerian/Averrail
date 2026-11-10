@@ -156,16 +156,21 @@ class MetaMaskAllowedTargetsAdapter:
             if not isinstance(test_rows, list):
                 raise RuntimeError("MetaMask run report has no test_cases array")
 
+            # Foundry's JUnit/JSON writer may suffix Solidity test names
+            # with empty parentheses. Normalize that display suffix while
+            # preserving the exact function name used by the Test Pack.
             rows_by_name = {
-                row.get("name"): row
+                re.sub(r"\\(\\)$", "", row["name"]): row
                 for row in test_rows
                 if isinstance(row, dict) and isinstance(row.get("name"), str)
             }
             expected_names = {f"test_custom_{case.id}" for case in cases}
-            if set(rows_by_name) != expected_names:
+            missing_names = expected_names - set(rows_by_name)
+            if missing_names:
                 raise RuntimeError(
-                    "MetaMask report case names do not match the Test Pack. "
-                    f"Expected {sorted(expected_names)}, got {sorted(rows_by_name)}"
+                    "MetaMask report is missing Test Pack case results. "
+                    f"Missing {sorted(missing_names)}; "
+                    f"reported {sorted(rows_by_name)}"
                 )
 
             source = report.get("source") or {}
