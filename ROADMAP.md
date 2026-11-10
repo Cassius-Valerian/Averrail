@@ -27,7 +27,7 @@ This roadmap distinguishes implemented code from proposed expansion. New integra
 - [x] Distinguish policy decision, enforcement, execution, and postcondition.
 - [x] Add a CLI to create and validate starter test packs.
 - [x] Add an example pack, authoring guide, unit tests, and dedicated CI workflow.
-- [ ] Verify the first CI run and fix issues.
+- [x] Verify the first Foundation SDK and adapter CI runs; all three CI jobs passed on the current draft PR.
 - [ ] Review and refine the contract against AVR-001 and the A2A prototype.
 - [ ] Port at least one real existing target into the adapter contract.
 - [ ] Publish a stable version only after API review and independent reproduction.
