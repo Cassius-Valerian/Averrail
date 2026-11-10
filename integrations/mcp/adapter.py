@@ -23,7 +23,7 @@ from .receiver import (
 
 _FIXTURE_TOKENS = {
     "unknown": "not-a-known-mcp-token",
-    "read_only": "avr-mcp-readonly-token",
+    "insufficient_scope": "avr-mcp-readonly-token",
     "authorized": "avr-mcp-allowed-token",
 }
 _PROFILE_IDS = {
