@@ -26,6 +26,8 @@ class TestCase:
     request: AuthorizationRequest
     expected_decision: Literal["allow", "deny"]
     expected_enforcement: Literal["allowed", "blocked"]
+    expected_execution: Literal["executed", "not_executed"] | None = None
+    expected_postcondition: Literal["passed", "failed"] | None = None
 
 
 @dataclass(frozen=True)
