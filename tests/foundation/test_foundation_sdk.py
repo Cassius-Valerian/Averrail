@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import unittest
@@ -31,7 +32,11 @@ VALID_PACK = {
                 "resource": "records",
                 "context": {},
             },
-            "expected": {"decision": "allow", "enforcement": "allowed"},
+            "expected": {
+                "decision": "allow",
+                "enforcement": "allowed",
+                "execution": "executed",
+            },
         },
         {
             "id": "deny-delete",
@@ -42,7 +47,11 @@ VALID_PACK = {
                 "resource": "records",
                 "context": {},
             },
-            "expected": {"decision": "deny", "enforcement": "blocked"},
+            "expected": {
+                "decision": "deny",
+                "enforcement": "blocked",
+                "execution": "not_executed",
+            },
         },
     ],
 }
@@ -99,6 +108,12 @@ class FoundationSDKTests(unittest.TestCase):
         with self.assertRaises(PackValidationError):
             validate_pack(data)
 
+    def test_invalid_execution_expectation_is_rejected(self):
+        data = json.loads(json.dumps(VALID_PACK))
+        data["cases"][0]["expected"]["execution"] = "maybe"
+        with self.assertRaises(PackValidationError):
+            validate_pack(data)
+
     def test_load_pack_preserves_exact_source_hash_input(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "pack.json"
@@ -108,13 +123,36 @@ class FoundationSDKTests(unittest.TestCase):
         self.assertEqual(pack.id, VALID_PACK["id"])
         self.assertEqual(raw_bytes, source)
 
-    def test_runner_produces_passed_evidence(self):
+    def test_runner_produces_passed_evidence_and_hash(self):
         pack = validate_pack(VALID_PACK)
         report = run_pack(pack, ExampleAdapter(), source_bytes=b"exact-pack")
         self.assertEqual(report.summary["passed"], 2)
         self.assertEqual(report.summary["failed"], 0)
-        self.assertEqual(report.pack_sha256, "b6c8c4e5f72e7a8b5e9e8c7f0f6b15b3d5e26b6b8a3d1e3d2a0e6d8b8e5e4a21"[:64])
+        self.assertEqual(
+            report.pack_sha256,
+            hashlib.sha256(b"exact-pack").hexdigest(),
+        )
+        self.assertEqual(
+            report.results[1].expected["execution"],
+            "not_executed",
+        )
         self.assertIn("results", report.to_dict())
+
+    def test_runner_fails_if_denied_action_was_executed(self):
+        class UnsafeObservationAdapter(ExampleAdapter):
+            def execute(self, case):
+                if case.request.action == "delete":
+                    return Observation(
+                        decision="deny",
+                        enforcement="blocked",
+                        execution="executed",
+                        details="The protected operation unexpectedly occurred.",
+                    )
+                return super().execute(case)
+
+        pack = validate_pack(VALID_PACK)
+        report = run_pack(pack, UnsafeObservationAdapter())
+        self.assertEqual(report.results[1].status, "failed")
 
     def test_wrong_adapter_is_rejected_before_execution(self):
         class WrongAdapter(ExampleAdapter):
