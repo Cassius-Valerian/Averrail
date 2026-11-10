@@ -96,11 +96,21 @@ class FoundationSDKTests(unittest.TestCase):
         with self.assertRaises(PackValidationError):
             validate_pack(data)
 
-    def test_inconsistent_expected_decision_is_rejected(self):
+    def test_decision_and_enforcement_expectations_are_independent(self):
         data = json.loads(json.dumps(VALID_PACK))
         data["cases"][0]["expected"]["enforcement"] = "blocked"
-        with self.assertRaises(PackValidationError):
-            validate_pack(data)
+        pack = validate_pack(data)
+        self.assertEqual(pack.cases[0].expected_decision, "allow")
+        self.assertEqual(pack.cases[0].expected_enforcement, "blocked")
+
+    def test_runner_detects_policy_allow_that_enforcement_blocks(self):
+        data = json.loads(json.dumps(VALID_PACK))
+        data["cases"][0]["expected"]["enforcement"] = "blocked"
+        pack = validate_pack(data)
+        report = run_pack(pack, ExampleAdapter())
+        self.assertEqual(report.results[0].observed["decision"], "allow")
+        self.assertEqual(report.results[0].observed["enforcement"], "allowed")
+        self.assertEqual(report.results[0].status, "failed")
 
     def test_wrong_schema_version_is_rejected(self):
         data = json.loads(json.dumps(VALID_PACK))
@@ -158,6 +168,12 @@ class FoundationSDKTests(unittest.TestCase):
         report = run_pack(pack, UnsafeObservationAdapter())
         self.assertEqual(report.results[1].status, "failed")
 
+
+    def test_schema_does_not_force_decision_to_match_enforcement(self):
+        schema_path = Path(__file__).resolve().parents[2] / "schemas" / "test-pack-v0.1.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        expected_schema = schema["properties"]["cases"]["items"]["properties"]["expected"]
+        self.assertNotIn("allOf", expected_schema)
 
     def test_unknown_fields_are_rejected(self):
         data = json.loads(json.dumps(VALID_PACK))
