@@ -1,0 +1,40 @@
+name: Runtime MCP Gateway
+
+on:
+  push:
+    branches:
+      - feature/runtime-mcp-gateway-v0.1
+    paths:
+      - "runtime/**"
+      - "tests/runtime/**"
+      - ".github/workflows/runtime-mcp-gateway.yml"
+  pull_request:
+    paths:
+      - "runtime/**"
+      - "tests/runtime/**"
+      - ".github/workflows/runtime-mcp-gateway.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-mcp-gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r runtime/requirements.txt
+
+      - name: Run Runtime policy, approval, evidence, and MCP gateway tests
+        run: |
+          PYTHONPATH=runtime python -m unittest discover -s tests/runtime -v
