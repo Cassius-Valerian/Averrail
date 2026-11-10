@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
                 _template(args.pack_id, args.title, args.target_kind, args.adapter_id),
                 indent=2,
             )
-            + "\\n",
+            + "\n",
         )
 
     if args.command == "adapter-init":
@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
-        json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\\n",
+        json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
 
