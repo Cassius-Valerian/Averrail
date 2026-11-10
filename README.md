@@ -211,7 +211,9 @@ PYTHONPATH=sdk python -m averrail_foundation validate packs/readonly-agent.json
 
 The CLI creates declarative test data. It does not generate or execute adapter code. Adapters are trusted Python code supplied by the developer; automatic plugin discovery, sandboxing, and an extension marketplace are not implemented.
 
-See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
+The branch also includes an experimental A2A receiver adapter at `integrations/a2a/`. It runs the existing local authorization scenario through the common Test Pack, Adapter, Runner, and Evidence contracts. It uses test-only fixture tokens and an in-memory action; it is not a production A2A identity integration.
+
+See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
 ---
 
