@@ -175,6 +175,69 @@ class FoundationSDKTests(unittest.TestCase):
         expected_schema = schema["properties"]["cases"]["items"]["properties"]["expected"]
         self.assertNotIn("allOf", expected_schema)
 
+    def test_batch_adapter_executes_pack_once_and_evaluates_each_case(self):
+        class BatchExampleAdapter:
+            def __init__(self):
+                self.calls = 0
+
+            def describe(self):
+                return AdapterDescriptor(
+                    id="example.adapter",
+                    version="0.1.0",
+                    target_kind="example.authorization-boundary",
+                    display_name="Batch example adapter",
+                    description="Returns deterministic observations for the test.",
+                )
+
+            def execute_many(self, cases):
+                self.calls += 1
+                return {
+                    case.id: (
+                        Observation(
+                            decision="allow",
+                            enforcement="allowed",
+                            execution="executed",
+                        )
+                        if case.request.action == "read"
+                        else Observation(
+                            decision="deny",
+                            enforcement="blocked",
+                            execution="not_executed",
+                        )
+                    )
+                    for case in cases
+                }
+
+        adapter = BatchExampleAdapter()
+        report = run_pack(validate_pack(VALID_PACK), adapter)
+
+        self.assertEqual(adapter.calls, 1)
+        self.assertEqual(report.summary, {"total": 2, "passed": 2, "failed": 0, "errors": 0})
+
+    def test_batch_adapter_missing_case_results_are_recorded_as_errors(self):
+        class IncompleteBatchAdapter:
+            def describe(self):
+                return AdapterDescriptor(
+                    id="example.adapter",
+                    version="0.1.0",
+                    target_kind="example.authorization-boundary",
+                    display_name="Incomplete batch adapter",
+                    description="Intentionally omits one test result.",
+                )
+
+            def execute_many(self, cases):
+                return {
+                    cases[0].id: Observation(
+                        decision="allow",
+                        enforcement="allowed",
+                    )
+                }
+
+        report = run_pack(validate_pack(VALID_PACK), IncompleteBatchAdapter())
+        self.assertEqual(report.summary["total"], 2)
+        self.assertEqual(report.summary["errors"], 2)
+        self.assertTrue(all(row.status == "error" for row in report.results))
+
     def test_unknown_fields_are_rejected(self):
         data = json.loads(json.dumps(VALID_PACK))
         data["cases"][0]["expected"]["surprise"] = True
