@@ -25,8 +25,8 @@ This roadmap distinguishes implemented code from proposed expansion. New integra
 - [x] Add a Python Adapter protocol.
 - [x] Add a shared runner and evidence model.
 - [x] Distinguish policy decision, enforcement, execution, and postcondition.
-- [x] Add a CLI to create and validate starter test packs.
-- [x] Add an example pack, authoring guide, unit tests, and dedicated CI workflow.
+- [x] Add a CLI to create, validate, and run declarative test packs.
+- [x] Generate a trusted local Adapter scaffold without executing generated code.\n- [x] Require explicit adapter selection at run time; packs cannot import code.\n- [x] Exercise the A2A adapter through the common runner and CLI in CI.\n- [x] Add an example pack, authoring guide, unit tests, and dedicated CI workflow.
 - [x] Verify the first Foundation SDK and adapter CI runs; all three CI jobs passed on the current draft PR.
 - [ ] Review and refine the contract against AVR-001 and the A2A prototype.
 - [ ] Port at least one real existing target into the adapter contract.
