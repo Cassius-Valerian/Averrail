@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import traceback
 from importlib.metadata import version
 from typing import Mapping
 
@@ -81,7 +82,13 @@ class MCPAuthorizationAdapter:
                     f"the adapter's fixture behavior {required}"
                 )
 
-        return asyncio.run(self._execute_many(cases))
+        try:
+            return asyncio.run(self._execute_many(cases))
+        except Exception as exc:
+            detail = "".join(traceback.format_exception(exc))
+            raise RuntimeError(
+                "MCP Streamable HTTP adapter failed with a nested exception:\\n" + detail
+            ) from exc
 
     async def _execute_many(
         self,
