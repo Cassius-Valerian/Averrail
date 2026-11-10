@@ -6,6 +6,7 @@ on:
       - "tests/**"
       - "sdk/**"
       - "schemas/**"
+      - "integrations/**"
       - "scripts/**"
       - "examples/**"
       - "docs/**"
@@ -18,6 +19,9 @@ on:
   pull_request:
     paths:
       - "tests/**"
+      - "sdk/**"
+      - "schemas/**"
+      - "integrations/**"
       - "scripts/**"
       - "examples/**"
       - "docs/**"
@@ -146,3 +150,24 @@ jobs:
 
       - name: Run Foundation SDK unit tests
         run: PYTHONPATH=sdk python -m unittest discover -s tests/foundation -v
+
+  a2a-foundation-adapter:
+    name: A2A Foundation Adapter
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout AVERRAIL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install optional A2A adapter dependencies
+        run: python3 -m pip install -r integrations/a2a/requirements.txt
+
+      - name: Run A2A adapter through Foundation SDK
+        run: PYTHONPATH=sdk python3 -m unittest discover -s tests/integrations/a2a -v
