@@ -17,8 +17,10 @@ This document records exact integration targets and candidate experiments. A tar
 
 | Target | Exact boundary | Status |
 |---|---|---|
-| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Adapter and two-case Test Pack added; CI verification pending |
-| A2A | Receiving-agent HTTP authentication and required-scope enforcement before executor dispatch | Five-case local fixture adapter added; CI discovery fix pending |
+| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Two-case Foundation adapter; full AVERRAIL CI passed after report parser fix |
+| Safe Allowance Module | `AllowanceModule`, upstream tag `allowances/v1.0.0` | Three-case Foundation adapter; isolated CI passed 3/3 |
+| A2A | Receiving-agent HTTP authentication and required-scope enforcement before executor dispatch | Five-case local fixture adapter; Foundation CI passed |
+| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case adapter added; current CI verification pending |
 
 ### MetaMask Delegation Framework
 
@@ -47,7 +49,7 @@ The next distinct A2A test should exercise the in-task `TASK_STATE_AUTH_REQUIRED
 
 Official reference: https://a2a-protocol.org/v1.0.1/specification/
 
-## Next wallet target: Safe Allowance Module
+## Safe Allowance Module (current experimental adapter)
 
 The next wallet experiment should be limited to Safe's Allowance Module rather than claiming broad Safe Smart Account support.
 
@@ -83,13 +85,31 @@ ERC-7715 specifies a wallet JSON-RPC method for requesting execution permissions
 
 Official reference: https://ercs.ethereum.org/ERCS/erc-7715
 
-## Next Agent protocol target: MCP
+## MCP Streamable HTTP (current experimental adapter)
 
-The first MCP target should be one local Streamable HTTP server with a public tool and a protected tool. The adapter should exercise the actual HTTP authorization boundary, including protected-resource metadata discovery, missing or invalid credentials, insufficient scope, and confirmation that rejected calls never reach the protected tool.
+The adapter uses the official Model Context Protocol Python SDK pinned at `mcp==2.3.0`. It tests one local Streamable HTTP resource-server configuration at `/mcp`, using the SDK's `TokenVerifier`, `AuthSettings`, bearer-auth middleware, and OAuth Protected Resource Metadata route.
 
-Test the server's actual authorization configuration; do not substitute a mock function-level permission check.
+The five-case Test Pack covers:
 
-Official reference: https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
+- public Protected Resource Metadata discovery and advertised scope;
+- missing bearer credential (401);
+- unknown bearer credential (401);
+- known fixture identity without the required scope (403);
+- valid fixture identity with the required scope, invoking the protected tool exactly once.
+
+The MCP modern request envelope uses the SDK's namespaced metadata keys and the `2026-07-28` protocol revision. The test uses the SDK's real Streamable HTTP resource-server middleware rather than a hand-written function-level check.
+
+Important limitations:
+
+- credentials are static local fixtures, not OAuth access tokens issued by a real authorization server;
+- no OAuth login/consent flow, JWT signature verification, token introspection, or production identity provider is included;
+- the protected tool only records an in-memory event;
+- the integration tests Streamable HTTP, not STDIO or every MCP server implementation;
+- the Test Pack does not certify the MCP SDK or a deployed server.
+
+Official references:
+- MCP authorization specification: https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
+- Official Python SDK, pinned v2.3.0: https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0
 
 ## Release gates for each new integration
 
