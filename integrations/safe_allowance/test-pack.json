@@ -1,0 +1,71 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.safe-allowance-module",
+  "version": "0.1.0",
+  "title": "Safe Allowance Module Permission Boundaries",
+  "target_kind": "evm.safe.allowance-module",
+  "adapter_id": "averrail.safe.allowance-module",
+  "cases": [
+    {
+      "id": "delegate_spend_within_allowance",
+      "description": "A registered delegate transfers within its configured one-time token allowance.",
+      "request": {
+        "principal": "registered-local-test-delegate",
+        "action": "transfer-within-one-time-allowance",
+        "resource": "safe://AllowanceModule/test-token",
+        "context": {
+          "safe_allowance_case": "delegate_spend_within_allowance",
+          "allowance_units": 100,
+          "transfer_units": 60
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "over_limit_transfer_is_rejected",
+      "description": "A transfer larger than the remaining recurring allowance is rejected.",
+      "request": {
+        "principal": "registered-local-test-delegate",
+        "action": "transfer-above-remaining-allowance",
+        "resource": "safe://AllowanceModule/test-token",
+        "context": {
+          "safe_allowance_case": "over_limit_transfer_is_rejected",
+          "allowance_units": 100,
+          "already_spent_units": 60,
+          "attempted_transfer_units": 45
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "recurring_allowance_resets",
+      "description": "A recurring allowance replenishes after its configured reset interval.",
+      "request": {
+        "principal": "registered-local-test-delegate",
+        "action": "transfer-after-recurring-reset",
+        "resource": "safe://AllowanceModule/test-token",
+        "context": {
+          "safe_allowance_case": "recurring_allowance_resets",
+          "reset_period_minutes": 1440,
+          "post_reset_transfer_units": 45
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed",
+        "postcondition": "passed"
+      }
+    }
+  ]
+}\n
