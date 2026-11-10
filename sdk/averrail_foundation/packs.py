@@ -11,6 +11,8 @@ from .models import AuthorizationRequest, TestCase, TestPack
 SCHEMA_VERSION = "averrail.test-pack.v0.1"
 _ALLOWED_DECISIONS = {"allow", "deny"}
 _ALLOWED_ENFORCEMENT = {"allowed", "blocked"}
+_ALLOWED_EXECUTION = {"executed", "not_executed"}
+_ALLOWED_POSTCONDITIONS = {"passed", "failed"}
 
 
 class PackValidationError(ValueError):
@@ -90,6 +92,17 @@ def validate_pack(data: Mapping[str, Any]) -> TestPack:
                 f"{prefix}.expected.decision and enforcement are inconsistent"
             )
 
+        execution = expected.get("execution")
+        if execution is not None and execution not in _ALLOWED_EXECUTION:
+            raise PackValidationError(
+                f"{prefix}.expected.execution must be 'executed' or 'not_executed'"
+            )
+        postcondition = expected.get("postcondition")
+        if postcondition is not None and postcondition not in _ALLOWED_POSTCONDITIONS:
+            raise PackValidationError(
+                f"{prefix}.expected.postcondition must be 'passed' or 'failed'"
+            )
+
         cases.append(
             TestCase(
                 id=case_id,
@@ -97,6 +110,8 @@ def validate_pack(data: Mapping[str, Any]) -> TestPack:
                 request=authorization_request,
                 expected_decision=decision,
                 expected_enforcement=enforcement,
+                expected_execution=execution,
+                expected_postcondition=postcondition,
             )
         )
 
