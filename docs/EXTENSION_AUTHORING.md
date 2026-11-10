@@ -1,13 +1,13 @@
 # Creating AVERRAIL Extensions (Foundation SDK v0.1)
 
-**Status: experimental contract.** The v0.1 SDK is a first authoring foundation, not a stable plugin ABI.
+**Status: experimental contract.** The v0.1 SDK is an authoring preview, not a stable plugin ABI.
 
-AVERRAIL extensions are split into two parts:
+An extension has two parts:
 
-- A **Test Pack** is declarative JSON. It describes authorization requests and expected decisions/enforcement outcomes.
-- An **Adapter** is trusted Python code that connects those test cases to a real permission boundary.
+- A **Test Pack** is declarative JSON. It describes authorization requests and expected observations.
+- An **Adapter** is trusted Python code that connects those test cases to one real permission boundary.
 
-A test pack never contains executable Python, Solidity, shell commands, or dynamic imports. The runner never loads adapter code named by an untrusted pack.
+A pack never contains Python, Solidity, shell commands, or import paths. The CLI only loads adapter code when the developer explicitly supplies a local `module:ClassName` argument.
 
 ## 1. Create a test pack
 
@@ -22,7 +22,7 @@ PYTHONPATH=sdk python -m averrail_foundation init \
   --output packs/readonly-agent.json
 ```
 
-The command creates a starter pack containing one allow case and one deny case. Edit the principal, action, resource, context, and expected behavior to match the policy you intend to verify.
+The command creates a starter pack with one allow case and one deny case. Edit the principal, action, resource, context, and expected behavior for the exact policy boundary you intend to verify.
 
 Validate it:
 
@@ -30,88 +30,106 @@ Validate it:
 PYTHONPATH=sdk python -m averrail_foundation validate packs/readonly-agent.json
 ```
 
-The initial schema is `averrail.test-pack.v0.1`. It deliberately supports explicit authorization requests with expected `allow/allowed` or `deny/blocked` outcomes. An optional `expected.execution` assertion can require that an action did or did not execute; `expected.postcondition` can require a postcondition check. These fields are optional because some targets expose a permission decision but do not expose execution or resulting state to the test adapter.
+The schema is `averrail.test-pack.v0.1`. Expected **decision** and **enforcement** are deliberately independent. For example, a policy may deny a request while a downstream enforcement point mistakenly allows it. A pack must be able to express that mismatch so the runner can report a failure.
 
-## 2. Implement an adapter
+Optional `expected.execution` and `expected.postcondition` assertions let the author verify whether an operation ran and whether its resulting state was correct. Omit a dimension when the target cannot expose it; an unknown observation is not proof of a successful denial.
 
-An adapter is ordinary Python code implementing two methods:
+## 2. Scaffold an adapter
 
-- `describe()` returns a stable adapter ID, version, target kind, display name, and description.
-- `execute(test_case)` sends the case to the real test target and returns an `Observation`.
+Generate a starter file:
 
-Minimal structure:
+```bash
+PYTHONPATH=sdk python -m averrail_foundation adapter-init \
+  --id example.adapter \
+  --target-kind example.authorization-boundary \
+  --class-name ExampleAdapter \
+  --output examples/adapters/example_adapter.py
+```
+
+The scaffold intentionally raises `NotImplementedError`. It is not a functioning integration. Implement the two-method contract:
+
+- `describe()` returns a stable adapter ID, adapter version, target kind, display name, and description.
+- `execute(test_case)` exercises the actual target in a controlled test environment and returns an `Observation`.
+
+Minimal shape:
 
 ```python
 from averrail_foundation import AdapterDescriptor, Observation
 
-class MyAdapter:
+class ExampleAdapter:
     def describe(self):
         return AdapterDescriptor(
             id="example.adapter",
             version="0.1.0",
             target_kind="example.authorization-boundary",
             display_name="Example adapter",
-            description="Connects test cases to my local test target.",
+            description="Tests a named local permission boundary.",
         )
 
     def execute(self, case):
-        # Call the real target in an isolated test environment.
-        # Do not infer success from a policy decision alone:
-        # observe whether the enforcement point actually allowed or blocked.
+        # Exercise the real target. Observe the enforcement boundary and,
+        # when available, whether the protected action actually ran.
         raise NotImplementedError
 ```
 
-The example above is a shape, not a working adapter. An adapter must not claim a real target was tested until it performs a reproducible test against that target.
+An adapter must not claim a real target was tested until it performs a reproducible test against that target.
 
-## 3. Run and serialize evidence
+## 3. Run the pack
 
-A trusted caller passes an adapter instance into the common runner:
+The adapter is loaded only from an explicit CLI argument:
 
-```python
-import json
-from averrail_foundation import load_pack, run_pack
-
-pack, source_bytes = load_pack("packs/readonly-agent.json")
-report = run_pack(pack, MyAdapter(), source_bytes=source_bytes)
-
-with open("report.json", "w", encoding="utf-8") as output:
-    json.dump(report.to_dict(), output, indent=2)
+```bash
+PYTHONPATH=sdk:.:examples/adapters python -m averrail_foundation run \
+  packs/readonly-agent.json \
+  --adapter example_adapter:ExampleAdapter \
+  --output reports/readonly-agent.json
 ```
 
-The runner checks adapter identity and target compatibility before executing cases. Each result distinguishes:
+The module containing the adapter is executable Python code. Only run adapters you wrote or reviewed and trust. AVERRAIL does not automatically import code named by a test pack.
+
+A non-zero exit code indicates one or more failed/error test cases. The JSON evidence report is still written so the results can be inspected.
+
+The report records the exact test-pack source SHA-256, adapter identity and version, per-case expected and observed outcomes, and summary counts. Target-specific versions, fixture identifiers, and environment details should be placed in the adapter's evidence fields. Do not include secrets or personal data.
+
+## 4. Evidence dimensions
+
+Each result distinguishes:
 
 - **Decision:** allow, deny, not evaluated, or error.
 - **Enforcement:** allowed, blocked, or not observed.
 - **Execution:** executed, not executed, or unknown.
 - **Postcondition:** passed, failed, or not checked.
 
-Foundation SDK v0.1 compares only the dimensions explicitly asserted by the test pack. This avoids treating an unknown execution outcome as proof that a denied action did not occur.
+The runner compares only the dimensions explicitly asserted by the pack. A mismatch between policy decision and enforcement is a valid test scenario, not a schema error.
 
-## 4. Safety and trust model
+## 5. Safety and trust model
 
 - Test packs are data only; they cannot execute code.
-- Adapters are executable code and must be reviewed and run as trusted code.
-- Use local fixtures, test accounts, test chains, or isolated sandboxes.
-- Do not put production tokens, private keys, seed phrases, or personal data in packs or reports.
-- Do not connect an experimental adapter to real assets or perform irreversible actions.
-- Third-party adapter discovery, signing, sandboxing, and automated installation are not implemented in v0.1.
+- Adapters are executable code, loaded only through an explicit local CLI argument.
+- Use local fixtures, isolated test services, or test environments with no real-world side effects.
+- Do not put production credentials, signing keys, recovery phrases, or personal data in packs or reports.
+- Do not connect experimental adapters to real accounts or irreversible operations.
+- Third-party adapter discovery, sandboxing, automated installation, hosted runners, and an extension marketplace are not implemented in v0.1.
 
-## 5. Current limitations
+## 6. Current limitations
 
-- Python SDK contract is experimental and may change before 1.0.
+- The Python SDK contract is experimental and may change.
+- Adapters use a synchronous `execute(case)` method; async targets currently need an adapter-managed bridge.
 - No general adapter registry or extension marketplace.
-- No automatic adapter loading.
+- No automatic adapter discovery or sandboxing.
+- A pack is bound to one declared adapter ID and target kind.
+- A case is a single request; multi-step workflows and reusable setup/teardown are not yet defined.
 - No cross-adapter pack compatibility guarantee.
-- One pack is bound to one declared adapter ID and target kind.
 - No claim of audit, certification, or universal agent safety.
 
-## 6. Extension contribution checklist
+## 7. Contribution checklist
 
 Before proposing an adapter or pack:
 
 1. Name the exact system/version and permission boundary.
-2. Provide reproducible allow and deny cases.
-3. Demonstrate that denial prevents the protected action from executing where execution is observable.
-4. Preserve test inputs and tool/version metadata.
-5. Document what the test does not prove.
-6. Keep credentials and real-world side effects out of the default test path.
+2. Pin dependencies and the target implementation where practical.
+3. Provide reproducible allow and deny cases.
+4. Demonstrate that a denied operation did not execute where execution is observable.
+5. Preserve exact pack input and useful environment/tool metadata.
+6. Document what the test does not prove.
+7. Keep credentials and real-world side effects out of the default test path.
