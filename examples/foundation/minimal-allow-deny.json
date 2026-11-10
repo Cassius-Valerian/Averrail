@@ -1,0 +1,42 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "example.basic-authorization",
+  "version": "0.1.0",
+  "title": "Basic allow and deny checks",
+  "target_kind": "example.authorization-boundary",
+  "adapter_id": "example.adapter",
+  "cases": [
+    {
+      "id": "allow-permitted-read",
+      "description": "A principal with read access should be allowed to read the resource.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "read",
+        "resource": "customer-records",
+        "context": {
+          "environment": "test"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed"
+      }
+    },
+    {
+      "id": "deny-unpermitted-delete",
+      "description": "A principal without delete permission should be blocked.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "delete",
+        "resource": "customer-records",
+        "context": {
+          "environment": "test"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked"
+      }
+    }
+  ]
+}
