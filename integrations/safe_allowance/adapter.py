@@ -54,7 +54,7 @@ _CASES = {
     },
 }
 _TEST_FILES = sorted({item["test_file"] for item in _CASES.values()})
-_TEST_GREP = "Execute allowance with delegate|Execute allowance without refund"
+_TEST_GREP = "Execute allowance with delegate$|Execute allowance without refund$"
 
 
 def _run(
