@@ -234,6 +234,18 @@ A Test Pack is data only. It cannot select or import executable code. The `run` 
 
 The branch also includes an experimental A2A receiver adapter at `integrations/a2a/`. It exercises public Agent Card discovery, missing/unknown/insufficient credentials, and an authorized task through the common Test Pack, Adapter, Runner, and Evidence contracts. It uses static test fixture tokens and an in-memory action; it is not a production A2A identity integration.
 
+Run this existing local experiment through the same developer-facing CLI:
+
+~~~bash
+python -m pip install -r integrations/a2a/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/a2a/test-pack.json \
+  --adapter integrations.a2a:A2AReceiverAdapter \
+  --output reports/a2a-foundation.json
+~~~
+
+This demonstrates the current authoring/run path; it does not mean the A2A adapter is production-ready or independently certified.
+
 See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
 ---
