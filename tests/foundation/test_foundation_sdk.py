@@ -123,7 +123,7 @@ class FoundationSDKTests(unittest.TestCase):
         self.assertEqual(pack.id, VALID_PACK["id"])
         self.assertEqual(raw_bytes, source)
 
-    def test_runner_produces_passed_evidence_and_hash(self):
+    def test_runner_produces_passed_evidence_and_source_hash(self):
         pack = validate_pack(VALID_PACK)
         report = run_pack(pack, ExampleAdapter(), source_bytes=b"exact-pack")
         self.assertEqual(report.summary["passed"], 2)
@@ -132,11 +132,15 @@ class FoundationSDKTests(unittest.TestCase):
             report.pack_sha256,
             hashlib.sha256(b"exact-pack").hexdigest(),
         )
-        self.assertEqual(
-            report.results[1].expected["execution"],
-            "not_executed",
-        )
+        self.assertEqual(report.pack_hash_basis, "source_bytes")
+        self.assertEqual(report.results[1].expected["execution"], "not_executed")
         self.assertIn("results", report.to_dict())
+
+    def test_runner_hashes_canonical_model_when_source_is_not_supplied(self):
+        pack = validate_pack(VALID_PACK)
+        report = run_pack(pack, ExampleAdapter())
+        self.assertEqual(report.pack_hash_basis, "canonical_model")
+        self.assertEqual(len(report.pack_sha256), 64)
 
     def test_runner_fails_if_denied_action_was_executed(self):
         class UnsafeObservationAdapter(ExampleAdapter):
