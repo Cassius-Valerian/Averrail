@@ -44,6 +44,11 @@ def run_pack(
             "decision": case.expected_decision,
             "enforcement": case.expected_enforcement,
         }
+        if case.expected_execution is not None:
+            expected["execution"] = case.expected_execution
+        if case.expected_postcondition is not None:
+            expected["postcondition"] = case.expected_postcondition
+
         try:
             observation = adapter.execute(case)
             if not isinstance(observation, Observation):
@@ -51,8 +56,10 @@ def run_pack(
             observed = {
                 "decision": observation.decision,
                 "enforcement": observation.enforcement,
+                "execution": observation.execution,
+                "postcondition": observation.postcondition,
             }
-            passed = observed == expected
+            passed = all(observed.get(key) == value for key, value in expected.items())
             results.append(
                 CaseResult(
                     case_id=case.id,
@@ -69,7 +76,12 @@ def run_pack(
                     case_id=case.id,
                     status="error",
                     expected=expected,
-                    observed={"decision": "error", "enforcement": "not_observed"},
+                    observed={
+                        "decision": "error",
+                        "enforcement": "not_observed",
+                        "execution": "unknown",
+                        "postcondition": "not_checked",
+                    },
                     details=f"{type(exc).__name__}: {exc}",
                 )
             )
