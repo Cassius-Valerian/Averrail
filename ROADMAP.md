@@ -30,8 +30,12 @@ This roadmap separates implemented work from experiments and proposed expansion.
 - [x] Require explicit adapter selection at run time; packs cannot import code.
 - [x] Port the A2A receiver fixture into the shared Adapter, Test Pack, Runner, and Evidence flow.
 - [x] Add a MetaMask AllowedTargetsEnforcer adapter and two-case Test Pack.
+- [x] Add a Safe Allowance Module adapter and three-case Test Pack.
+- [x] Add an MCP Streamable HTTP authorization adapter and five-case Test Pack.
 - [x] Add developer authoring documentation and integration target selection criteria.
-- [ ] Confirm the complete CI run for both A2A and MetaMask adapter integration tests.
+- [x] Verify the MetaMask, A2A, and Safe Foundation paths in isolated CI runs.
+- [ ] Verify the MCP authorization adapter through the complete Foundation CI run.
+- [ ] Obtain an independent developer reproduction of every adapter.
 - [ ] Obtain an independent developer reproduction of a pack and adapter.
 - [ ] Review and stabilize the contract before publishing a stable SDK version.
 
@@ -40,7 +44,7 @@ This roadmap separates implemented work from experiments and proposed expansion.
 ## Stage 3 — Expand wallet and smart-account coverage
 
 1. Complete independent reproduction of the MetaMask adapter against the pinned `AllowedTargetsEnforcer` hook.
-2. Build a Safe Allowance Module adapter for a narrowly named boundary: delegate registration, token allowance, spending limit, and recurring allowance reset.
+2. Expand Safe Allowance Module coverage to delegate removal, allowance revocation, and failure-path accounting using additional named upstream tests.
 3. Evaluate ERC-7579 compatibility tests against named account and module implementations.
 4. Track ERC-7715 wallet execution-permission request/response behavior as exploratory while the standard remains Draft.
 
@@ -51,7 +55,8 @@ Each integration must identify its exact implementation, version, and tested bou
 1. [x] Port the local A2A receiver authorization prototype into the Foundation contracts.
 2. [ ] Reproduce the Foundation A2A adapter independently.
 3. [ ] Add a separate A2A in-task authorization lifecycle test around `TASK_STATE_AUTH_REQUIRED`; this state must never be treated as a permission grant.
-4. [ ] Build one local MCP Streamable HTTP test for a public tool and protected tool, exercising the real authorization boundary and metadata discovery.
+4. [x] Build one local MCP Streamable HTTP adapter for public resource metadata and a protected tool, using the official Python SDK's resource-server authorization boundary.
+5. [ ] Add the separate MCP OAuth authorization-server and production token-verifier test only after a concrete local identity-provider target is selected.
 
 Reuse A2A and MCP identity, message, task, and transport models. Do not create replacement protocols.
 
