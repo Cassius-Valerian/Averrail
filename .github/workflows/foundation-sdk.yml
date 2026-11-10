@@ -1,0 +1,41 @@
+name: Foundation SDK
+
+on:
+  push:
+    branches:
+      - feature/foundation-sdk-v0.1
+    paths:
+      - "sdk/averrail_foundation/**"
+      - "tests/foundation/**"
+      - "examples/foundation/**"
+      - ".github/workflows/foundation-sdk.yml"
+  pull_request:
+    paths:
+      - "sdk/averrail_foundation/**"
+      - "tests/foundation/**"
+      - "examples/foundation/**"
+      - ".github/workflows/foundation-sdk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate example pack
+        run: |
+          PYTHONPATH=sdk python -m averrail_foundation validate examples/foundation/minimal-allow-deny.json
+
+      - name: Run SDK unit tests
+        run: |
+          PYTHONPATH=sdk python -m unittest discover -s tests/foundation -v
