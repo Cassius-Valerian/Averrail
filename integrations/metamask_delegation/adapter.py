@@ -160,7 +160,7 @@ class MetaMaskAllowedTargetsAdapter:
             # with empty parentheses. Normalize that display suffix while
             # preserving the exact function name used by the Test Pack.
             rows_by_name = {
-                re.sub(r"\\(\\)$", "", row["name"]): row
+                re.sub(r"\(\)$", "", row["name"]): row
                 for row in test_rows
                 if isinstance(row, dict) and isinstance(row.get("name"), str)
             }
