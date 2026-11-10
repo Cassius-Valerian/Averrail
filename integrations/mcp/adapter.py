@@ -122,9 +122,11 @@ class MCPAuthorizationAdapter:
                             raise AssertionError(
                                 f"Unexpected metadata resource value: {metadata.get('resource')!r}"
                             )
-                        if metadata.get("authorization_servers") != [
-                            "https://auth.example.test/"
-                        ]:
+                        advertised_issuers = [
+                            str(item).rstrip("/")
+                            for item in metadata.get("authorization_servers", [])
+                        ]
+                        if advertised_issuers != ["https://auth.example.test"]:
                             raise AssertionError(
                                 "Protected Resource Metadata did not advertise the configured issuer: "
                                 f"{metadata.get('authorization_servers')!r}"
