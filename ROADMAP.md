@@ -34,7 +34,7 @@ This roadmap separates implemented work from experiments and proposed expansion.
 - [x] Add an MCP Streamable HTTP authorization adapter and five-case Test Pack.
 - [x] Add developer authoring documentation and integration target selection criteria.
 - [x] Verify the MetaMask, A2A, and Safe Foundation paths in isolated CI runs.
-- [ ] Verify the MCP authorization adapter through the complete Foundation CI run.
+- [x] Verify the MCP authorization adapter through the Foundation CI run (5/5 cases passed).
 - [ ] Obtain an independent developer reproduction of every adapter.
 - [ ] Obtain an independent developer reproduction of a pack and adapter.
 - [ ] Review and stabilize the contract before publishing a stable SDK version.
