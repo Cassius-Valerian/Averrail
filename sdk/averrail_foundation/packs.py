@@ -114,10 +114,9 @@ def validate_pack(data: Mapping[str, Any]) -> TestPack:
             raise PackValidationError(
                 f"{prefix}.expected.enforcement must be 'allowed' or 'blocked'"
             )
-        if (decision, enforcement) not in {("allow", "allowed"), ("deny", "blocked")}:
-            raise PackValidationError(
-                f"{prefix}.expected.decision and enforcement are inconsistent"
-            )
+        # Decision and enforcement are separate observations. A policy may allow
+        # while a downstream guard blocks, or a deny may fail to stop execution.
+        # The pack must be able to assert either dimension independently.
 
         execution = expected.get("execution")
         if execution is not None and execution not in _ALLOWED_EXECUTION:
