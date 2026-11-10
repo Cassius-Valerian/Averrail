@@ -25,10 +25,26 @@ def _required_string(value: Any, field_name: str) -> str:
     return value
 
 
+def _reject_unknown_keys(
+    value: Mapping[str, Any],
+    allowed: set[str],
+    field_name: str,
+) -> None:
+    unknown = set(value) - allowed
+    if unknown:
+        names = ", ".join(sorted(str(item) for item in unknown))
+        raise PackValidationError(f"{field_name} contains unsupported field(s): {names}")
+
+
 def validate_pack(data: Mapping[str, Any]) -> TestPack:
     """Validate a mapping and convert it into immutable SDK models."""
     if not isinstance(data, Mapping):
         raise PackValidationError("Test pack root must be a JSON object")
+    _reject_unknown_keys(
+        data,
+        {"schema_version", "id", "version", "title", "target_kind", "adapter_id", "cases"},
+        "test pack",
+    )
 
     schema_version = _required_string(data.get("schema_version"), "schema_version")
     if schema_version != SCHEMA_VERSION:
@@ -52,6 +68,7 @@ def validate_pack(data: Mapping[str, Any]) -> TestPack:
         prefix = f"cases[{index}]"
         if not isinstance(raw, Mapping):
             raise PackValidationError(f"{prefix} must be an object")
+        _reject_unknown_keys(raw, {"id", "description", "request", "expected"}, prefix)
 
         case_id = _required_string(raw.get("id"), f"{prefix}.id")
         if case_id in seen_ids:
@@ -62,6 +79,11 @@ def validate_pack(data: Mapping[str, Any]) -> TestPack:
         request = raw.get("request")
         if not isinstance(request, Mapping):
             raise PackValidationError(f"{prefix}.request must be an object")
+        _reject_unknown_keys(
+            request,
+            {"principal", "action", "resource", "context"},
+            f"{prefix}.request",
+        )
 
         context = request.get("context", {})
         if not isinstance(context, Mapping):
@@ -77,6 +99,11 @@ def validate_pack(data: Mapping[str, Any]) -> TestPack:
         expected = raw.get("expected")
         if not isinstance(expected, Mapping):
             raise PackValidationError(f"{prefix}.expected must be an object")
+        _reject_unknown_keys(
+            expected,
+            {"decision", "enforcement", "execution", "postcondition"},
+            f"{prefix}.expected",
+        )
         decision = expected.get("decision")
         enforcement = expected.get("enforcement")
         if decision not in _ALLOWED_DECISIONS:
