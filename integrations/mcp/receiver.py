@@ -97,9 +97,12 @@ def create_tool_call_payload(request_id: str = "avr-mcp-test-1") -> dict:
         "method": "tools/call",
         "params": {
             "_meta": {
-                "protocolVersion": PROTOCOL_VERSION,
-                "clientInfo": {"name": "AVERRAIL Foundation Test", "version": "0.1.0"},
-                "clientCapabilities": {},
+                "io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION,
+                "io.modelcontextprotocol/clientInfo": {
+                    "name": "AVERRAIL Foundation Test",
+                    "version": "0.1.0",
+                },
+                "io.modelcontextprotocol/clientCapabilities": {},
             },
             "name": "protected_action",
             "arguments": {},
