@@ -283,7 +283,7 @@ The A2A adapter is a local test fixture, not a production authentication integra
 | MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Two-case pack; full AVERRAIL CI passed after report-name parser fix |
 | Safe Allowance Module | `AllowanceModule`, upstream ref `allowances/v1.0.0` | Three-case pack; isolated Foundation CI passed 3/3 |
 | A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Five-case pack; Foundation CI passed |
-| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case pack added; CI verification in progress |
+| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
 
 Run the MetaMask adapter through the shared Foundation runner (requires Python, Foundry, Git, and network access to fetch the pinned upstream source):
 
