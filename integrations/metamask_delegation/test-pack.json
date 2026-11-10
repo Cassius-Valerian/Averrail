@@ -1,0 +1,48 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.metamask-allowed-targets-enforcer",
+  "version": "0.1.0",
+  "title": "MetaMask AllowedTargetsEnforcer Permission Boundaries",
+  "target_kind": "evm.enforcer.allowed-targets",
+  "adapter_id": "averrail.metamask.allowed-targets-enforcer",
+  "cases": [
+    {
+      "id": "allow_listed_target",
+      "description": "A target included in the delegation allowlist should pass the enforcer hook.",
+      "request": {
+        "principal": "delegation",
+        "action": "execute",
+        "resource": "evm://target/0x1111111111111111111111111111111111111111",
+        "context": {
+          "target": "0x1111111111111111111111111111111111111111",
+          "allowed_targets": [
+            "0x1111111111111111111111111111111111111111"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed"
+      }
+    },
+    {
+      "id": "deny_unlisted_target",
+      "description": "A target outside the delegation allowlist should be rejected by the enforcer hook.",
+      "request": {
+        "principal": "delegation",
+        "action": "execute",
+        "resource": "evm://target/0x3333333333333333333333333333333333333333",
+        "context": {
+          "target": "0x3333333333333333333333333333333333333333",
+          "allowed_targets": [
+            "0x1111111111111111111111111111111111111111"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked"
+      }
+    }
+  ]
+}
