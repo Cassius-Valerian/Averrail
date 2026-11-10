@@ -246,6 +246,36 @@ PYTHONPATH=sdk:. python -m averrail_foundation run \
 
 This demonstrates the current authoring/run path; it does not mean the A2A adapter is production-ready or independently certified.
 
+### Existing experimental adapters on this branch
+
+| Adapter | Exact tested boundary | Status |
+|---|---|---|
+| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, pinned upstream ref `v1.3.0` | Foundation adapter and two-case pack added; full CI verification pending |
+| A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Foundation adapter and five-case pack added; static test credentials and in-memory action only |
+
+Run the MetaMask adapter through the shared Foundation runner (requires Python, Foundry, Git, and network access to fetch the pinned upstream source):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/metamask_delegation/test-pack.json \
+  --adapter integrations.metamask_delegation:MetaMaskAllowedTargetsAdapter \
+  --output reports/metamask-foundation.json
+~~~
+
+This tests only the named MetaMask enforcer hook. It does not test the whole MetaMask wallet, transaction signing, transaction execution, or postconditions.
+
+Run the A2A example (requires the optional A2A test dependencies):
+
+~~~bash
+python -m pip install -r integrations/a2a/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/a2a/test-pack.json \
+  --adapter integrations.a2a:A2AReceiverAdapter \
+  --output reports/a2a-foundation.json
+~~~
+
+The A2A adapter is a local test fixture, not a production authentication integration. Both adapters are developer previews on this branch and are not part of the 1.0 candidate release.
+
 See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
 ---
