@@ -7,6 +7,7 @@ on:
     paths:
       - "sdk/averrail_foundation/**"
       - "integrations/a2a/**"
+      - "integrations/safe_allowance/**"
       - "tests/foundation/**"
       - "tests/integrations/**"
       - "examples/foundation/**"
@@ -17,6 +18,7 @@ on:
     paths:
       - "sdk/averrail_foundation/**"
       - "integrations/a2a/**"
+      - "integrations/safe_allowance/**"
       - "tests/foundation/**"
       - "tests/integrations/**"
       - "examples/foundation/**"
@@ -68,3 +70,68 @@ jobs:
           assert report["summary"] == {"total": 5, "passed": 5, "failed": 0, "errors": 0}
           print("A2A Foundation CLI run: 5/5 cases passed")
           PY
+
+  safe-allowance-foundation-adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up pnpm 9
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+          run_install: false
+
+      - name: Validate Safe Allowance Module Test Pack
+        run: |
+          PYTHONPATH=sdk:. python -m averrail_foundation validate integrations/safe_allowance/test-pack.json
+
+      - name: Run Safe Allowance Module through Foundation CLI
+        run: |
+          mkdir -p reports
+          PYTHONPATH=sdk:. python -m averrail_foundation run \
+            integrations/safe_allowance/test-pack.json \
+            --adapter integrations.safe_allowance:SafeAllowanceModuleAdapter \
+            --output reports/safe-allowance-foundation.json
+
+      - name: Verify Safe evidence report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("reports/safe-allowance-foundation.json").read_text(encoding="utf-8"))
+          assert report["summary"] == {"total": 3, "passed": 3, "failed": 0, "errors": 0}, report["summary"]
+          assert report["results"][1]["observed"]["decision"] == "deny"
+          assert report["results"][1]["observed"]["execution"] == "not_executed"
+          for row in report["results"]:
+              evidence = row["evidence"]
+              assert evidence["upstream_ref"] == "allowances/v1.0.0"
+              assert evidence["allowance_module_contract_version"] == "1.0.0"
+              assert evidence["test_environment"] == "ephemeral_local_hardhat_evm"
+              assert evidence["external_rpc_used"] is False
+              assert evidence["live_wallet_used"] is False
+              assert evidence["live_assets_used"] is False
+          print("Safe Allowance Module Foundation integration: 3/3 cases passed")
+          PY
+
+      - name: Upload Safe integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-allowance-foundation-evidence
+          path: reports/safe-allowance-foundation.json
+          if-no-files-found: warn
+          retention-days: 14
