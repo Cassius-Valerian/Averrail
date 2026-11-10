@@ -117,46 +117,6 @@
                 ]
               }
             },
-            "allOf": [
-              {
-                "if": {
-                  "properties": {
-                    "decision": {
-                      "const": "allow"
-                    }
-                  },
-                  "required": [
-                    "decision"
-                  ]
-                },
-                "then": {
-                  "properties": {
-                    "enforcement": {
-                      "const": "allowed"
-                    }
-                  }
-                }
-              },
-              {
-                "if": {
-                  "properties": {
-                    "decision": {
-                      "const": "deny"
-                    }
-                  },
-                  "required": [
-                    "decision"
-                  ]
-                },
-                "then": {
-                  "properties": {
-                    "enforcement": {
-                      "const": "blocked"
-                    }
-                  }
-                }
-              }
-            ]
           }
         }
       }
