@@ -6,14 +6,22 @@ on:
       - feature/foundation-sdk-v0.1
     paths:
       - "sdk/averrail_foundation/**"
+      - "integrations/a2a/**"
       - "tests/foundation/**"
+      - "tests/integrations/**"
       - "examples/foundation/**"
+      - "schemas/**"
+      - "docs/EXTENSION_AUTHORING.md"
       - ".github/workflows/foundation-sdk.yml"
   pull_request:
     paths:
       - "sdk/averrail_foundation/**"
+      - "integrations/a2a/**"
       - "tests/foundation/**"
+      - "tests/integrations/**"
       - "examples/foundation/**"
+      - "schemas/**"
+      - "docs/EXTENSION_AUTHORING.md"
       - ".github/workflows/foundation-sdk.yml"
   workflow_dispatch:
 
@@ -32,10 +40,31 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install A2A adapter test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r integrations/a2a/requirements.txt
+
       - name: Validate example pack
         run: |
           PYTHONPATH=sdk python -m averrail_foundation validate examples/foundation/minimal-allow-deny.json
 
-      - name: Run SDK unit tests
+      - name: Run Foundation SDK and A2A integration tests
         run: |
-          PYTHONPATH=sdk python -m unittest discover -s tests/foundation -v
+          PYTHONPATH=sdk:. python -m unittest discover -s tests/foundation -v
+          PYTHONPATH=sdk:. python -m unittest discover -s tests/integrations -v
+
+      - name: Exercise the developer-facing A2A run command
+        run: |
+          PYTHONPATH=sdk:. python -m averrail_foundation run \
+            integrations/a2a/test-pack.json \
+            --adapter integrations.a2a:A2AReceiverAdapter \
+            --output reports/a2a-foundation.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("reports/a2a-foundation.json").read_text(encoding="utf-8"))
+          assert report["summary"] == {"total": 5, "passed": 5, "failed": 0, "errors": 0}
+          print("A2A Foundation CLI run: 5/5 cases passed")
+          PY
