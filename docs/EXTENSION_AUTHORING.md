@@ -30,7 +30,7 @@ Validate it:
 PYTHONPATH=sdk python -m averrail_foundation validate packs/readonly-agent.json
 ```
 
-The initial schema is `averrail.test-pack.v0.1`. It deliberately supports only explicit authorization requests with expected `allow/allowed` or `deny/blocked` outcomes. More advanced concepts should be added only when multiple real adapters need them.
+The initial schema is `averrail.test-pack.v0.1`. It deliberately supports explicit authorization requests with expected `allow/allowed` or `deny/blocked` outcomes. An optional `expected.execution` assertion can require that an action did or did not execute; `expected.postcondition` can require a postcondition check. These fields are optional because some targets expose a permission decision but do not expose execution or resulting state to the test adapter.
 
 ## 2. Implement an adapter
 
@@ -85,7 +85,7 @@ The runner checks adapter identity and target compatibility before executing cas
 - **Execution:** executed, not executed, or unknown.
 - **Postcondition:** passed, failed, or not checked.
 
-Foundation SDK v0.1 currently compares expected and observed decision/enforcement. Execution and postcondition are retained as additional evidence and are not automatically treated as proof of a successful outcome.
+Foundation SDK v0.1 compares only the dimensions explicitly asserted by the test pack. This avoids treating an unknown execution outcome as proof that a denied action did not occur.
 
 ## 4. Safety and trust model
 
@@ -111,7 +111,7 @@ Before proposing an adapter or pack:
 
 1. Name the exact system/version and permission boundary.
 2. Provide reproducible allow and deny cases.
-3. Demonstrate that denial prevents the protected action from executing.
+3. Demonstrate that denial prevents the protected action from executing where execution is observable.
 4. Preserve test inputs and tool/version metadata.
 5. Document what the test does not prove.
 6. Keep credentials and real-world side effects out of the default test path.
