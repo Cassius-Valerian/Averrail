@@ -158,6 +158,13 @@ class FoundationSDKTests(unittest.TestCase):
         report = run_pack(pack, UnsafeObservationAdapter())
         self.assertEqual(report.results[1].status, "failed")
 
+
+    def test_unknown_fields_are_rejected(self):
+        data = json.loads(json.dumps(VALID_PACK))
+        data["cases"][0]["expected"]["surprise"] = True
+        with self.assertRaises(PackValidationError):
+            validate_pack(data)
+
     def test_wrong_adapter_is_rejected_before_execution(self):
         class WrongAdapter(ExampleAdapter):
             def describe(self):
