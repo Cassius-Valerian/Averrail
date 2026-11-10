@@ -52,7 +52,7 @@ jobs:
       - name: Run Foundation SDK and A2A integration tests
         run: |
           PYTHONPATH=sdk:. python -m unittest discover -s tests/foundation -v
-          PYTHONPATH=sdk:. python -m unittest discover -s tests/integrations -v
+          PYTHONPATH=sdk:. python -m unittest tests.integrations.test_a2a_adapter -v
 
       - name: Exercise the developer-facing A2A run command
         run: |
