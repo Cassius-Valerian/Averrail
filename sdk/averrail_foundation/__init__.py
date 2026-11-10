@@ -1,6 +1,6 @@
 """AVERRAIL Foundation SDK — experimental v0.1."""
 
-from .adapter import Adapter, AdapterDescriptor
+from .adapter import Adapter, AdapterDescriptor, BatchAdapter
 from .models import (
     AuthorizationRequest,
     CaseResult,
@@ -15,6 +15,7 @@ from .runner import run_pack
 __all__ = [
     "Adapter",
     "AdapterDescriptor",
+    "BatchAdapter",
     "AuthorizationRequest",
     "CaseResult",
     "Observation",
