@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
+import json
 import uuid
 from typing import Any
 
@@ -25,8 +27,9 @@ def run_pack(
 ) -> RunReport:
     """Run a pack against a matching adapter and produce portable evidence.
 
-    This runner deliberately does not load plugins by name or execute code
-    embedded in a pack. The caller supplies an already trusted adapter object.
+    When exact source bytes are supplied, the report hashes those bytes.
+    Otherwise it hashes a deterministic JSON serialization of the validated
+    model and labels that basis explicitly.
     """
     descriptor = adapter.describe()
     if descriptor.id != pack.adapter_id:
@@ -92,9 +95,19 @@ def run_pack(
         "failed": sum(item.status == "failed" for item in results),
         "errors": sum(item.status == "error" for item in results),
     }
+
     if source_bytes is None:
-        source_bytes = b""
-    pack_hash = hashlib.sha256(source_bytes).hexdigest()
+        hash_input = json.dumps(
+            asdict(pack),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+        hash_basis = "canonical_model"
+    else:
+        hash_input = source_bytes
+        hash_basis = "source_bytes"
+    pack_hash = hashlib.sha256(hash_input).hexdigest()
 
     return RunReport(
         schema_version=REPORT_SCHEMA_VERSION,
@@ -116,4 +129,5 @@ def run_pack(
         summary=totals,
         results=tuple(results),
         pack_sha256=pack_hash,
+        pack_hash_basis=hash_basis,
     )
