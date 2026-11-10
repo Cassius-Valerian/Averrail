@@ -20,7 +20,7 @@ This document records exact integration targets and candidate experiments. A tar
 | MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Two-case Foundation adapter; full AVERRAIL CI passed after report parser fix |
 | Safe Allowance Module | `AllowanceModule`, upstream tag `allowances/v1.0.0` | Three-case Foundation adapter; isolated CI passed 3/3 |
 | A2A | Receiving-agent HTTP authentication and required-scope enforcement before executor dispatch | Five-case local fixture adapter; Foundation CI passed |
-| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case adapter added; current CI verification pending |
+| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
 
 ### MetaMask Delegation Framework
 
