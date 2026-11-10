@@ -276,6 +276,59 @@ PYTHONPATH=sdk:. python -m averrail_foundation run \
 
 The A2A adapter is a local test fixture, not a production authentication integration. Both adapters are developer previews on this branch and are not part of the 1.0 candidate release.
 
+### Existing experimental adapters on this branch
+
+| Adapter | Exact tested boundary | Current status |
+|---|---|---|
+| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Two-case pack; full AVERRAIL CI passed after report-name parser fix |
+| Safe Allowance Module | `AllowanceModule`, upstream ref `allowances/v1.0.0` | Three-case pack; isolated Foundation CI passed 3/3 |
+| A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Five-case pack; Foundation CI passed |
+| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case pack added; CI verification in progress |
+
+Run the MetaMask adapter through the shared Foundation runner (requires Python, Foundry, Git, and network access to fetch the pinned upstream source):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/metamask_delegation/test-pack.json \
+  --adapter integrations.metamask_delegation:MetaMaskAllowedTargetsAdapter \
+  --output reports/metamask-foundation.json
+~~~
+
+This tests only the named MetaMask enforcer hook. It does not test the whole MetaMask wallet, transaction signing, transaction execution, or postconditions.
+
+Run the Safe Allowance Module adapter (requires Python, Git, Node.js 22, pnpm 9, and network access to clone the pinned upstream repository and install its dependencies):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/safe_allowance/test-pack.json \
+  --adapter integrations.safe_allowance:SafeAllowanceModuleAdapter \
+  --output reports/safe-allowance-foundation.json
+~~~
+
+This tests the named Safe Allowance Module source on a local Hardhat EVM. It does not test the whole Safe wallet, recipient-address restrictions, deployed accounts, or live assets.
+
+Run the A2A example (requires the optional A2A test dependencies):
+
+~~~bash
+python -m pip install -r integrations/a2a/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/a2a/test-pack.json \
+  --adapter integrations.a2a:A2AReceiverAdapter \
+  --output reports/a2a-foundation.json
+~~~
+
+Run the MCP Streamable HTTP example (requires the pinned official MCP Python SDK):
+
+~~~bash
+python -m pip install -r integrations/mcp/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/mcp/test-pack.json \
+  --adapter integrations.mcp:MCPAuthorizationAdapter \
+  --output reports/mcp-foundation.json
+~~~
+
+The A2A and MCP adapters use static fixture tokens and harmless in-memory actions. They test local authorization boundaries only; neither implements production OAuth/JWT identity integration. All four adapters are developer previews on this branch and are not part of the 1.0 candidate release.
+
 See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
 ---
