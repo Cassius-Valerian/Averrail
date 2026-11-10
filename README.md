@@ -186,32 +186,53 @@ The repository is currently private and this is a **1.0 release candidate**, not
 
 ## Foundation SDK preview (this development branch)
 
-This branch contains an experimental starting point for developer-created AVERRAIL extensions. It is separate from the 1.0 release candidate and is not yet a stable plugin interface.
+This branch contains an experimental authoring foundation for developer-created AVERRAIL extensions. It is separate from the 1.0 release candidate and is not yet a stable plugin interface.
 
 The preview includes:
 
 - a declarative JSON Test Pack format (`averrail.test-pack.v0.1`);
 - a Python Adapter contract for connecting a pack to a named permission boundary;
 - a shared runner and JSON evidence report;
-- a CLI to create and validate starter test packs;
+- a CLI to create and validate starter Test Packs;
+- an Adapter scaffold generator for developer-owned Python integrations;
+- an explicit run command that invokes a locally selected trusted adapter;
 - unit tests and a dedicated GitHub Actions workflow.
 
-Create and validate a starter pack from the repository root:
+Create a starter Test Pack:
 
 ~~~bash
-PYTHONPATH=sdk python -m averrail_foundation init \\
-  --id com.example.readonly-agent \\
-  --title "Read-only Agent Permission Checks" \\
-  --target-kind example.authorization-boundary \\
-  --adapter-id example.adapter \\
+PYTHONPATH=sdk python -m averrail_foundation init \
+  --id com.example.readonly-agent \
+  --title "Read-only Agent Permission Checks" \
+  --target-kind example.authorization-boundary \
+  --adapter-id example.adapter \
   --output packs/readonly-agent.json
 
 PYTHONPATH=sdk python -m averrail_foundation validate packs/readonly-agent.json
 ~~~
 
-The CLI creates declarative test data. It does not generate or execute adapter code. Adapters are trusted Python code supplied by the developer; automatic plugin discovery, sandboxing, and an extension marketplace are not implemented.
+Generate an Adapter scaffold:
 
-The branch also includes an experimental A2A receiver adapter at `integrations/a2a/`. It runs the existing local authorization scenario through the common Test Pack, Adapter, Runner, and Evidence contracts. It uses test-only fixture tokens and an in-memory action; it is not a production A2A identity integration.
+~~~bash
+PYTHONPATH=sdk python -m averrail_foundation adapter-init \
+  --id example.adapter \
+  --target-kind example.authorization-boundary \
+  --class-name ExampleAdapter \
+  --output examples/adapters/example_adapter.py
+~~~
+
+After implementing the adapter against a real, isolated target, run the pack by explicitly selecting its Python class:
+
+~~~bash
+PYTHONPATH=sdk:.:examples/adapters python -m averrail_foundation run \
+  packs/readonly-agent.json \
+  --adapter example_adapter:ExampleAdapter \
+  --output reports/readonly-agent.json
+~~~
+
+A Test Pack is data only. It cannot select or import executable code. The `run` command imports an adapter only when the developer explicitly names a local `module:ClassName`; only run code you wrote or reviewed and trust. The generated adapter is a scaffold, not a functioning integration. Automatic discovery, sandboxing, hosted execution, and an extension marketplace are not implemented.
+
+The branch also includes an experimental A2A receiver adapter at `integrations/a2a/`. It exercises public Agent Card discovery, missing/unknown/insufficient credentials, and an authorized task through the common Test Pack, Adapter, Runner, and Evidence contracts. It uses static test fixture tokens and an in-memory action; it is not a production A2A identity integration.
 
 See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
