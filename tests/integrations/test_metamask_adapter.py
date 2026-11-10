@@ -23,6 +23,10 @@ class MetaMaskFoundationAdapterTests(unittest.TestCase):
         self.assertEqual(
             report.summary,
             {"total": 2, "passed": 2, "failed": 0, "errors": 0},
+            "\\n".join(
+                f"{row.case_id}: {row.details}; evidence={row.evidence}"
+                for row in report.results
+            ),
         )
         self.assertEqual(
             report.pack["id"],
