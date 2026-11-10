@@ -82,6 +82,7 @@ class RunReport:
     summary: Mapping[str, int]
     results: tuple[CaseResult, ...]
     pack_sha256: str
+    pack_hash_basis: Literal["source_bytes", "canonical_model"]
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-ready representation with stable field names."""
