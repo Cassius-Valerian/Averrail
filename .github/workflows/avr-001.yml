@@ -70,6 +70,9 @@ jobs:
       - name: Run AVR-001 baseline suite
         run: bash scripts/run-avr-001.sh
 
+      - name: Run MetaMask adapter through Foundation SDK
+        run: PYTHONPATH=sdk:. python3 -m unittest tests.integrations.test_metamask_adapter -v
+
       - name: Run AVR-001 custom scenarios
         env:
           AVERRAIL_SCENARIOS_FILE: examples/avr-001-scenarios.json
@@ -170,4 +173,4 @@ jobs:
         run: python3 -m pip install -r integrations/a2a/requirements.txt
 
       - name: Run A2A adapter through Foundation SDK
-        run: PYTHONPATH=sdk python3 -m unittest discover -s tests/integrations/a2a -v
+        run: PYTHONPATH=sdk:. python3 -m unittest tests.integrations.test_a2a_adapter -v
