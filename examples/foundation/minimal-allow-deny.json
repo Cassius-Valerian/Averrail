@@ -19,12 +19,13 @@
       },
       "expected": {
         "decision": "allow",
-        "enforcement": "allowed"
+        "enforcement": "allowed",
+        "execution": "executed"
       }
     },
     {
       "id": "deny-unpermitted-delete",
-      "description": "A principal without delete permission should be blocked.",
+      "description": "A principal without delete permission should be blocked, and the protected action must not execute.",
       "request": {
         "principal": "agent-alpha",
         "action": "delete",
@@ -35,7 +36,8 @@
       },
       "expected": {
         "decision": "deny",
-        "enforcement": "blocked"
+        "enforcement": "blocked",
+        "execution": "not_executed"
       }
     }
   ]
