@@ -23,7 +23,7 @@ class SafeAllowanceFoundationAdapterTests(unittest.TestCase):
         self.assertEqual(
             report.summary,
             {"total": 3, "passed": 3, "failed": 0, "errors": 0},
-            "\\n".join(
+            "\n".join(
                 f"{row.case_id}: {row.details}; evidence={row.evidence}"
                 for row in report.results
             ),
