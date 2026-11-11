@@ -60,16 +60,18 @@ Each integration must identify its exact implementation, version, and tested bou
 
 Reuse A2A and MCP identity, message, task, and transport models. Do not create replacement protocols.
 
-## Stage 5 — Enable community-created extensions
+## Stage 5 — Prepare the open contribution path (experimental protocol v0.1)
 
-After the authoring contract is stable and external developers can reproduce it:
+- [x] Define evidence-first contribution categories and review states.
+- [x] Add a versioned Contribution Attestation schema and dependency-free validator.
+- [x] Add GitHub issue templates for contributions and open challenges.
+- [x] Add a contribution registry convention and CI validation.
+- [ ] Obtain independent review of the protocol and validator.
+- [ ] Open repository access only after the owner completes the history secret scan and explicitly changes visibility.
+- [ ] Run a small pilot with external contributors before calling the protocol stable.
+- [ ] Add maintainership and compatibility workflows based on demonstrated project needs.
 
-- publish extension contribution templates and compatibility checks;
-- add versioned metadata, maintainership information, and compatibility requirements;
-- establish review and security expectations for executable adapters;
-- consider a searchable extension directory and discovery workflow.
-
-A commercial service exchange is a separate business hypothesis. It is not required for the open foundation.
+The protocol currently provides attribution and review-backed evidence only. It does not implement points, a leaderboard, tokens, airdrops, payments, an on-chain identity system, or revenue sharing. A commercial service exchange remains a separate business hypothesis.
 
 ## Current non-goals
 
