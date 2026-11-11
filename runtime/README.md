@@ -26,8 +26,6 @@ Tool descriptions and schemas are retrieved from the upstream server. AVERRAIL r
 
 ## Route configuration example
 
-    from mcp.server.mcpserver import MCPServer
-
     from averrail_runtime.mcp_connector import MCPRemoteConnector, MCPRoute
 
     # For production, use a fixed HTTPS MCP endpoint and keep auth headers
@@ -41,7 +39,7 @@ Tool descriptions and schemas are retrieved from the upstream server. AVERRAIL r
                     "research_search": "search",
                     "research_fetch": "fetch",
                 },
-                headers={"Authorization": "Bearer <locally-provisioned-secret>"},
+                headers={"Authorization": "<locally-provisioned-secret>"},
             ),
         )
     )
@@ -58,6 +56,25 @@ Pass this connector to ExecutionGateway. Configure ToolRule entries using the pu
 - Custom downstream headers are stored in memory and excluded from route repr; do not log them or commit credentials.
 - Downstream MCP servers and their tool descriptions are untrusted inputs. Policy decisions are made locally by AVERRAIL.
 
+## Foundation self-conformance
+
+AVERRAIL now has a dedicated Foundation Test Pack at integrations/runtime_mcp_proxy/test-pack.json. Its Adapter uses an in-process downstream MCP Server and tests:
+- authorized tool discovery and exactly one downstream execution;
+- insufficient scope;
+- principal allowlist mismatch;
+- unmapped tool;
+- missing bearer credential.
+
+Run the pack through the same Foundation Runner used for the other integrations:
+
+    PYTHONPATH=runtime:sdk:. python -m averrail_foundation validate integrations/runtime_mcp_proxy/test-pack.json
+    PYTHONPATH=runtime:sdk:. python -m averrail_foundation run \
+      integrations/runtime_mcp_proxy/test-pack.json \
+      --adapter integrations.runtime_mcp_proxy:RuntimeMCPProxyConformanceAdapter \
+      --output reports/runtime-mcp-proxy.json
+
+The pack is data-only. The Adapter is trusted executable local Python code selected explicitly on the command line.
+
 ## Existing local gateway mode
 
 When using FunctionConnector, the Runtime continues to expose one MCP tool named averrail_execute. This mode is useful for tightly controlled local handlers and demonstrations.
@@ -68,6 +85,7 @@ When using FunctionConnector, the Runtime continues to expose one MCP tool named
 - Local Agent credentials are supplied by the embedding process; there is no OAuth login or production JWT verifier.
 - The proxy uses fixed operator-configured destinations. It is not a general arbitrary-URL proxy.
 - Approval grants are local and single-use, but Runtime v0.2 does not yet include a user-facing approval interface.
+- Approval-required proxy calls fail closed until a complete user approval interaction is connected.
 - The downstream MCP server remains responsible for its own identity and authentication requirements; AVERRAIL's policy does not replace downstream authentication.
 - If an Agent can call the downstream server directly with its own credentials, it may bypass AVERRAIL. A production deployment must keep downstream credentials inside the Runtime and route protected calls through the proxy.
 - This is not a wallet signer, transaction broadcaster, mainnet execution service, A2A trust network, hosted service, Hub, or commercial license system.

@@ -1,6 +1,6 @@
 # AVERRAIL Integration Targets
 
-**Status: development selection record · 10 November 2026**
+**Status: development selection record · 11 November 2026**
 
 This document records exact integration targets and candidate experiments. A target is called implemented only when its adapter and Test Pack run reproducible tests against the named implementation. Testing one module or endpoint does not imply support for an entire wallet or protocol.
 
@@ -17,26 +17,38 @@ This document records exact integration targets and candidate experiments. A tar
 
 | Target | Exact boundary | Status |
 |---|---|---|
-| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Two-case Foundation adapter; full AVERRAIL CI passed after report parser fix |
-| Safe Allowance Module | `AllowanceModule`, upstream tag `allowances/v1.0.0` | Three-case Foundation adapter; isolated CI passed 3/3 |
+| MetaMask Delegation Framework | AllowedTargetsEnforcer.beforeHook, upstream ref v1.3.0 | Two-case Foundation adapter; full AVERRAIL CI passed |
+| Safe Allowance Module | AllowanceModule, upstream tag allowances/v1.0.0 | Three-case Foundation adapter; isolated CI passed 3/3 |
 | A2A | Receiving-agent HTTP authentication and required-scope enforcement before executor dispatch | Five-case local fixture adapter; Foundation CI passed |
-| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
+| MCP | Official Python SDK mcp==2.3.0, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
+| AVERRAIL Runtime | Configured MCP-to-MCP proxy, principal/scope enforcement and downstream dispatch | Foundation self-conformance pack added; CI validation in progress |
 
-### MetaMask Delegation Framework
+## AVERRAIL Runtime self-conformance
+
+The Runtime is treated as a separate target and is tested through the existing Foundation SDK contract. The Adapter uses an in-process downstream MCP Server, so the test does not contact external services or trigger real-world side effects.
+
+The Test Pack covers:
+- an authorized Agent discovers an explicitly mapped tool and invokes it exactly once;
+- an authenticated principal without the required scope is denied before downstream dispatch;
+- a principal with the required scope but outside the tool's principal allowlist is denied;
+- an unmapped tool is denied;
+- a missing bearer credential is rejected before tool dispatch.
+
+A passing result is evidence about the named local Runtime build and policy fixture. It is not a production OAuth test, wallet integration, audit, or security certification.
+
+## MetaMask Delegation Framework
 
 The adapter runs bounded scenarios against the pinned upstream Solidity implementation using the existing Foundry runner. It does not connect to a browser wallet, request a recovery phrase, sign a transaction, broadcast a transaction, or observe a real transaction outcome.
 
 The Foundation pack currently covers:
-
 - a target included in the allowlist;
 - a target outside the allowlist.
 
 The evidence identifies the upstream reference and commit, Foundry toolchain, scenario snapshot, and permission-validation result. Execution and postconditions are explicitly marked as not tested. This is not full MetaMask wallet support.
 
-### A2A
+## A2A
 
 The Foundation adapter tests:
-
 - public Agent Card discovery;
 - missing token (401);
 - unknown test token (401);
@@ -45,7 +57,7 @@ The Foundation adapter tests:
 
 The fixture tokens are static, and the action is an in-memory test record. There is no production OAuth/JWT validation, external Agent deployment, or real-world side effect. The adapter tests one receiving-agent HTTP boundary, not every A2A method or task lifecycle.
 
-The next distinct A2A test should exercise the in-task `TASK_STATE_AUTH_REQUIRED` lifecycle. This state requests further authorization; it is not itself a permission grant. The receiving implementation must still verify the credential and scope for the requested action.
+The next distinct A2A test should exercise the in-task TASK_STATE_AUTH_REQUIRED lifecycle. This state requests further authorization; it is not itself a permission grant. The receiving implementation must still verify the credential and scope for the requested action.
 
 Official reference: https://a2a-protocol.org/v1.0.1/specification/
 
@@ -53,10 +65,9 @@ Official reference: https://a2a-protocol.org/v1.0.1/specification/
 
 The next wallet experiment should be limited to Safe's Allowance Module rather than claiming broad Safe Smart Account support.
 
-The upstream source target under review is `safe-fndn/safe-modules`, tag `allowances/v1.0.0`. The source declares `AllowanceModule.VERSION() == "1.0.0"`; the module source uses Solidity 0.7.x. The upstream changelog says this release includes a nonce-overflow replay fix and a failed-token-transfer behavior fix, and notes compatibility requirements with Safe features newer than Safe v1.0.0. AVERRAIL should pin the exact tag and record the deployed/tested Safe and module versions rather than infer compatibility from a package version field.
+The upstream source target under review is safe-fndn/safe-modules, tag allowances/v1.0.0. The source declares AllowanceModule.VERSION() == "1.0.0"; the module source uses Solidity 0.7.x. The upstream changelog says this release includes a nonce-overflow replay fix and a failed-token-transfer behavior fix, and notes compatibility requirements with Safe features newer than Safe v1.0.0. AVERRAIL should pin the exact tag and record the deployed/tested Safe and module versions rather than infer compatibility from a package version field.
 
 Potential local test cases:
-
 - registered delegate with an active token allowance can spend within the remaining limit;
 - unregistered or removed delegate cannot use the allowance;
 - a transfer exceeding the remaining allowance is rejected;
@@ -87,20 +98,18 @@ Official reference: https://ercs.ethereum.org/ERCS/erc-7715
 
 ## MCP Streamable HTTP (current experimental adapter)
 
-The adapter uses the official Model Context Protocol Python SDK pinned at `mcp==2.3.0`. It tests one local Streamable HTTP resource-server configuration at `/mcp`, using the SDK's `TokenVerifier`, `AuthSettings`, bearer-auth middleware, and OAuth Protected Resource Metadata route.
+The adapter uses the official Model Context Protocol Python SDK pinned at mcp==2.3.0. It tests one local Streamable HTTP resource-server configuration at /mcp, using the SDK's TokenVerifier, AuthSettings, bearer-auth middleware, and OAuth Protected Resource Metadata route.
 
 The five-case Test Pack covers:
-
 - public Protected Resource Metadata discovery and advertised scope;
 - missing bearer credential (401);
 - unknown bearer credential (401);
 - known fixture identity without the required scope (403);
 - valid fixture identity with the required scope, invoking the protected tool exactly once.
 
-The MCP modern request envelope uses the SDK's namespaced metadata keys and the `2026-07-28` protocol revision. The test uses the SDK's real Streamable HTTP resource-server middleware rather than a hand-written function-level check.
+The MCP modern request envelope uses the SDK's namespaced metadata keys and the 2026-07-28 protocol revision. The test uses the SDK's real Streamable HTTP resource-server middleware rather than a hand-written function-level check.
 
 Important limitations:
-
 - credentials are static local fixtures, not OAuth access tokens issued by a real authorization server;
 - no OAuth login/consent flow, JWT signature verification, token introspection, or production identity provider is included;
 - the protected tool only records an in-memory event;
@@ -114,7 +123,6 @@ Official references:
 ## Release gates for each new integration
 
 An integration is not ready to be called supported until:
-
 - its target implementation and version are pinned;
 - the relevant permission boundary is named;
 - allow and deny cases are reproducible;

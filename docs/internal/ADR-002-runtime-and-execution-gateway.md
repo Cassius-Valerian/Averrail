@@ -33,6 +33,8 @@ Runtime v0.2 adds a real MCP-to-MCP proxy:
 
 The Agent never supplies a URL, route, upstream tool name, or downstream authentication header.
 
+The Runtime is also tested by the existing Foundation SDK through a dedicated Adapter and Test Pack. The Foundation contract itself is unchanged. This keeps test authoring/execution separate from production request handling while allowing AVERRAIL to test its own PEP through the same evidence pipeline used for external integrations.
+
 ## Security invariants
 
 - **PEP before side effect:** downstream MCP Client calls happen only after policy evaluation and any required approval.
@@ -76,6 +78,7 @@ The Agent never supplies a URL, route, upstream tool name, or downstream authent
 - allowed calls preserve downstream tool content and execute through the configured MCP target;
 - missing/unknown credentials are rejected before tool handlers;
 - non-loopback plain HTTP and URL userinfo are rejected at route construction;
-- connector failure is recorded as a failure, and raw credentials/arguments are excluded from evidence.
+- connector failure is recorded as a failure, and raw credentials/arguments are excluded from evidence;
+- the Runtime's own Test Pack passes through Foundation SDK, asserting one authorized downstream execution and zero downstream executions for the denial cases.
 
 Runtime v0.2 is an experimental local MCP proxy and execution gateway, not a general-purpose Runtime certification. Independent reproduction and review remain required.

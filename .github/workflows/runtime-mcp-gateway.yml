@@ -7,11 +7,15 @@ on:
     paths:
       - "runtime/**"
       - "tests/runtime/**"
+      - "integrations/runtime_mcp_proxy/**"
+      - "sdk/averrail_foundation/**"
       - ".github/workflows/runtime-mcp-gateway.yml"
   pull_request:
     paths:
       - "runtime/**"
       - "tests/runtime/**"
+      - "integrations/runtime_mcp_proxy/**"
+      - "sdk/averrail_foundation/**"
       - ".github/workflows/runtime-mcp-gateway.yml"
   workflow_dispatch:
 
@@ -38,3 +42,44 @@ jobs:
       - name: Run Runtime policy, approval, evidence, and MCP gateway tests
         run: |
           PYTHONPATH=runtime python -m unittest discover -s tests/runtime -v
+
+      - name: Validate and run Runtime through Foundation SDK
+        run: |
+          mkdir -p reports
+          PYTHONPATH=runtime:sdk:. python -m averrail_foundation validate integrations/runtime_mcp_proxy/test-pack.json
+          PYTHONPATH=runtime:sdk:. python -m averrail_foundation run \
+            integrations/runtime_mcp_proxy/test-pack.json \
+            --adapter integrations.runtime_mcp_proxy:RuntimeMCPProxyConformanceAdapter \
+            --output reports/runtime-mcp-proxy.json
+
+      - name: Verify Foundation Runtime conformance evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("reports/runtime-mcp-proxy.json")
+          report = json.loads(path.read_text(encoding="utf-8"))
+          expected = {"total": 5, "passed": 5, "failed": 0, "errors": 0}
+          assert report["summary"] == expected, report["summary"]
+          assert report["adapter"]["id"] == "averrail.runtime.mcp-to-mcp-proxy"
+          by_id = {row["case_id"]: row for row in report["results"]}
+          assert by_id["authorized_downstream_forward"]["observed"]["execution"] == "executed"
+          for case_id in (
+              "insufficient_scope_blocked",
+              "principal_allowlist_blocked",
+              "unmapped_tool_blocked",
+              "missing_bearer_blocked",
+          ):
+              assert by_id[case_id]["observed"]["execution"] == "not_executed", case_id
+          print("Foundation Runtime MCP proxy conformance: 5/5 passed")
+          PY
+
+      - name: Upload Runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-mcp-proxy-conformance
+          path: reports/runtime-mcp-proxy.json
+          if-no-files-found: warn
+          retention-days: 14
