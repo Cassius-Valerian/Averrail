@@ -98,12 +98,11 @@ class MCPToMCPProxyTests(unittest.IsolatedAsyncioTestCase):
         self.evidence.close()
 
     async def _client(self, token: str):
-        http_client = httpx2.AsyncClient(
+        return httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=self.app),
             base_url=PROXY_URL,
             headers={"Authorization": f"Bearer {token}"},
         )
-        return http_client
 
     async def test_proxy_lists_only_operator_mapped_and_principal_allowed_tools(self) -> None:
         async with self.app.router.lifespan_context(self.app):
@@ -117,7 +116,7 @@ class MCPToMCPProxyTests(unittest.IsolatedAsyncioTestCase):
                     self.assertNotIn("echo", names)
                     self.assertNotIn("admin_action", names)
 
-    async def test_admin_principal_can_discover_its_configured_tools(self) -> None:
+    async def test_admin_principal_discovery_obeys_principal_allowlist(self) -> None:
         async with self.app.router.lifespan_context(self.app):
             async with await self._client("proxy-test-admin-token") as http_client:
                 async with Client(
@@ -126,7 +125,7 @@ class MCPToMCPProxyTests(unittest.IsolatedAsyncioTestCase):
                     tools = await client.list_tools(cache_mode="refresh")
                     self.assertEqual(
                         {tool.name for tool in tools.tools},
-                        {"echo_remote", "admin_remote"},
+                        {"admin_remote"},
                     )
 
     async def test_proxy_forwards_authorized_call_and_records_evidence(self) -> None:
