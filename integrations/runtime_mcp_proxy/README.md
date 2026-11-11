@@ -22,7 +22,7 @@ From the repository root:
 
     python -m pip install -r runtime/requirements.txt
     PYTHONPATH=runtime:sdk:. python -m averrail_foundation validate integrations/runtime_mcp_proxy/test-pack.json
-    PYTHONPATH=runtime:sdk:. python -m averrail_foundation run       integrations/runtime_mcp_proxy/test-pack.json       --adapter integrations.runtime_mcp_proxy:RuntimeMCPProxyConformanceAdapter       --output reports/runtime-mcp-proxy.json
+    PYTHONPATH=runtime:sdk:. python -m averrail_foundation run       integrations/runtime_mcp_proxy/test-pack.json       --adapter integrations.runtime_mcp_proxy.adapter:RuntimeMCPProxyConformanceAdapter       --output reports/runtime-mcp-proxy.json
 
 The pack is data-only. The explicitly selected adapter is trusted executable local Python code.
 

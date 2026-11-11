@@ -70,7 +70,7 @@ Run the pack through the same Foundation Runner used for the other integrations:
     PYTHONPATH=runtime:sdk:. python -m averrail_foundation validate integrations/runtime_mcp_proxy/test-pack.json
     PYTHONPATH=runtime:sdk:. python -m averrail_foundation run \
       integrations/runtime_mcp_proxy/test-pack.json \
-      --adapter integrations.runtime_mcp_proxy:RuntimeMCPProxyConformanceAdapter \
+      --adapter integrations.runtime_mcp_proxy.adapter:RuntimeMCPProxyConformanceAdapter \
       --output reports/runtime-mcp-proxy.json
 
 The pack is data-only. The Adapter is trusted executable local Python code selected explicitly on the command line.
