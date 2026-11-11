@@ -1,103 +1,81 @@
 # ADR-002: Local Runtime and MCP Execution Gateway
 
-- **Status:** Accepted for implementation; v0.1 scope
+- **Status:** Accepted for implementation; v0.2 proxy scope
 - **Date:** 2026-11-11
-- **Parent baseline:** feature/foundation-sdk-v0.1 at 33a531780cbf1681a6d92a9069bbf6c11c55734e
+- **Parent baseline:** Foundation SDK v0.1
 
 ## Context
 
-AVERRAIL already has an experimental Conformance Foundation: declarative Test Packs and a JSON Schema; explicit local Adapter selection; a shared Runner and evidence report; and tested local integrations for MetaMask AllowedTargetsEnforcer, Safe AllowanceModule, MCP Streamable HTTP authorization, and A2A receiver authorization.
+AVERRAIL has an experimental Conformance Foundation: declarative Test Packs, explicit local Adapters, a shared Runner and evidence report, and test integrations for MetaMask AllowedTargetsEnforcer, Safe AllowanceModule, MCP Streamable HTTP authorization, and A2A receiver authorization.
 
-These components test permission behavior. They do not provide a live policy decision point (PDP), a live policy enforcement point (PEP), or a general-purpose Runtime. The Foundation Runner must not be repurposed as a request-time execution engine.
-
-The product direction is an open integration ecosystem with AVERRAIL-maintained standards, official implementations, and trust services. The immediate prerequisite is a small, real execution boundary that can be tested by the existing Foundation.
+These components test permission behavior. They do not provide a live policy decision point (PDP) or policy enforcement point (PEP). The Foundation Runner must not be repurposed as a request-time execution engine.
 
 ## Decision
 
-Build a local-first Runtime as a separate package and release surface. Its first vertical slice is a loopback-only MCP Streamable HTTP server exposing one gateway tool, averrail_execute. An Agent calls this tool with a downstream tool name and JSON arguments. The Runtime:
+Build a local-first Runtime as a separate package and release surface.
 
-1. validates a locally provisioned bearer credential using the official MCP Python SDK resource-server authentication hook;
-2. maps the verified token subject and scopes to an AgentPrincipal;
-3. normalizes the tool request and evaluates a deterministic, deny-by-default policy;
-4. returns an approval-required result without dispatching when a policy requires approval and no valid approval is supplied;
-5. atomically consumes a request-bound, expiring, single-use local approval token when required;
-6. records the decision before invoking the connector;
-7. invokes an explicitly registered ExecutionConnector only after authorization succeeds;
-8. records the observed execution outcome in a local SQLite evidence store.
+Runtime v0.1 introduced:
+- a local MCP Streamable HTTP gateway;
+- deterministic deny-by-default policy;
+- local identity mapping;
+- request-bound one-use approvals;
+- SQLite evidence;
+- an explicit ExecutionConnector interface.
 
-The Runtime is deliberately separate from averrail_foundation. Foundation Adapter implementations test real targets; Runtime ExecutionConnector implementations perform operations after authorization. The two interfaces must not be conflated.
+Runtime v0.2 adds a real MCP-to-MCP proxy:
+- downstream MCP targets are configured by the Runtime operator;
+- each route has an explicit public-tool-to-upstream-tool allowlist;
+- downstream tool schemas are discovered through the official MCP Python SDK Client;
+- the proxy rewrites upstream tool names to operator-chosen public aliases;
+- only tools that match the caller's configured principal and scope policy are returned by tools/list;
+- every tools/call still passes through PolicyEngine and ExecutionGateway before the downstream MCP Client is invoked;
+- downstream CallToolResult content and structured results are preserved for the calling Agent.
 
-## v0.1 implementation boundary
-
-Included:
-
-- deterministic rules keyed by exact tool name;
-- principal allowlists and required scopes;
-- deny-by-default behavior for unconfigured tools;
-- bounded JSON arguments and canonical request fingerprints;
-- explicit user-approved grant issuance through a trusted local call to issue_after_user_confirmation;
-- in-memory, single-use approvals bound to subject, tool, arguments, and policy version;
-- SQLite append-only evidence events which exclude raw arguments and bearer credentials;
-- MCP Streamable HTTP ingress bound to loopback;
-- local credentials provided by the embedding process, hashed in memory by the verifier;
-- harmless in-process connector support for tests and local demonstrations;
-- tests proving that denied and unauthenticated calls do not reach a downstream handler.
-
-## Explicit non-goals
-
-This implementation is not:
-
-- a transparent proxy that automatically discovers or mirrors every downstream MCP tool;
-- a production OAuth authorization server, JWT issuer, remote token introspector, or multi-tenant identity registry;
-- a wallet, private-key manager, transaction signer, transaction broadcaster, or mainnet execution service;
-- an A2A delegation protocol or cross-Agent trust network;
-- a sandbox for untrusted Python adapters;
-- a remote hosted service;
-- a licensing system or Hub.
-
-The v0.1 MCP server exposes one gateway tool. The downstream connector is an explicit application-supplied interface. The included function connector is for controlled local targets and tests; it is not an arbitrary remote MCP connector.
+The Agent never supplies a URL, route, upstream tool name, or downstream authentication header.
 
 ## Security invariants
 
-- **PEP before side effect:** the connector is called only after a successful policy decision and any required approval consumption.
-- **Fail closed:** missing rules, malformed requests, unknown credentials, missing scopes, invalid/expired/replayed approvals, or policy errors cannot invoke the connector.
-- **Approval binding:** approval is bound to the exact principal, tool, canonical arguments, and policy version.
-- **One use:** a grant can authorize no more than one dispatch.
-- **Evidence before execution:** the allow decision and execution-start event are committed before connector invocation.
-- **No credential or argument logging:** evidence stores only a digest and bounded metadata, not bearer tokens or raw tool arguments.
-- **Local-only listener:** the MCP app rejects non-loopback bind hosts in v0.1.
-- **Trusted connector code:** connectors are executable local code and must be reviewed by the Runtime operator.
+- **PEP before side effect:** downstream MCP Client calls happen only after policy evaluation and any required approval.
+- **Fail closed:** missing rules, malformed requests, unknown credentials, missing scopes, invalid approvals, or policy errors do not invoke the connector.
+- **Fixed destinations:** MCP route destinations and public/upstream tool mappings are operator configuration, not Agent input.
+- **Destination transport:** HTTPS is required for non-loopback URL routes. HTTP is restricted to loopback for local development. URLs containing userinfo, queries, or fragments are rejected.
+- **Tool allowlist:** tools not explicitly mapped by an MCPRoute are never listed or called by the proxy.
+- **Per-principal discovery:** tools/list filters against the principal's allowlist and required scopes. This is a presentation filter only; calls are always re-authorized.
+- **Approval binding:** approval is bound to exact principal, tool, canonical arguments, and policy version; one use only.
+- **Evidence before execution:** decision and dispatch-start events are committed before a downstream call.
+- **No credential or argument logging:** evidence stores request digests and bounded metadata, not raw bearer tokens, downstream headers, or raw tool arguments.
+- **Trusted connector configuration:** route configuration and downstream credentials are local operator-controlled inputs.
 
-## Architecture and ownership
+## Component ownership
 
-| Boundary | Owner | Responsibility |
-|---|---|---|
-| Test Pack / Test Adapter | Foundation SDK | Reproducibly exercise a permission boundary |
-| Policy Engine | Runtime | Deterministic allow/deny/approval decision |
-| MCP authentication | Official MCP SDK + local verifier | Establish the authenticated principal |
-| Approval Manager | Runtime | Validate and consume one-use approval |
-| Execution Gateway | Runtime | Enforce decision before connector dispatch |
-| Execution Connector | Integrator | Perform one explicitly registered downstream operation |
-| Evidence Store | Runtime | Append decision and observed execution events |
+| Boundary | Responsibility |
+|---|---|
+| Foundation Test Pack / Test Adapter | Exercise a real permission boundary reproducibly |
+| Runtime Policy Engine | Deterministic allow/deny/approval decision |
+| MCP authentication middleware | Establish the authenticated local Agent principal |
+| Approval Manager | Validate and consume a local one-use approval |
+| Execution Gateway | Enforce the decision before any connector dispatch |
+| MCPRemoteConnector | Discover and forward only operator-mapped downstream MCP tools |
+| SQLite Evidence Store | Record decisions and observed dispatch outcomes |
 
-## Versioning and compatibility
+## Explicit non-goals
 
-The Runtime package is versioned independently from the experimental Foundation SDK. Runtime v0.1 imports no internal Foundation modules. A later ADR may define shared, versioned Protocol objects after Runtime behavior has been reproduced and reviewed.
-
-MCP remains the transport and tool-interaction protocol. AVERRAIL adds operation-level policy and evidence at its gateway; it does not replace MCP.
+- production OAuth authorization server, JWT issuer, remote token introspection, or multi-tenant identity registry;
+- arbitrary-URL proxying or Agent-controlled routing;
+- untrusted adapter sandboxing;
+- wallet custody, private-key management, transaction signing or broadcasting;
+- A2A delegation protocol or cross-Agent trust network;
+- hosted service, Hub, or commercial licensing service;
+- transparent proxying of MCP resources or prompts in v0.2.
 
 ## Validation gates
 
-A release candidate must demonstrate:
+- only configured upstream tools are discoverable;
+- tools/list returns only tools permitted for the authenticated principal;
+- direct calls to hidden tools are denied before downstream dispatch;
+- allowed calls preserve downstream tool content and execute through the configured MCP target;
+- missing/unknown credentials are rejected before tool handlers;
+- non-loopback plain HTTP and URL userinfo are rejected at route construction;
+- connector failure is recorded as a failure, and raw credentials/arguments are excluded from evidence.
 
-- unknown tool: denied, connector count remains zero;
-- missing/unknown bearer credential: HTTP 401, connector count remains zero;
-- authenticated principal without required scope: denied, connector count remains zero;
-- authorized principal: connector called exactly once;
-- approval-required operation without approval: no connector call;
-- matching approval: one connector call;
-- wrong-request, expired, and replayed approvals: no connector call;
-- connector exception: recorded as execution failure, never reported as success;
-- evidence contains no raw bearer token or raw arguments.
-
-The current implementation is a local v0.1 execution boundary, not a general Runtime security certification. Independent reproduction and review remain required before a stable release.
+Runtime v0.2 is an experimental local MCP proxy and execution gateway, not a general-purpose Runtime certification. Independent reproduction and review remain required.

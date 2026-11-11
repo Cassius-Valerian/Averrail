@@ -1,46 +1,75 @@
-# AVERRAIL Runtime v0.1
+# AVERRAIL Runtime v0.2
 
-**Status: experimental local execution-gateway preview.**
+**Status: experimental local execution-gateway and MCP proxy preview.**
 
-Runtime v0.1 adds a local MCP Streamable HTTP ingress and a deterministic execution gateway. It is intentionally a separate package from the Foundation SDK.
+Runtime v0.2 adds two ingress modes:
 
-## What it does
+1. A single explicit gateway tool for local FunctionConnector integrations.
+2. A transparent MCP-to-MCP proxy mode that discovers only operator-mapped downstream tools and forwards calls over the official MCP Python SDK.
 
-An Agent calls the MCP tool averrail_execute with a downstream tool name and JSON arguments. The Runtime authenticates a locally provisioned bearer credential using the official MCP SDK, maps the verified subject/scopes to a principal, applies a deny-by-default policy, and only then dispatches to an explicitly registered connector.
+The Runtime remains a separate package from the Foundation SDK.
 
-The gateway writes a decision event before dispatch and an execution outcome afterwards. SQLite evidence contains request digests and bounded metadata, not raw arguments or bearer credentials.
+## MCP-to-MCP proxy
 
-## Current boundary
+Configure each downstream server in code using MCPRoute:
 
-- Loopback-only HTTP app.
-- One MCP gateway tool: averrail_execute.
-- Locally supplied credentials; no OAuth login or token issuance.
-- Exact tool-name policies, principal allowlists, and required scopes.
-- Optional request-bound, expiring, single-use approval.
-- An explicit connector interface and an in-process function connector for controlled local targets and tests.
-- No transparent downstream MCP tool discovery/proxy yet.
-- No wallet signing, real assets, A2A trust network, hosted service, Hub, or commercial license system.
+- route ID;
+- target URL or an in-process MCP server object for tests;
+- explicit mapping from AVERRAIL-visible tool names to upstream MCP tool names;
+- optional server-side HTTP headers for downstream authentication.
 
-## Requirements
+The Agent sends only the AVERRAIL-visible tool name and arguments. It cannot supply a destination URL, route ID, upstream tool name, or downstream authentication header.
 
-Python 3.11+ and the pinned MCP SDK used by the existing experimental MCP integration:
+For each authenticated tools/list request, AVERRAIL discovers the configured upstream tools, includes only the explicit route allowlist, and filters the result by the principal's configured policy scopes and principal allowlist. Every tools/call request is independently evaluated again by the deterministic Policy Engine before the downstream MCP client is invoked.
 
-    python -m pip install -r runtime/requirements.txt
+Tool descriptions and schemas are retrieved from the upstream server. AVERRAIL rewrites the visible tool name to the configured public alias and labels the description as upstream documentation, not an authorization policy.
 
-The package is exposed through PYTHONPATH while it remains experimental:
+## Route configuration example
 
-    PYTHONPATH=runtime python -m unittest discover -s tests/runtime -v
+    from mcp.server.mcpserver import MCPServer
 
-## Programmatic construction
+    from averrail_runtime.mcp_connector import MCPRemoteConnector, MCPRoute
 
-Create a PolicyEngine with explicit ToolRule entries. Register only local connector handlers that the Runtime operator has reviewed. Create an ExecutionGateway with a SQLiteEvidenceStore, and pass local credential records to create_mcp_app.
+    # For production, use a fixed HTTPS MCP endpoint and keep auth headers
+    # in local secret configuration. Never accept route URLs from an Agent.
+    connector = MCPRemoteConnector(
+        routes=(
+            MCPRoute(
+                route_id="research",
+                target="https://mcp.example.org/mcp",
+                exposed_tools={
+                    "research_search": "search",
+                    "research_fetch": "fetch",
+                },
+                headers={"Authorization": "Bearer <locally-provisioned-secret>"},
+            ),
+        )
+    )
 
-LocalAgentCredential.token is supplied by the embedding process. The verifier stores only a SHA-256 lookup digest. Do not commit credentials, place them in Test Packs, or print them to logs.
+Pass this connector to ExecutionGateway. Configure ToolRule entries using the public aliases (research_search and research_fetch), not upstream tool names.
 
-ApprovalManager.issue_after_user_confirmation is a trusted local API: call it only after a real user confirmation has occurred. Runtime v0.1 does not provide a user-facing approval UI or remote approval authority.
+## Destination restrictions
 
-## Security limits
+- HTTPS is required for non-local URL targets.
+- Plain HTTP is accepted only for loopback addresses during local development.
+- URLs cannot contain userinfo, query strings, or fragments.
+- Downstream routes and tool mappings are operator configuration, never request parameters.
+- The connector exposes only the explicitly mapped upstream tools.
+- Custom downstream headers are stored in memory and excluded from route repr; do not log them or commit credentials.
+- Downstream MCP servers and their tool descriptions are untrusted inputs. Policy decisions are made locally by AVERRAIL.
 
-The Runtime can only enforce operations that are routed through its gateway. An Agent or process that can call a downstream service directly can bypass the gateway. A production deployment must restrict the Agent's downstream credentials and network path so the gateway is the actual execution boundary.
+## Existing local gateway mode
 
-A successful local conformance test is evidence about this specific Runtime build and configuration. It is not a security audit or proof that all connected systems are safe.
+When using FunctionConnector, the Runtime continues to expose one MCP tool named averrail_execute. This mode is useful for tightly controlled local handlers and demonstrations.
+
+## Current security limits
+
+- The Runtime ingress is loopback-only.
+- Local Agent credentials are supplied by the embedding process; there is no OAuth login or production JWT verifier.
+- The proxy uses fixed operator-configured destinations. It is not a general arbitrary-URL proxy.
+- Approval grants are local and single-use, but Runtime v0.2 does not yet include a user-facing approval interface.
+- The downstream MCP server remains responsible for its own identity and authentication requirements; AVERRAIL's policy does not replace downstream authentication.
+- If an Agent can call the downstream server directly with its own credentials, it may bypass AVERRAIL. A production deployment must keep downstream credentials inside the Runtime and route protected calls through the proxy.
+- This is not a wallet signer, transaction broadcaster, mainnet execution service, A2A trust network, hosted service, Hub, or commercial license system.
+
+A successful conformance test proves only the named Runtime build and configuration under the tested conditions. It is not a security audit or universal certification.

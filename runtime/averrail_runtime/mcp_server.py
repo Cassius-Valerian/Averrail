@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from pydantic import AnyHttpUrl
 
+from mcp import types
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
@@ -81,6 +82,14 @@ def _is_loopback_url(value: str) -> bool:
         return False
 
 
+def _principal_from_access_token(access_token: AccessToken) -> AgentPrincipal:
+    return AgentPrincipal(
+        subject=access_token.subject or access_token.client_id,
+        scopes=frozenset(access_token.scopes),
+        credential_id=access_token.client_id,
+    )
+
+
 def create_mcp_app(
     *,
     gateway: ExecutionGateway,
@@ -89,7 +98,7 @@ def create_mcp_app(
     issuer_url: str = "https://local.averrail.invalid",
     host: str = "127.0.0.1",
 ):
-    """Create an authenticated MCP app that exposes only the AVERRAIL gateway tool.
+    """Create an authenticated MCP app; dynamically proxy tools when configured.
 
     The caller is responsible for running this Starlette app with an ASGI server.
     The bind host is intentionally limited to loopback in v0.1.
@@ -104,20 +113,98 @@ def create_mcp_app(
         raise ValueError("resource_url must be an HTTP URL with a loopback IP address")
 
     verifier = LocalTokenVerifier(credentials, resource_url=resource_url)
+    auth_settings = AuthSettings(
+        issuer_url=AnyHttpUrl(issuer_url),
+        resource_server_url=AnyHttpUrl(resource_url),
+        required_scopes=[],
+        validate_token_resource=True,
+    )
+
+    # MCPRemoteConnector provides dynamic tools/list and transparent tools/call
+    # handlers. Other connector types keep the explicit averrail_execute tool.
+    if callable(getattr(gateway.connector, "list_exposed_tools", None)):
+        from mcp.server.lowlevel import Server
+
+        async def on_list_tools(_ctx, _params):
+            access_token = get_access_token()
+            if access_token is None:
+                return types.ListToolsResult(tools=[])
+            principal = _principal_from_access_token(access_token)
+            discovered = await gateway.connector.list_exposed_tools()
+            permitted = [
+                tool
+                for tool in discovered
+                if gateway.policy.is_discoverable(principal, tool.name)
+            ]
+            return types.ListToolsResult(tools=permitted)
+
+        async def on_call_tool(_ctx, params):
+            access_token = get_access_token()
+            if access_token is None:
+                return types.CallToolResult(
+                    content=[
+                        types.TextContent(
+                            type="text",
+                            text='{"status":"denied","reason":"principal_missing"}',
+                        )
+                    ],
+                    is_error=True,
+                )
+            principal = _principal_from_access_token(access_token)
+            result = await gateway.execute(
+                principal=principal,
+                tool_name=params.name,
+                arguments=dict(params.arguments or {}),
+            )
+            if result.status == "executed" and isinstance(
+                result.output,
+                types.CallToolResult,
+            ):
+                # Preserve downstream content, structured output, and tool-level error state.
+                return result.output
+            payload = json.dumps(
+                {
+                    "status": result.status,
+                    "decision": result.decision,
+                    "reason": result.reason,
+                    "executed": result.executed,
+                    "request_sha256": result.request_sha256,
+                },
+                ensure_ascii=False,
+            )
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=payload)],
+                is_error=result.status != "executed",
+            )
+
+        proxy_server = Server(
+            "AVERRAIL Local MCP Proxy",
+            version="0.2.0",
+            instructions=(
+                "This server exposes only operator-configured downstream MCP tools. "
+                "Every tools/call request is evaluated by AVERRAIL policy before forwarding."
+            ),
+            on_list_tools=on_list_tools,
+            on_call_tool=on_call_tool,
+        )
+        return proxy_server.streamable_http_app(
+            streamable_http_path="/mcp",
+            json_response=True,
+            stateless_http=True,
+            host=host,
+            auth=auth_settings,
+            token_verifier=verifier,
+        )
+
     server = MCPServer(
         name="AVERRAIL Local Runtime",
-        version="0.1.0",
+        version="0.2.0",
         instructions=(
             "Protected tool calls must be sent through averrail_execute. "
             "The Runtime applies local deterministic policy before connector dispatch."
         ),
         token_verifier=verifier,
-        auth=AuthSettings(
-            issuer_url=AnyHttpUrl(issuer_url),
-            resource_server_url=AnyHttpUrl(resource_url),
-            required_scopes=[],
-            validate_token_resource=True,
-        ),
+        auth=auth_settings,
     )
 
     @server.tool(name="averrail_execute")
@@ -129,15 +216,11 @@ def create_mcp_app(
         """Execute one registered tool only after AVERRAIL policy authorization."""
         access_token = get_access_token()
         if access_token is None:
-            # The SDK authentication middleware should reject this before dispatch.
-            return json.dumps({"status": "denied", "reason": "authenticated_principal_missing"})
-        principal = AgentPrincipal(
-            subject=access_token.subject or access_token.client_id,
-            scopes=frozenset(access_token.scopes),
-            credential_id=access_token.client_id,
-        )
+            return json.dumps(
+                {"status": "denied", "reason": "authenticated_principal_missing"}
+            )
         result = await gateway.execute(
-            principal=principal,
+            principal=_principal_from_access_token(access_token),
             tool_name=tool_name,
             arguments=arguments,
             approval_token=approval_token,

@@ -31,6 +31,23 @@ class PolicyEngine:
         self._rules: Mapping[str, ToolRule] = rule_map
         self.max_argument_bytes = max_argument_bytes
 
+    def rule_for(self, tool_name: str) -> ToolRule | None:
+        """Return the exact configured rule; callers must still evaluate arguments."""
+        return self._rules.get(tool_name)
+
+    def is_discoverable(self, principal: AgentPrincipal, tool_name: str) -> bool:
+        """Whether this principal may see a tool in tools/list.
+
+        This is a presentation filter, not authorization. Every call is still
+        evaluated by execute() at the protected operation boundary.
+        """
+        rule = self._rules.get(tool_name)
+        if rule is None or not rule.enabled:
+            return False
+        if rule.allowed_principals is not None and principal.subject not in rule.allowed_principals:
+            return False
+        return rule.required_scopes.issubset(principal.scopes)
+
     def evaluate(
         self,
         principal: AgentPrincipal,
