@@ -10,7 +10,7 @@ CID="urn:averrail:contributor:123e4567-e89b-42d3-a456-426614174000"
 def passport():
     return {"schema_version":PASSPORT_VERSION,"contributor_id":CID,"created_at":"2026-11-12T00:00:00Z","accounts":[{"provider":"github","subject":"builder-one","claim_status":"claimed"}],"attestations":[]}
 def record_v2():
-    return {"schema_version":"averrail.contribution-attestation.v0.2","id":"avc-0123456789abcdef","contributor":{"contributor_id":CID},"contribution":{"category":"test_pack","title":"Add portable identity test","summary":"Adds a deterministic test and documents the exact local command and expected result.","contribution_types":["created","tested"],"repository":"example/project","artifact_path":"tests/identity/test_portable.py","commit_sha":"a"*40},"evidence":[{"kind":"pull_request","url":"https://github.com/example/project/pull/2","description":"Pull request with portable identity test and review context."}],"verification":{"status":"submitted"}}
+    return {"schema_version":"averrail.contribution-attestation.v0.2","id":"avc-0123456789abcdef","contributor":{"contributor_id":CID},"contribution":{"category":"test_pack","title":"Add portable identity test","summary":"Adds a deterministic test and documents the exact local command and expected result.","contribution_types":["created","tested"],"repository":"https://codeberg.org/example/project","artifact_path":"tests/identity/test_portable.py","commit_sha":"a"*40},"evidence":[{"kind":"pull_request","url":"https://github.com/example/project/pull/2","description":"Pull request with portable identity test and review context."}],"verification":{"status":"submitted"}}
 def record_v1():
     r=record_v2(); r["id"]="avc-fedcba9876543210"; r["schema_version"]="averrail.contribution-attestation.v0.1"; r["contributor"]={"github_handle":"builder-one"}; r["contribution"]["repository"]="example/project"; return r
 
@@ -25,6 +25,29 @@ class PortableIdentityTests(unittest.TestCase):
     def test_validator_accepts_v02_and_legacy_v01(self):
         self.assertEqual(validate_record(record_v2()),[])
         self.assertEqual(validate_record(record_v1()),[])
+
+    def test_v02_verified_record_uses_portable_reviewer_id(self):
+        record = record_v2()
+        record["verification"] = {
+            "status": "verified",
+            "reviewed_by_contributor_id": "urn:averrail:contributor:123e4567-e89b-42d3-a456-426614174001",
+            "reviewed_at": "2026-11-12T00:00:00Z",
+            "review_url": "https://codeberg.org/example/project/commit/abc",
+            "checks": ["Reproduced the test", "Reviewed the evidence"],
+        }
+        self.assertEqual(validate_record(record), [])
+
+    def test_v02_rejects_platform_specific_reviewer_handle(self):
+        record = record_v2()
+        record["verification"] = {
+            "status": "verified",
+            "reviewed_by": "github-maintainer",
+            "reviewed_at": "2026-11-12T00:00:00Z",
+            "review_url": "https://github.com/example/project/pull/2",
+            "checks": ["Reproduced the test"],
+        }
+        self.assertTrue(any("reviewed_by_contributor_id" in error for error in validate_record(record)))
+
     def test_export_does_not_auto_link_legacy_github_handle_records(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); reg=root/"registry"; reg.mkdir()
