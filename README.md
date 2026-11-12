@@ -180,6 +180,155 @@ AVERRAIL currently does not:
 
 The repository is currently private and this is a **1.0 release candidate**, not a public stable release. **Apache License 2.0** is included on this candidate branch and applies to AVERRAIL-owned material; third-party components remain subject to their own licenses. Independent reproduction and test review are still pending, as is a final secret scan of the repository history.
 
+
+
+## Foundation SDK preview (this development branch)
+
+This branch contains an experimental authoring foundation for developer-created AVERRAIL extensions. It is separate from the 1.0 release candidate and is not yet a stable plugin interface.
+
+The preview includes:
+
+- a declarative JSON Test Pack format (`averrail.test-pack.v0.1`);
+- a Python Adapter contract for connecting a pack to a named permission boundary;
+- a shared runner and JSON evidence report;
+- a CLI to create and validate starter Test Packs;
+- an Adapter scaffold generator for developer-owned Python integrations;
+- an explicit run command that invokes a locally selected trusted adapter;
+- unit tests and a dedicated GitHub Actions workflow.
+
+Create a starter Test Pack:
+
+~~~bash
+PYTHONPATH=sdk python -m averrail_foundation init \
+  --id com.example.readonly-agent \
+  --title "Read-only Agent Permission Checks" \
+  --target-kind example.authorization-boundary \
+  --adapter-id example.adapter \
+  --output packs/readonly-agent.json
+
+PYTHONPATH=sdk python -m averrail_foundation validate packs/readonly-agent.json
+~~~
+
+Generate an Adapter scaffold:
+
+~~~bash
+PYTHONPATH=sdk python -m averrail_foundation adapter-init \
+  --id example.adapter \
+  --target-kind example.authorization-boundary \
+  --class-name ExampleAdapter \
+  --output examples/adapters/example_adapter.py
+~~~
+
+After implementing the adapter against a real, isolated target, run the pack by explicitly selecting its Python class:
+
+~~~bash
+PYTHONPATH=sdk:.:examples/adapters python -m averrail_foundation run \
+  packs/readonly-agent.json \
+  --adapter example_adapter:ExampleAdapter \
+  --output reports/readonly-agent.json
+~~~
+
+A Test Pack is data only. It cannot select or import executable code. The `run` command imports an adapter only when the developer explicitly names a local `module:ClassName`; only run code you wrote or reviewed and trust. The generated adapter is a scaffold, not a functioning integration. Automatic discovery, sandboxing, hosted execution, and an extension marketplace are not implemented.
+
+The branch also includes an experimental A2A receiver adapter at `integrations/a2a/`. It exercises public Agent Card discovery, missing/unknown/insufficient credentials, and an authorized task through the common Test Pack, Adapter, Runner, and Evidence contracts. It uses static test fixture tokens and an in-memory action; it is not a production A2A identity integration.
+
+Run this existing local experiment through the same developer-facing CLI:
+
+~~~bash
+python -m pip install -r integrations/a2a/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/a2a/test-pack.json \
+  --adapter integrations.a2a:A2AReceiverAdapter \
+  --output reports/a2a-foundation.json
+~~~
+
+This demonstrates the current authoring/run path; it does not mean the A2A adapter is production-ready or independently certified.
+
+### Existing experimental adapters on this branch
+
+| Adapter | Exact tested boundary | Status |
+|---|---|---|
+| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, pinned upstream ref `v1.3.0` | Foundation adapter and two-case pack added; full CI verification pending |
+| A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Foundation adapter and five-case pack added; static test credentials and in-memory action only |
+
+Run the MetaMask adapter through the shared Foundation runner (requires Python, Foundry, Git, and network access to fetch the pinned upstream source):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/metamask_delegation/test-pack.json \
+  --adapter integrations.metamask_delegation:MetaMaskAllowedTargetsAdapter \
+  --output reports/metamask-foundation.json
+~~~
+
+This tests only the named MetaMask enforcer hook. It does not test the whole MetaMask wallet, transaction signing, transaction execution, or postconditions.
+
+Run the A2A example (requires the optional A2A test dependencies):
+
+~~~bash
+python -m pip install -r integrations/a2a/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/a2a/test-pack.json \
+  --adapter integrations.a2a:A2AReceiverAdapter \
+  --output reports/a2a-foundation.json
+~~~
+
+The A2A adapter is a local test fixture, not a production authentication integration. Both adapters are developer previews on this branch and are not part of the 1.0 candidate release.
+
+### Existing experimental adapters on this branch
+
+| Adapter | Exact tested boundary | Current status |
+|---|---|---|
+| MetaMask Delegation Framework | `AllowedTargetsEnforcer.beforeHook`, upstream ref `v1.3.0` | Two-case pack; full AVERRAIL CI passed after report-name parser fix |
+| Safe Allowance Module | `AllowanceModule`, upstream ref `allowances/v1.0.0` | Three-case pack; isolated Foundation CI passed 3/3 |
+| A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Five-case pack; Foundation CI passed |
+| MCP | Official Python SDK `mcp==2.3.0`, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
+
+Run the MetaMask adapter through the shared Foundation runner (requires Python, Foundry, Git, and network access to fetch the pinned upstream source):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/metamask_delegation/test-pack.json \
+  --adapter integrations.metamask_delegation:MetaMaskAllowedTargetsAdapter \
+  --output reports/metamask-foundation.json
+~~~
+
+This tests only the named MetaMask enforcer hook. It does not test the whole MetaMask wallet, transaction signing, transaction execution, or postconditions.
+
+Run the Safe Allowance Module adapter (requires Python, Git, Node.js 22, pnpm 9, and network access to clone the pinned upstream repository and install its dependencies):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/safe_allowance/test-pack.json \
+  --adapter integrations.safe_allowance:SafeAllowanceModuleAdapter \
+  --output reports/safe-allowance-foundation.json
+~~~
+
+This tests the named Safe Allowance Module source on a local Hardhat EVM. It does not test the whole Safe wallet, recipient-address restrictions, deployed accounts, or live assets.
+
+Run the A2A example (requires the optional A2A test dependencies):
+
+~~~bash
+python -m pip install -r integrations/a2a/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/a2a/test-pack.json \
+  --adapter integrations.a2a:A2AReceiverAdapter \
+  --output reports/a2a-foundation.json
+~~~
+
+Run the MCP Streamable HTTP example (requires the pinned official MCP Python SDK):
+
+~~~bash
+python -m pip install -r integrations/mcp/requirements.txt
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/mcp/test-pack.json \
+  --adapter integrations.mcp:MCPAuthorizationAdapter \
+  --output reports/mcp-foundation.json
+~~~
+
+The A2A and MCP adapters use static fixture tokens and harmless in-memory actions. They test local authorization boundaries only; neither implements production OAuth/JWT identity integration. All four adapters are developer previews on this branch and are not part of the 1.0 candidate release.
+
+See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
+
 ---
 
 <div align="center">

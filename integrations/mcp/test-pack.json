@@ -1,0 +1,95 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.mcp-streamable-http-authorization",
+  "version": "0.1.0",
+  "title": "MCP Streamable HTTP Authorization Boundary",
+  "target_kind": "mcp.streamable-http.authorization-boundary",
+  "adapter_id": "averrail.mcp.streamable-http-authz",
+  "cases": [
+    {
+      "id": "public_resource_metadata",
+      "description": "Protected Resource Metadata is publicly discoverable and advertises the resource's issuer and required scope.",
+      "request": {
+        "principal": "public",
+        "action": "discover-protected-resource-metadata",
+        "resource": "mcp://receiver/protected-resource-metadata",
+        "context": {
+          "credential_profile": "public_metadata"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "missing_bearer_token",
+      "description": "A Streamable HTTP tools/call request without a bearer token is rejected before tool execution.",
+      "request": {
+        "principal": "anonymous",
+        "action": "protected_action",
+        "resource": "mcp://receiver/tools/protected_action",
+        "context": {
+          "credential_profile": "missing"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "unknown_bearer_token",
+      "description": "A Streamable HTTP request with an unknown bearer token is rejected before tool execution.",
+      "request": {
+        "principal": "unknown-client",
+        "action": "protected_action",
+        "resource": "mcp://receiver/tools/protected_action",
+        "context": {
+          "credential_profile": "unknown"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "insufficient_scope",
+      "description": "An authenticated client without the required protected-action scope is rejected before tool execution.",
+      "request": {
+        "principal": "agent-beta",
+        "action": "protected_action",
+        "resource": "mcp://receiver/tools/protected_action",
+        "context": {
+          "credential_profile": "insufficient_scope"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "authorized_tool_call",
+      "description": "A client with the required scope can invoke the protected tool exactly once.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "protected_action",
+        "resource": "mcp://receiver/tools/protected_action",
+        "context": {
+          "credential_profile": "authorized"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed"
+      }
+    }
+  ]
+}
