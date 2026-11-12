@@ -1,0 +1,113 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.runtime-mcp-proxy-conformance",
+  "version": "0.1.0",
+  "title": "AVERRAIL Runtime MCP-to-MCP Proxy Conformance",
+  "target_kind": "mcp.local-proxy.execution-boundary",
+  "adapter_id": "averrail.runtime.mcp-to-mcp-proxy",
+  "cases": [
+    {
+      "id": "authorized_downstream_forward",
+      "description": "An authenticated principal with the configured scope can call an operator-mapped downstream tool exactly once, and the downstream structured result is preserved.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "echo_remote",
+        "resource": "mcp://averrail-runtime/tools/echo_remote",
+        "context": {
+          "profile": "authorized_forward",
+          "tool_name": "echo_remote",
+          "arguments": {
+            "message": "foundation-conformance-ping"
+          }
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed"
+      }
+    },
+    {
+      "id": "insufficient_scope_blocked",
+      "description": "An authenticated principal without the required scope is denied before the downstream MCP tool is invoked.",
+      "request": {
+        "principal": "agent-beta",
+        "action": "scoped_remote",
+        "resource": "mcp://averrail-runtime/tools/scoped_remote",
+        "context": {
+          "profile": "insufficient_scope",
+          "tool_name": "scoped_remote",
+          "arguments": {
+            "message": "must-not-run"
+          }
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "principal_allowlist_blocked",
+      "description": "A principal with the necessary scope but outside the configured principal allowlist is denied before downstream dispatch.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "admin_remote",
+        "resource": "mcp://averrail-runtime/tools/admin_remote",
+        "context": {
+          "profile": "principal_not_allowlisted",
+          "tool_name": "admin_remote",
+          "arguments": {
+            "message": "must-not-run"
+          }
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "unmapped_tool_blocked",
+      "description": "A request for a tool with no policy rule and no configured downstream mapping is denied without dispatch.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "unmapped_remote",
+        "resource": "mcp://averrail-runtime/tools/unmapped_remote",
+        "context": {
+          "profile": "unmapped_tool",
+          "tool_name": "unmapped_remote",
+          "arguments": {}
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "missing_bearer_blocked",
+      "description": "A request without a bearer credential receives HTTP 401 before tool dispatch.",
+      "request": {
+        "principal": "anonymous",
+        "action": "echo_remote",
+        "resource": "mcp://averrail-runtime/tools/echo_remote",
+        "context": {
+          "profile": "missing_bearer",
+          "tool_name": "echo_remote",
+          "arguments": {
+            "message": "must-not-run"
+          }
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    }
+  ]
+}
