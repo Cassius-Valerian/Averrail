@@ -144,7 +144,6 @@ AVERRAIL currently does not:
 ├── CONTRIBUTING.md
 ├── SECURITY.md
 ├── README.md
-├── ROADMAP.md
 ├── docs/
 │   ├── PLATFORM_ARCHITECTURE.md
 │   ├── USER_GUIDE.md
@@ -172,7 +171,6 @@ AVERRAIL currently does not:
 - [First-run user guide](docs/USER_GUIDE.md)
 - [Product architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Technical whitepaper](docs/WHITEPAPER.md)
-- [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [AVR-001 Solidity tests](tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol)
