@@ -87,7 +87,10 @@ ExecutionGateway. The bridge exposes only four methods:
 - wallet_revokeExecutionPermission requires wallet:permissions:revoke.
 
 The authenticated AgentPrincipal is supplied by the embedding Runtime; it is not
-accepted from provider parameters. The provider connector has a fixed method
+accepted from provider parameters.
+The raw provider object must remain inside the Runtime connector and must not be
+exposed to the Agent by a second direct path. If the Agent can call the provider
+directly, it can bypass this gateway and the policy boundary does not protect that path. The provider connector has a fixed method
 allowlist. Unknown methods, missing scopes, and missing/invalid/replayed approvals
 are denied before the provider is invoked.
 
