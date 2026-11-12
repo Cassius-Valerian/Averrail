@@ -12,7 +12,7 @@ def passport():
 def record_v2():
     return {"schema_version":"averrail.contribution-attestation.v0.2","id":"avc-0123456789abcdef","contributor":{"contributor_id":CID},"contribution":{"category":"test_pack","title":"Add portable identity test","summary":"Adds a deterministic test and documents the exact local command and expected result.","contribution_types":["created","tested"],"repository":"example/project","artifact_path":"tests/identity/test_portable.py","commit_sha":"a"*40},"evidence":[{"kind":"pull_request","url":"https://github.com/example/project/pull/2","description":"Pull request with portable identity test and review context."}],"verification":{"status":"submitted"}}
 def record_v1():
-    r=record_v2(); r["schema_version"]="averrail.contribution-attestation.v0.1"; r["contributor"]={"github_handle":"builder-one"}; return r
+    r=record_v2(); r["id"]="avc-fedcba9876543210"; r["schema_version"]="averrail.contribution-attestation.v0.1"; r["contributor"]={"github_handle":"builder-one"}; return r
 
 class PortableIdentityTests(unittest.TestCase):
     def test_accepts_portable_identity(self): self.assertEqual(validate_passport(passport()),[])
