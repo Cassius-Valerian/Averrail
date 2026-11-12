@@ -21,7 +21,7 @@ Optional external account links can be included with repeated `--account provide
 To participate:
 1. Open the Contribution submission issue template or a focused pull request.
 2. Include the exact artifact path, commit SHA, and reviewable HTTPS evidence.
-3. For new work, create a v0.2 attestation with `contributor.contributor_id` under `community/registry/records/<uuid>/`. Legacy v0.1 records remain valid.
+3. For new work, create a v0.2 attestation with `contributor.contributor_id` under `community/registry/records/<uuid>/`. Legacy v0.1 records remain valid but are not automatically attached to passports from a claimed GitHub handle; new work should use the portable contributor ID.
 4. Set `verification.status: "submitted"`. Only a maintainer may mark the record verified.
 5. Validate records and run protocol tests:
 
