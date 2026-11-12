@@ -141,8 +141,11 @@ def validate_record(record: Any) -> list[str]:
             contribution_types = set(string_types)
 
         repository = contribution.get("repository")
-        if not isinstance(repository, str) or not REPO_RE.fullmatch(repository):
-            errors.append("contribution.repository must use owner/repository format")
+        if schema_version == SCHEMA_VERSION_V2:
+            if not is_https_url(repository):
+                errors.append("v0.2 contribution.repository must be an HTTPS repository URL")
+        elif not isinstance(repository, str) or not REPO_RE.fullmatch(repository):
+            errors.append("v0.1 contribution.repository must use owner/repository format")
 
         artifact_path = contribution.get("artifact_path")
         if not isinstance(artifact_path, str) or not artifact_path.strip():
@@ -195,7 +198,8 @@ def validate_record(record: Any) -> list[str]:
     if not isinstance(verification, dict):
         errors.append("verification must be an object")
     else:
-        allowed = {"status", "reviewed_by", "reviewed_at", "review_url", "checks", "reason"}
+        reviewer_field = "reviewed_by" if schema_version == SCHEMA_VERSION else "reviewed_by_contributor_id"
+        allowed = {"status", reviewer_field, "reviewed_at", "review_url", "checks", "reason"}
         if set(verification) - allowed:
             errors.append("verification contains unsupported fields")
         status = verification.get("status")
@@ -205,9 +209,14 @@ def validate_record(record: Any) -> list[str]:
             if set(verification) != {"status"}:
                 errors.append("submitted records must not include reviewer fields")
         else:
-            reviewer = verification.get("reviewed_by")
-            if not isinstance(reviewer, str) or not HANDLE_RE.fullmatch(reviewer):
-                errors.append("verified/rejected records require a valid verification.reviewed_by")
+            reviewer = verification.get(reviewer_field)
+            reviewer_valid = (
+                isinstance(reviewer, str) and HANDLE_RE.fullmatch(reviewer)
+                if schema_version == SCHEMA_VERSION
+                else isinstance(reviewer, str) and CONTRIBUTOR_ID_RE.fullmatch(reviewer)
+            )
+            if not reviewer_valid:
+                errors.append(f"verified/rejected records require a valid verification.{reviewer_field}")
             if not is_iso_datetime(verification.get("reviewed_at")):
                 errors.append("verified/rejected records require an ISO-8601 verification.reviewed_at")
             if not is_https_url(verification.get("review_url")):
