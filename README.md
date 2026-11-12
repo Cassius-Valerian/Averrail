@@ -327,7 +327,7 @@ PYTHONPATH=sdk:. python -m averrail_foundation run \
 
 The A2A and MCP adapters use static fixture tokens and harmless in-memory actions. They test local authorization boundaries only; neither implements production OAuth/JWT identity integration. All four adapters are developer previews on this branch and are not part of the 1.0 candidate release.
 
-See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
+See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Open Contribution Protocol](docs/OPEN_CONTRIBUTION_PROTOCOL.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 
 ---
 
