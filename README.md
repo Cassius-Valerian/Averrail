@@ -140,7 +140,6 @@ AVERRAIL currently does not:
 
 - [Product architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Technical whitepaper](docs/WHITEPAPER.md)
-- [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [AVR-001 Solidity tests](tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol)
 - [Custom scenario example](examples/avr-001-scenarios.json)
