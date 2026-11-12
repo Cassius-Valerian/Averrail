@@ -89,7 +89,10 @@
         },
         "repository": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          "minLength": 8,
+          "maxLength": 300,
+          "format": "uri",
+          "pattern": "^https://"
         },
         "artifact_path": {
           "type": "string",
@@ -182,10 +185,6 @@
             "rejected"
           ]
         },
-        "reviewed_by": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9-]{1,39}$"
-        },
         "reviewed_at": {
           "type": "string",
           "format": "date-time"
@@ -208,6 +207,10 @@
           "type": "string",
           "minLength": 8,
           "maxLength": 500
+        },
+        "reviewed_by_contributor_id": {
+          "type": "string",
+          "pattern": "^urn:averrail:contributor:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
         }
       },
       "allOf": [
@@ -224,7 +227,7 @@
           },
           "then": {
             "required": [
-              "reviewed_by",
+              "reviewed_by_contributor_id",
               "reviewed_at",
               "review_url",
               "checks"
@@ -244,7 +247,7 @@
           },
           "then": {
             "required": [
-              "reviewed_by",
+              "reviewed_by_contributor_id",
               "reviewed_at",
               "review_url",
               "reason"
