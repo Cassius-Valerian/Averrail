@@ -22,7 +22,7 @@ The test pack verifies provider method and response semantics against its fixtur
 From the repository root:
 
 ```bash
-PYTHONPATH=sdk:. python -m unittest tests.integrations.test_erc7715_wallet_adapter -v
+PYTHONPATH=sdk:. python -m unittest discover -s tests/integrations -p "test_erc7715_wallet_adapter.py" -v
 PYTHONPATH=sdk:. python -m averrail_foundation run integrations/erc7715_wallet/test-pack.json --adapter integrations.erc7715_wallet:ERC7715WalletAdapter --output reports/erc7715-provider.json
 ```
 
