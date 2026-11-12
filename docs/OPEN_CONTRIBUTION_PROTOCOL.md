@@ -44,9 +44,9 @@ Account references are for portability and discovery only. They do not prove tha
 
 A Contribution Passport is an exportable collection of individual JSON attestations, not a proprietary account balance. New v0.2 attestations use `schemas/contribution-attestation-v0.2.schema.json` and identify the contributor using `contributor.contributor_id`. They do not require a platform handle.
 
-Legacy v0.1 attestations use `schemas/contribution-attestation-v0.1.schema.json` and identify contributors by GitHub handle. They remain valid. During export, a legacy record is included only when the passport contains a matching claimed GitHub account subject. Existing records are not silently rewritten.
+Legacy v0.1 attestations use `schemas/contribution-attestation-v0.1.schema.json` and identify contributors by GitHub handle. They remain valid and continue to be structurally validated, but portable passport export deliberately does **not** auto-attach them based on a matching handle. A handle in a passport is only a claim, not proof of account ownership; auto-linking would create an impersonation path. Existing records are not silently rewritten. A separately reviewed migration mechanism is not implemented in this version.
 
-New v0.2 registry records should be stored under `community/registry/records/<uuid>/<attestation-id>.json`, using the UUID component of the contributor ID. The validator continues to accept v0.1 records stored at their existing paths.
+New v0.2 records use an HTTPS repository URL and, when reviewed or rejected, identify the reviewer with `verification.reviewed_by_contributor_id`. New v0.2 registry records should be stored under `community/registry/records/<uuid>/<attestation-id>.json`, using the UUID component of the contributor ID. The validator continues to accept v0.1 records stored at their existing paths.
 
 ### Export and validate
 
@@ -93,7 +93,8 @@ Implemented:
 - locally generated UUIDv4 contributor IDs;
 - portable passport manifest, export, and validation CLI;
 - SHA-256 bundle integrity checks;
-- legacy v0.1 export matching through an explicitly claimed GitHub account subject.
+- legacy v0.1 validation compatibility without automatic handle-to-passport linking;
+- platform-neutral repository URLs and reviewer contributor IDs for v0.2.
 
 Not implemented:
 - account ownership verification;
