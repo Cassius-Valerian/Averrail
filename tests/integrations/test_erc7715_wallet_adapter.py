@@ -49,6 +49,22 @@ class ERC7715WalletProviderAdapterTests(unittest.TestCase):
             ],
         )
 
+    def test_provider_cannot_adjust_non_adjustable_permission(self):
+        class AdjustingProvider(InMemoryERC7715Provider):
+            def request(self, method, params=None):
+                result = super().request(method, params)
+                if method == "wallet_requestExecutionPermissions":
+                    result[0]["permission"]["data"]["allowance"] = "0x65"
+                return result
+
+        pack, _ = load_pack(PACK_PATH)
+        adapter = ERC7715WalletAdapter(provider=AdjustingProvider())
+        with self.assertRaisesRegex(
+            AssertionError,
+            "changed permission data while isAdjustmentAllowed was false",
+        ):
+            adapter.execute(pack.cases[1])
+
     def test_provider_rejection_uses_eip1193_user_rejection_code(self):
         provider = InMemoryERC7715Provider(reject_permission_requests=True)
         with self.assertRaises(ProviderRpcError) as raised:
