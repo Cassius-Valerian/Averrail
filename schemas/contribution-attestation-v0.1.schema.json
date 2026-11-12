@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:averrail:contribution-attestation:0.1",
+  "title": "AVERRAIL Contribution Attestation v0.1",
+  "description": "A reviewable record of one claimed contribution. It is not a payment, token, security certification, or cryptographic identity proof.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "contributor", "contribution", "evidence", "verification"],
+  "properties": {
+    "schema_version": { "const": "averrail.contribution-attestation.v0.1" },
+    "id": { "type": "string", "pattern": "^avc-[0-9a-f]{16}$" },
+    "contributor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["github_handle"],
+      "properties": {
+        "github_handle": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}$" },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "profile_url": { "type": "string", "format": "uri", "pattern": "^https://github\\.com/" }
+      }
+    },
+    "contribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "title", "summary", "contribution_types", "repository", "artifact_path", "commit_sha"],
+      "properties": {
+        "category": { "enum": ["test_pack", "adapter", "integration", "security_research", "maintenance", "documentation", "community"] },
+        "title": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 20, "maxLength": 1200 },
+        "contribution_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["created", "tested", "adopted", "maintained", "enabled"] }
+        },
+        "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "artifact_path": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "commit_sha": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "url", "description"],
+        "properties": {
+          "kind": { "enum": ["pull_request", "issue", "test_report", "release", "independent_adoption", "review", "documentation"] },
+          "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+          "description": { "type": "string", "minLength": 8, "maxLength": 400 },
+          "independent_project": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "independent_project_url": { "type": "string", "format": "uri", "pattern": "^https://" }
+        },
+        "allOf": [{
+          "if": { "properties": { "kind": { "const": "independent_adoption" } }, "required": ["kind"] },
+          "then": { "required": ["independent_project", "independent_project_url"] }
+        }]
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["submitted", "verified", "rejected"] },
+        "reviewed_by": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}$" },
+        "reviewed_at": { "type": "string", "format": "date-time" },
+        "review_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "checks": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 4, "maxLength": 240 } },
+        "reason": { "type": "string", "minLength": 8, "maxLength": 500 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "verified" } }, "required": ["status"] },
+          "then": { "required": ["reviewed_by", "reviewed_at", "review_url", "checks"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "rejected" } }, "required": ["status"] },
+          "then": { "required": ["reviewed_by", "reviewed_at", "review_url", "reason"] }
+        }
+      ]
+    }
+  }
+}

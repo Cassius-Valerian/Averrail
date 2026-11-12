@@ -1,0 +1,40 @@
+name: Contribution Protocol
+
+on:
+  push:
+    branches:
+      - feature/open-contribution-protocol-v0.1
+    paths:
+      - "community/registry/records/**"
+      - "schemas/contribution-attestation-v0.1.schema.json"
+      - "scripts/validate_contribution.py"
+      - "tests/community/**"
+      - ".github/workflows/contribution-protocol.yml"
+  pull_request:
+    paths:
+      - "community/registry/records/**"
+      - "schemas/contribution-attestation-v0.1.schema.json"
+      - "scripts/validate_contribution.py"
+      - "tests/community/**"
+      - ".github/workflows/contribution-protocol.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-contribution-records:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validator
+        run: python -m py_compile scripts/validate_contribution.py
+      - name: Run contribution protocol tests
+        run: python -m unittest discover -s tests/community -v
+      - name: Validate registry records
+        run: python scripts/validate_contribution.py community/registry/records
