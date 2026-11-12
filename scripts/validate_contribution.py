@@ -66,7 +66,7 @@ def validate_record(record: Any) -> list[str]:
     if missing:
         errors.append(f"missing top-level fields: {', '.join(sorted(missing))}")
     schema_version = record.get("schema_version")
-    if schema_version not in {SCHEMA_VERSION, SCHEMA_VERSION_V2}:
+    if not isinstance(schema_version, str) or schema_version not in {SCHEMA_VERSION, SCHEMA_VERSION_V2}:
         errors.append(f"schema_version must be {SCHEMA_VERSION!r} or {SCHEMA_VERSION_V2!r}")
 
     record_id = record.get("id")
