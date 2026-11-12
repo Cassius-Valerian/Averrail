@@ -6,26 +6,38 @@ AVERRAIL is an experimental developer toolkit for testing permission boundaries 
 
 ## Contribution protocol
 
-AVERRAIL uses an evidence-first contribution process. Read [Open Contribution Protocol v0.1](docs/OPEN_CONTRIBUTION_PROTOCOL.md) before submitting work.
+Read [Open Contribution Protocol](docs/OPEN_CONTRIBUTION_PROTOCOL.md) before submitting work. The process recognises useful work across Test Packs, Adapters, integrations, security research, maintenance, documentation, and community enablement. It does not rank contributors by lines of code, commits, stars, downloads, or followers.
 
-The protocol recognises useful work across Test Packs, Adapters, integrations, security research, maintenance, documentation, and community enablement. It does not rank contributors by lines of code, commits, stars, downloads, or followers.
+### Get started
+
+Create a portable contributor ID locally (no GitHub account required):
+
+```bash
+python scripts/portable_identity.py create --output averrail-identity.json
+```
+
+Optional external account links can be included with repeated `--account provider:subject` arguments. These are claims, not proof of account ownership.
 
 To participate:
-
-1. Use the **Contribution submission** issue template or open a focused pull request.
+1. Open the Contribution submission issue template or a focused pull request.
 2. Include the exact artifact path, commit SHA, and reviewable HTTPS evidence.
-3. New contribution records belong under `community/registry/records/<github-handle>/`.
-4. Set a new record to `verification.status: "submitted"`. Only a maintainer may mark it `verified`.
-5. Validate records and run the protocol tests:
+3. For new work, create a v0.2 attestation with `contributor.contributor_id` under `community/registry/records/<uuid>/`. Legacy v0.1 records remain valid.
+4. Set `verification.status: "submitted"`. Only a maintainer may mark the record verified.
+5. Validate records and run protocol tests:
 
 ```bash
 python scripts/validate_contribution.py community/registry/records
 python -m unittest discover -s tests/community -v
 ```
 
-To propose a bounded community task, use the **Open challenge** issue template. Each challenge needs explicit acceptance criteria and a reviewer who is not the sole author/verifier.
+Export and verify a portable passport bundle:
 
-No token, airdrop, cash reward, job, equity, or future compensation is promised by contributing. Recognition is attribution, review-backed records, compatibility status for a named boundary, and possible maintainer or collaboration opportunities.
+```bash
+python scripts/portable_identity.py export --identity averrail-identity.json --registry community/registry/records --output averrail-passport
+python scripts/portable_identity.py validate --bundle averrail-passport
+```
+
+No token, airdrop, cash reward, job, equity, or future compensation is promised. Recognition means attribution, reviewed evidence, and possible maintainer or collaboration opportunities.
 
 ## Best contributions right now
 
@@ -46,29 +58,8 @@ python3 scripts/averrail.py
 python3 scripts/averrail.py baseline
 ```
 
-For Foundation and Runtime work, follow the commands in the relevant package README and CI workflow. A full run may require Foundry, Node.js, or optional integration dependencies.
-
-## Before opening an issue
-
-For a test failure, include the AVERRAIL commit, upstream repository and ref, relevant tool versions, operating system, exact command, and the smallest useful output.
-
-Never include private keys, seed phrases, passwords, access tokens, private customer data, or sensitive wallet data.
-
-## Contribution principles
-
-- Test real upstream behavior; do not present a mock as conformance.
-- Keep each test case focused and explain its expected behavior.
-- Record version and environment assumptions.
-- Separate permission validation from execution and postcondition outcomes.
-- Avoid unsupported claims of safety, security, or certification.
-- Prefer a small, reviewable change over a broad framework proposal.
-- Disclose copied code, dependencies, and their applicable licenses.
-- Follow `SECURITY.md` for vulnerability reports; do not publish sensitive exploit details in an issue.
-
-## Scope discipline
-
-AVERRAIL intends to complement existing agent and tool protocols, not replace their transport, message, or task models. An integration is supported only at its explicitly tested boundary and version.
+Never include private keys, seed phrases, passwords, access tokens, private customer data, or sensitive wallet data. Follow `SECURITY.md` for vulnerability reports; do not publish sensitive exploit details in an issue.
 
 ## License
 
-The candidate branch includes Apache License 2.0 for AVERRAIL-owned material; see `LICENSE`. Third-party dependencies and copied upstream material remain subject to their respective licenses. Check the relevant notices before redistributing bundled or modified third-party components.
+The candidate branch includes Apache License 2.0 for AVERRAIL-owned material; see `LICENSE`. Third-party dependencies and copied upstream material remain subject to their respective licenses.

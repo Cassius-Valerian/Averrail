@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:averrail:contributor-passport:0.1",
+  "title": "AVERRAIL Portable Contributor Passport v0.1",
+  "description": "Portable contributor identity manifest and attestation bundle. Account links are claims; hashes are integrity checks, not signatures.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contributor_id",
+    "created_at",
+    "accounts",
+    "attestations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "averrail.contributor-passport.v0.1"
+    },
+    "contributor_id": {
+      "type": "string",
+      "pattern": "^urn:averrail:contributor:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "subject",
+          "claim_status"
+        ],
+        "properties": {
+          "provider": {
+            "enum": [
+              "github",
+              "gitlab",
+              "codeberg",
+              "sourcehut",
+              "bitbucket",
+              "other"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "profile_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "claim_status": {
+            "const": "claimed"
+          }
+        }
+      }
+    },
+    "attestations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "schema_version",
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^avc-[0-9a-f]{16}$"
+          },
+          "schema_version": {
+            "enum": [
+              "averrail.contribution-attestation.v0.1",
+              "averrail.contribution-attestation.v0.2"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^attestations/avc-[0-9a-f]{16}\\.json$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

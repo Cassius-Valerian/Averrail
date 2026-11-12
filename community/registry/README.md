@@ -1,26 +1,29 @@
 # Contribution Registry
 
-This directory stores exportable contribution attestations.
+New attestations should use v0.2 and a portable contributor ID:
 
-## Record location
+`community/registry/records/<uuid>/<attestation-id>.json`
 
-`community/registry/records/<github-handle>/<attestation-id>.json`
+Use `schemas/contribution-attestation-v0.2.schema.json`. The directory name is the UUID component of `urn:averrail:contributor:<UUIDv4>`. Legacy v0.1 records with GitHub handles remain valid and should not be rewritten.
 
-Use the contract in `schemas/contribution-attestation-v0.1.schema.json`. Start with:
+Create an identity file locally:
 
-- `verification.status: "submitted"`;
-- one or more evidence links;
-- the exact repository-relative artifact path;
-- the commit SHA that contains the artifact.
+```bash
+python scripts/portable_identity.py create --output averrail-identity.json
+```
 
-Do not create a record for a hypothetical contributor or unverified example. A record is included in the verified registry only after maintainer review and merge.
+Export a self-contained passport bundle:
 
-## Validation
+```bash
+python scripts/portable_identity.py export --identity averrail-identity.json --registry community/registry/records --output averrail-passport
+python scripts/portable_identity.py validate --bundle averrail-passport
+```
 
-From the repository root:
+External account links are optional, explicitly unverified claims. The bundle includes SHA-256 hashes for integrity checking, not digital signatures or proof of authorship. The validator checks record structure and consistency; evidence and contribution quality still require human review.
+
+Run the contribution checks:
 
 ```bash
 python scripts/validate_contribution.py community/registry/records
+python -m unittest discover -s tests/community -v
 ```
-
-The validator checks structure and basic consistency. It does not verify the truth of evidence, independence of adoption, authorship, or security quality.

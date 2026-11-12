@@ -16,6 +16,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 SCHEMA_VERSION = "averrail.contribution-attestation.v0.1"
+SCHEMA_VERSION_V2 = "averrail.contribution-attestation.v0.2"
+CONTRIBUTOR_ID_RE = re.compile(r"^urn:averrail:contributor:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 ID_RE = re.compile(r"^avc-[0-9a-f]{16}$")
 HANDLE_RE = re.compile(r"^[A-Za-z0-9-]{1,39}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -63,8 +65,9 @@ def validate_record(record: Any) -> list[str]:
         errors.append(f"unsupported top-level fields: {', '.join(sorted(extra))}")
     if missing:
         errors.append(f"missing top-level fields: {', '.join(sorted(missing))}")
-    if record.get("schema_version") != SCHEMA_VERSION:
-        errors.append(f"schema_version must equal {SCHEMA_VERSION!r}")
+    schema_version = record.get("schema_version")
+    if schema_version not in {SCHEMA_VERSION, SCHEMA_VERSION_V2}:
+        errors.append(f"schema_version must be {SCHEMA_VERSION!r} or {SCHEMA_VERSION_V2!r}")
 
     record_id = record.get("id")
     if not isinstance(record_id, str) or not ID_RE.fullmatch(record_id):
@@ -73,7 +76,7 @@ def validate_record(record: Any) -> list[str]:
     contributor = record.get("contributor")
     if not isinstance(contributor, dict):
         errors.append("contributor must be an object")
-    else:
+    elif schema_version == SCHEMA_VERSION:
         if set(contributor) - {"github_handle", "display_name", "profile_url"}:
             errors.append("contributor contains unsupported fields")
         handle = contributor.get("github_handle")
@@ -84,6 +87,17 @@ def validate_record(record: Any) -> list[str]:
             not is_https_url(profile_url) or not profile_url.lower().startswith("https://github.com/")
         ):
             errors.append("contributor.profile_url must be an HTTPS GitHub profile URL")
+        display_name = contributor.get("display_name")
+        if display_name is not None and (
+            not isinstance(display_name, str) or not display_name.strip() or len(display_name) > 80
+        ):
+            errors.append("contributor.display_name must contain 1-80 characters")
+    else:
+        if set(contributor) - {"contributor_id", "display_name"}:
+            errors.append("contributor contains unsupported fields for v0.2")
+        contributor_id = contributor.get("contributor_id")
+        if not isinstance(contributor_id, str) or not CONTRIBUTOR_ID_RE.fullmatch(contributor_id):
+            errors.append("contributor.contributor_id must be a valid AVERRAIL portable contributor ID")
         display_name = contributor.get("display_name")
         if display_name is not None and (
             not isinstance(display_name, str) or not display_name.strip() or len(display_name) > 80
