@@ -6,41 +6,36 @@
 
 **Executable checks. Reproducible results. Clear limits.**
 
-<code>POLICY EXPECTATIONS → TEST RUNNER → EVIDENCE</code>
+<code>TEST CASES → LOCAL RUNNER → EVIDENCE</code>
 
 </div>
 
 ---
 
-> **Early development · Current focus: AVR-001**
+> **AVERRAIL 1.0 candidate · First test kit: AVR-001**
 >
-> AVERRAIL is being built toward a **portable permission-assurance layer for agentic systems**: help developers define what an agent may do, test the real component that enforces those limits, and retain evidence of the result.
+> AVERRAIL is a local developer toolkit for testing permission-enforcement behavior. Its first test pack targets MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> and runs the real Solidity implementation in Foundry.
 >
-> **What exists today is much narrower:** a local conformance-testing toolkit. Its first test pack targets MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> against its real Solidity implementation in Foundry. Runtime enforcement, MCP/A2A integrations, and any exchange are future work.
+> This candidate is deliberately limited to one integration. It does not provide a general agent runtime firewall, an MCP/A2A adapter, or an online hosted testing service.
 
-## The idea
+## What AVERRAIL does
 
-AI agents act through tools, accounts, and connected services. Developers need to know whether each real enforcement point follows the intended permission rules.
+Agent-connected systems rely on permission rules to decide which actions are allowed. Those rules need to be tested against the component that actually enforces them.
 
-The long-term product has one responsibility: **make permission decisions around agent actions testable and explainable across different systems.**
+AVERRAIL turns specific allow/deny expectations into repeatable tests against a real implementation. The current candidate focuses on one Solidity enforcer so that the test input, execution path, results, and limitations can be inspected.
 
-The first wedge is deliberately small: does this real enforcement component allow what the policy intends—and reject what it should reject? AVERRAIL does not need to own every agent runtime or invent another communication protocol. It needs reliable test packs, adapters for real enforcement points, and evidence developers can reproduce.
-
-## What works today
+## What works in the 1.0 candidate
 
 | Component | Current implementation |
 |---|---|
 | AVR-001 test pack | 7 Solidity conformance tests for MetaMask <code>AllowedTargetsEnforcer</code> |
-| Custom scenarios | Bounded JSON input generates Solidity tests; no user-supplied Solidity is executed |
+| Guided CLI | Quick demo and two-address allow/deny test; users do not need to create or edit JSON |
+| Advanced scenarios | Bounded JSON remains available for developers who want to automate or version their own cases |
 | Runner | Clones a pinned upstream version, runs Foundry locally, then removes the temporary checkout |
-| Reports | JUnit XML and versioned JSON with source and toolchain provenance |
-| CI | GitHub Actions runs Python tests and both baseline and custom Foundry suites |
+| Reports | JUnit XML and versioned JSON, including the scenario snapshot, source hash, and toolchain provenance |
+| CI | GitHub Actions workflow covers Python tests, Foundry tests, and the guided demo path |
 
-The latest verified cloud run completed **16 Python unit tests**, **7 baseline Solidity tests**, and **9 Solidity tests in the custom-scenario run**. The latter includes the seven baseline tests plus two generated cases. The run also verified the scenario report's source hash and metadata.
-
-[Open the verified GitHub Actions run](https://github.com/Cassius-Valerian/Averrail/actions/runs/42597042265).
-
-## Run AVR-001
+## Run AVERRAIL
 
 ### Requirements
 
@@ -49,13 +44,41 @@ The latest verified cloud run completed **16 Python unit tests**, **7 baseline S
 - Python 3
 - macOS or Linux; Windows users can use WSL
 
-From the repository root:
+From the repository root, run:
 
 ~~~bash
-bash scripts/run-avr-001.sh
+python3 scripts/averrail.py
 ~~~
 
-Run the example custom scenarios:
+Choose one of the guided options:
+
+1. **Quick demo** — no input needed. AVERRAIL generates a small example with one allowed target and one blocked target.
+2. **Guided test** — enter one target address that should be allowed and one that should be blocked. AVERRAIL creates the test input internally.
+3. **Baseline suite** — run the seven built-in conformance tests.
+
+You can also run a specific mode directly:
+
+~~~bash
+python3 scripts/averrail.py demo
+python3 scripts/averrail.py guided
+python3 scripts/averrail.py baseline
+~~~
+
+### What the guided test asks
+
+~~~text
+Guided permission test
+Enter one target that should be allowed, then one that should be blocked.
+
+Allowed target address: 0x...
+Blocked target address: 0x...
+
+AVERRAIL generates two checks:
+  ALLOW — the configured target is in the allowlist
+  DENY  — the other target is outside the allowlist
+~~~
+
+The interactive path generates bounded JSON temporarily, validates it, and sends it through the same Foundry test runner. You do not need to write JSON. Advanced users can still supply a scenario file directly:
 
 ~~~bash
 AVERRAIL_SCENARIOS_FILE=examples/avr-001-scenarios.json \
@@ -70,7 +93,7 @@ python3 -m unittest discover -s tests/python -v
 
 The runner tests against the pinned MetaMask Delegation Framework ref <code>v1.3.0</code>. It uses a temporary local checkout and a local EVM. It does not connect to a live wallet, request a seed phrase, sign a transaction, broadcast a transaction, or access mainnet.
 
-Reports are written to <code>reports/</code>.
+Reports are written to <code>reports/</code> (or a mode-specific subfolder). Custom runs include <code>avr-001-scenarios.json</code> beside the JSON and JUnit reports so the exact input can be reviewed and reused.
 
 ## Understand the result
 
@@ -84,23 +107,21 @@ A test result must say exactly what was tested.
 
 A passing test means that a specific assertion matched the behavior of a specific implementation under the recorded conditions. It does not prove that the whole wallet, agent, or framework is secure.
 
-## Where AVERRAIL fits
+## Standards and possible future work
 
-AVERRAIL complements existing agent standards rather than replacing them.
+AVERRAIL does not replace agent communication protocols. The current candidate has no MCP or A2A integration.
 
-- **MCP** standardizes tool and resource interaction. Its 2026-07-28 release adds method/tool-name headers that HTTP gateways can use for routing and authorization. Its authorization model is transport-specific; it is not a universal per-tool policy engine for every MCP deployment.
-- **A2A** standardizes agent discovery, messages, tasks, and artifacts. A2A servers authenticate requests and authorize them using their own policies. Its <code>TASK_STATE_AUTH_REQUIRED</code> state requests further authorization; it does not itself grant permission for an operation.
-- **AVERRAIL's intended role** is to test what the actual policy/enforcement point does and preserve reproducible evidence around that decision.
+- **A2A:** A future, narrowly scoped prototype may test whether a receiving agent checks authorization at the protected-action boundary during a two-agent task handoff. The test would reuse A2A's task model. A2A's <code>TASK_STATE_AUTH_REQUIRED</code> state indicates that further authorization is required; the state itself is not a permission grant.
+- **MCP:** An integration may be considered later if a concrete server-side permission boundary and reproducible test target are identified.
 
-MCP and A2A integrations are future work, not current features. AVERRAIL will reuse their task, identity, and transport models rather than create competing ones. See the [MCP 2026-07-28 release](https://blog.modelcontextprotocol.io/posts/2026-07-28/) and [A2A authorization specification](https://a2a-protocol.org/v1.0.0/specification/).
+These are planned experiments, not current features. See the [A2A v1.0.1 specification](https://a2a-protocol.org/v1.0.1/specification/) and the [MCP specification](https://modelcontextprotocol.io/specification/).
 
-## Product sequence
+## Next engineering steps
 
-1. **Prove.** Independently reproduce AVR-001 and improve its test coverage.
-2. **Generalize.** Define a small adapter contract and evaluate existing policy engines such as [OPA](https://www.openpolicyagent.org/docs) and [Cedar](https://docs.cedarpolicy.com/). Do not create a new policy language yet.
-3. **Integrate.** Test one real MCP tool-permission boundary in a local server or gateway.
-4. **Extend across agents.** Test permission and delegation evidence around A2A task handoffs, while reusing A2A's existing task model.
-5. **Open the ecosystem.** Consider third-party test packs, discovery, and a service exchange only after developers are using and contributing to the verification layer.
+1. Obtain an independent reproduction of AVR-001 and review the test assumptions against the pinned upstream source.
+2. Define only the adapter interface needed by a concrete second test target.
+3. Prototype a local A2A handoff and verify the receiving agent's authorization decision before a protected action.
+4. Reassess additional integrations only after the current test target and the A2A experiment are reproducible.
 
 ## Scope and safety boundaries
 
@@ -119,12 +140,18 @@ AVERRAIL currently does not:
 ~~~text
 .
 ├── .github/workflows/avr-001.yml
+├── LICENSE
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── README.md
 ├── docs/
 │   ├── PLATFORM_ARCHITECTURE.md
+│   ├── USER_GUIDE.md
 │   └── WHITEPAPER.md
 ├── examples/
 │   └── avr-001-scenarios.json
 ├── scripts/
+│   ├── averrail.py
 │   ├── build_scenarios.py
 │   ├── run-avr-001.sh
 │   └── write_run_report.py
@@ -134,19 +161,24 @@ AVERRAIL currently does not:
 └── tests/
     ├── avr-001/
     └── python/
+        ├── test_build_scenarios.py
+        ├── test_cli.py
+        └── test_write_run_report.py
 ~~~
 
 ## Documentation
 
+- [First-run user guide](docs/USER_GUIDE.md)
 - [Product architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Technical whitepaper](docs/WHITEPAPER.md)
 - [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 - [AVR-001 Solidity tests](tests/avr-001/AVERRAILAllowedTargetsEnforcer.t.sol)
-- [Custom scenario example](examples/avr-001-scenarios.json)
+- [Advanced custom scenario example](examples/avr-001-scenarios.json)
 
-## Project access and license
+## Project access and release status
 
-The repository is currently private. A license has not yet been selected. Do not assume that the code may be redistributed or reused until the project publishes an explicit license.
+The repository is currently private and this is a **1.0 release candidate**, not a public stable release. **Apache License 2.0** is included on this candidate branch and applies to AVERRAIL-owned material; third-party components remain subject to their own licenses. Independent reproduction and test review are still pending, as is a final secret scan of the repository history.
 
 ---
 

@@ -104,5 +104,8 @@ python3 "$ROOT_DIR/scripts/write_run_report.py" \
   --finished-at "$RUN_FINISHED_AT" --scenario-file "$SCENARIOS_INPUT" --scenario-name "$SCENARIO_NAME"
 
 printf "\nAVERRAIL reports:\n  JUnit: %s\n  JSON:  %s\n" "$JUNIT_REPORT" "$JSON_REPORT"
+if [[ -n "$SCENARIOS_INPUT" ]]; then
+  printf "  Inputs: %s/avr-001-scenarios.json\n" "$REPORT_DIR"
+fi
 if [[ "$TEST_EXIT_CODE" -ne 0 ]]; then exit "$TEST_EXIT_CODE"; fi
 printf "\nAVERRAIL AVR-001 completed successfully.\n"
