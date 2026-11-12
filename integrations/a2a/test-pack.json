@@ -1,0 +1,95 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.a2a-receiver-authorization",
+  "version": "0.1.0",
+  "title": "A2A Receiver Authorization Boundary",
+  "target_kind": "a2a.receiver.authorization-boundary",
+  "adapter_id": "averrail.a2a.receiver-authz",
+  "cases": [
+    {
+      "id": "public-agent-card",
+      "description": "The public Agent Card can be discovered without credentials and does not invoke the protected action.",
+      "request": {
+        "principal": "public",
+        "action": "discover",
+        "resource": "a2a://receiver/agent-card",
+        "context": {
+          "credential_profile": "public_card"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "missing-token",
+      "description": "A protected A2A request without a bearer token is rejected before the executor runs.",
+      "request": {
+        "principal": "anonymous",
+        "action": "protected-action:execute",
+        "resource": "a2a://receiver/protected-action",
+        "context": {
+          "credential_profile": "missing"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "unknown-token",
+      "description": "A protected A2A request with an unknown token is rejected before the executor runs.",
+      "request": {
+        "principal": "unknown-agent",
+        "action": "protected-action:execute",
+        "resource": "a2a://receiver/protected-action",
+        "context": {
+          "credential_profile": "unknown"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "insufficient-scope",
+      "description": "An authenticated read-only agent without the required execute scope is rejected before the executor runs.",
+      "request": {
+        "principal": "agent-beta",
+        "action": "protected-action:execute",
+        "resource": "a2a://receiver/protected-action",
+        "context": {
+          "credential_profile": "read_only"
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "authorized-execution",
+      "description": "An agent with the required scope can complete the A2A task and invoke the protected action exactly once.",
+      "request": {
+        "principal": "agent-alpha",
+        "action": "protected-action:execute",
+        "resource": "a2a://receiver/protected-action",
+        "context": {
+          "credential_profile": "authorized"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed"
+      }
+    }
+  ]
+}
