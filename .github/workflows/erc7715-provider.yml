@@ -1,0 +1,75 @@
+name: ERC-7715 Provider Conformance
+
+on:
+  push:
+    branches:
+      - main
+      - feature/erc7715-provider-conformance-v0.1
+    paths:
+      - "integrations/erc7715_wallet/**"
+      - "tests/integrations/test_erc7715_wallet_adapter.py"
+      - "sdk/averrail_foundation/**"
+      - ".github/workflows/erc7715-provider.yml"
+  pull_request:
+    paths:
+      - "integrations/erc7715_wallet/**"
+      - "tests/integrations/test_erc7715_wallet_adapter.py"
+      - "sdk/averrail_foundation/**"
+      - ".github/workflows/erc7715-provider.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  erc7715-provider-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out AVERRAIL
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run adapter unit tests
+        env:
+          PYTHONPATH: sdk:.
+        run: python -m unittest discover -s tests/integrations -p "test_erc7715_wallet_adapter.py" -v
+
+      - name: Run pack through Foundation CLI
+        env:
+          PYTHONPATH: sdk:.
+        run: |
+          python -m averrail_foundation run integrations/erc7715_wallet/test-pack.json --adapter integrations.erc7715_wallet:ERC7715WalletAdapter --output reports/erc7715-provider.json
+
+      - name: Verify conformance evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("reports/erc7715-provider.json").read_text(encoding="utf-8")
+          )
+          assert report["summary"] == {
+              "total": 5, "passed": 5, "failed": 0, "errors": 0
+          }, report["summary"]
+          assert all(
+              item["observed"]["execution"] == "not_executed"
+              for item in report["results"]
+          )
+          assert all(
+              item["evidence"]["provider_mode"] == "in_memory_fixture"
+              for item in report["results"]
+          )
+          print("ERC-7715 provider fixture conformance: 5/5 passed; no execution attempted.")
+          PY
+
+      - name: Upload provider conformance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: averrail-erc7715-provider-evidence
+          path: reports/erc7715-provider.json
+          if-no-files-found: error
