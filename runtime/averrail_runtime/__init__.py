@@ -2,6 +2,7 @@
 
 from .approval import ApprovalManager
 from .evidence import SQLiteEvidenceStore
+from .erc7715 import ERC7715PermissionBridge, ERC7715ProviderConnector, erc7715_provider_rules
 from .gateway import ExecutionGateway, FunctionConnector
 from .mcp_connector import MCPRemoteConnector, MCPRoute
 from .models import AgentPrincipal, GatewayResult, ToolRule
@@ -11,6 +12,8 @@ __all__ = [
     "AgentPrincipal",
     "ApprovalManager",
     "ExecutionGateway",
+    "ERC7715PermissionBridge",
+    "ERC7715ProviderConnector",
     "FunctionConnector",
     "GatewayResult",
     "MCPRemoteConnector",
@@ -18,4 +21,5 @@ __all__ = [
     "PolicyEngine",
     "SQLiteEvidenceStore",
     "ToolRule",
+    "erc7715_provider_rules",
 ]
