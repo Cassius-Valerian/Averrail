@@ -16,6 +16,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 SCHEMA_VERSION = "averrail.contribution-attestation.v0.1"
+SCHEMA_VERSION_V2 = "averrail.contribution-attestation.v0.2"
+CONTRIBUTOR_ID_RE = re.compile(r"^urn:averrail:contributor:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 ID_RE = re.compile(r"^avc-[0-9a-f]{16}$")
 HANDLE_RE = re.compile(r"^[A-Za-z0-9-]{1,39}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -63,8 +65,9 @@ def validate_record(record: Any) -> list[str]:
         errors.append(f"unsupported top-level fields: {', '.join(sorted(extra))}")
     if missing:
         errors.append(f"missing top-level fields: {', '.join(sorted(missing))}")
-    if record.get("schema_version") != SCHEMA_VERSION:
-        errors.append(f"schema_version must equal {SCHEMA_VERSION!r}")
+    schema_version = record.get("schema_version")
+    if not isinstance(schema_version, str) or schema_version not in {SCHEMA_VERSION, SCHEMA_VERSION_V2}:
+        errors.append(f"schema_version must be {SCHEMA_VERSION!r} or {SCHEMA_VERSION_V2!r}")
 
     record_id = record.get("id")
     if not isinstance(record_id, str) or not ID_RE.fullmatch(record_id):
@@ -73,7 +76,7 @@ def validate_record(record: Any) -> list[str]:
     contributor = record.get("contributor")
     if not isinstance(contributor, dict):
         errors.append("contributor must be an object")
-    else:
+    elif schema_version == SCHEMA_VERSION:
         if set(contributor) - {"github_handle", "display_name", "profile_url"}:
             errors.append("contributor contains unsupported fields")
         handle = contributor.get("github_handle")
@@ -84,6 +87,17 @@ def validate_record(record: Any) -> list[str]:
             not is_https_url(profile_url) or not profile_url.lower().startswith("https://github.com/")
         ):
             errors.append("contributor.profile_url must be an HTTPS GitHub profile URL")
+        display_name = contributor.get("display_name")
+        if display_name is not None and (
+            not isinstance(display_name, str) or not display_name.strip() or len(display_name) > 80
+        ):
+            errors.append("contributor.display_name must contain 1-80 characters")
+    else:
+        if set(contributor) - {"contributor_id", "display_name"}:
+            errors.append("contributor contains unsupported fields for v0.2")
+        contributor_id = contributor.get("contributor_id")
+        if not isinstance(contributor_id, str) or not CONTRIBUTOR_ID_RE.fullmatch(contributor_id):
+            errors.append("contributor.contributor_id must be a valid AVERRAIL portable contributor ID")
         display_name = contributor.get("display_name")
         if display_name is not None and (
             not isinstance(display_name, str) or not display_name.strip() or len(display_name) > 80
@@ -127,8 +141,11 @@ def validate_record(record: Any) -> list[str]:
             contribution_types = set(string_types)
 
         repository = contribution.get("repository")
-        if not isinstance(repository, str) or not REPO_RE.fullmatch(repository):
-            errors.append("contribution.repository must use owner/repository format")
+        if schema_version == SCHEMA_VERSION_V2:
+            if not is_https_url(repository):
+                errors.append("v0.2 contribution.repository must be an HTTPS repository URL")
+        elif not isinstance(repository, str) or not REPO_RE.fullmatch(repository):
+            errors.append("v0.1 contribution.repository must use owner/repository format")
 
         artifact_path = contribution.get("artifact_path")
         if not isinstance(artifact_path, str) or not artifact_path.strip():
@@ -181,7 +198,8 @@ def validate_record(record: Any) -> list[str]:
     if not isinstance(verification, dict):
         errors.append("verification must be an object")
     else:
-        allowed = {"status", "reviewed_by", "reviewed_at", "review_url", "checks", "reason"}
+        reviewer_field = "reviewed_by" if schema_version == SCHEMA_VERSION else "reviewed_by_contributor_id"
+        allowed = {"status", reviewer_field, "reviewed_at", "review_url", "checks", "reason"}
         if set(verification) - allowed:
             errors.append("verification contains unsupported fields")
         status = verification.get("status")
@@ -191,9 +209,14 @@ def validate_record(record: Any) -> list[str]:
             if set(verification) != {"status"}:
                 errors.append("submitted records must not include reviewer fields")
         else:
-            reviewer = verification.get("reviewed_by")
-            if not isinstance(reviewer, str) or not HANDLE_RE.fullmatch(reviewer):
-                errors.append("verified/rejected records require a valid verification.reviewed_by")
+            reviewer = verification.get(reviewer_field)
+            reviewer_valid = (
+                isinstance(reviewer, str) and HANDLE_RE.fullmatch(reviewer)
+                if schema_version == SCHEMA_VERSION
+                else isinstance(reviewer, str) and CONTRIBUTOR_ID_RE.fullmatch(reviewer)
+            )
+            if not reviewer_valid:
+                errors.append(f"verified/rejected records require a valid verification.{reviewer_field}")
             if not is_iso_datetime(verification.get("reviewed_at")):
                 errors.append("verified/rejected records require an ISO-8601 verification.reviewed_at")
             if not is_https_url(verification.get("review_url")):

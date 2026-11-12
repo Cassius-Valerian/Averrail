@@ -4,17 +4,24 @@ on:
   push:
     branches:
       - feature/open-contribution-protocol-v0.1
+      - feature/portable-contributor-identity-v0.1
     paths:
       - "community/registry/records/**"
       - "schemas/contribution-attestation-v0.1.schema.json"
+      - "schemas/contribution-attestation-v0.2.schema.json"
+      - "schemas/contributor-passport-v0.1.schema.json"
       - "scripts/validate_contribution.py"
+      - "scripts/portable_identity.py"
       - "tests/community/**"
       - ".github/workflows/contribution-protocol.yml"
   pull_request:
     paths:
       - "community/registry/records/**"
       - "schemas/contribution-attestation-v0.1.schema.json"
+      - "schemas/contribution-attestation-v0.2.schema.json"
+      - "schemas/contributor-passport-v0.1.schema.json"
       - "scripts/validate_contribution.py"
+      - "scripts/portable_identity.py"
       - "tests/community/**"
       - ".github/workflows/contribution-protocol.yml"
   workflow_dispatch:
@@ -26,15 +33,10 @@ jobs:
   validate-contribution-records:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile validator
-        run: python -m py_compile scripts/validate_contribution.py
-      - name: Run contribution protocol tests
-        run: python -m unittest discover -s tests/community -v
-      - name: Validate registry records
-        run: python scripts/validate_contribution.py community/registry/records
+      - run: python -m py_compile scripts/validate_contribution.py scripts/portable_identity.py
+      - run: python -m unittest discover -s tests/community -v
+      - run: python scripts/validate_contribution.py community/registry/records
