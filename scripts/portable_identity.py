@@ -85,10 +85,9 @@ def validate_passport(p: Any) -> list[str]:
 def belongs(record: dict, passport: dict) -> bool:
     c=record.get("contributor",{})
     if not isinstance(c,dict): return False
-    if record.get("schema_version")==SCHEMA_VERSION_V2: return c.get("contributor_id")==passport.get("contributor_id")
-    if record.get("schema_version")==SCHEMA_VERSION:
-        handles={a["subject"].casefold() for a in passport["accounts"] if a["provider"]=="github"}
-        return isinstance(c.get("github_handle"),str) and c["github_handle"].casefold() in handles
+    if record.get("schema_version")==SCHEMA_VERSION_V2:
+        return c.get("contributor_id")==passport.get("contributor_id")
+    # Legacy GitHub handles are not proof of account ownership. Never auto-link them.
     return False
 
 def export(identity: Path, registry: Path, output: Path) -> int:
