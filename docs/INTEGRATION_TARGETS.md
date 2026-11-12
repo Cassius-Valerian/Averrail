@@ -21,7 +21,7 @@ This document records exact integration targets and candidate experiments. A tar
 | Safe Allowance Module | AllowanceModule, upstream tag allowances/v1.0.0 | Three-case Foundation adapter; isolated CI passed 3/3 |
 | A2A | Receiving-agent HTTP authentication and required-scope enforcement before executor dispatch | Five-case local fixture adapter; Foundation CI passed |
 | MCP | Official Python SDK mcp==2.3.0, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
-| AVERRAIL Runtime | Configured MCP-to-MCP proxy, principal/scope enforcement and downstream dispatch | Foundation self-conformance pack added; CI validation in progress |
+| AVERRAIL Runtime | Configured MCP-to-MCP proxy, principal/scope enforcement and downstream dispatch | Five-case Foundation self-conformance pack; CI passed on the merged Runtime branch |
 
 ## AVERRAIL Runtime self-conformance
 
@@ -92,7 +92,7 @@ Official reference: https://ercs.ethereum.org/ERCS/erc-7579
 
 ### ERC-7715
 
-ERC-7715 specifies a wallet JSON-RPC method for requesting execution permissions. The public ERC is marked Draft, so it remains exploratory and must not be presented as broad wallet support.
+ERC-7715 specifies wallet JSON-RPC methods for requesting, listing, and revoking execution permissions. The public ERC is marked Draft. AVERRAIL now includes an experimental five-case Foundation adapter that checks the provider method and response shape against an in-memory fixture, including request rejection and revocation. It does not connect to a real wallet or verify wallet-side or on-chain enforcement. This is protocol-shape testing, not production wallet support.
 
 Official reference: https://ercs.ethereum.org/ERCS/erc-7715
 
