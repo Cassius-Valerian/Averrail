@@ -59,11 +59,11 @@ def validate_passport(p: Any) -> list[str]:
         if not isinstance(a,dict): e.append(f"accounts[{i}] must be an object"); continue
         if set(a)-{"provider","subject","profile_url","claim_status"}: e.append(f"accounts[{i}] has unsupported fields")
         provider,subject=a.get("provider"),a.get("subject")
-        if provider not in PROVIDERS: e.append(f"accounts[{i}] provider is unsupported")
+        if not isinstance(provider,str) or provider not in PROVIDERS: e.append(f"accounts[{i}] provider is unsupported")
         if not isinstance(subject,str) or not subject.strip() or len(subject)>160: e.append(f"accounts[{i}] subject is invalid")
         if a.get("claim_status")!="claimed": e.append(f"accounts[{i}] must remain a claimed, unverified account link")
         if a.get("profile_url") is not None and not https_url(a.get("profile_url")): e.append(f"accounts[{i}] profile_url must be HTTPS")
-        key=(provider,str(subject).casefold())
+        key=(str(provider),str(subject).casefold())
         if key in seen: e.append(f"accounts[{i}] duplicates an account link")
         seen.add(key)
     attestations=p.get("attestations")
@@ -84,6 +84,7 @@ def validate_passport(p: Any) -> list[str]:
 
 def belongs(record: dict, passport: dict) -> bool:
     c=record.get("contributor",{})
+    if not isinstance(c,dict): return False
     if record.get("schema_version")==SCHEMA_VERSION_V2: return c.get("contributor_id")==passport.get("contributor_id")
     if record.get("schema_version")==SCHEMA_VERSION:
         handles={a["subject"].casefold() for a in passport["accounts"] if a["provider"]=="github"}
