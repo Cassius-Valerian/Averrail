@@ -47,6 +47,7 @@ provider fixture and is not a browser-wallet connector or transaction executor.
 - **PEP before side effect:** downstream MCP Client calls happen only after policy evaluation and any required approval.
 - **Fail closed:** missing rules, malformed requests, unknown credentials, missing scopes, invalid approvals, or policy errors do not invoke the connector.
 - **Fixed destinations:** MCP route destinations and public/upstream tool mappings are operator configuration, not Agent input.
+- **Provider isolation:** ERC-7715 provider handles stay inside the Runtime connector; exposing a parallel direct path to an Agent bypasses the gateway.
 - **Destination transport:** HTTPS is required for non-loopback URL routes. HTTP is restricted to loopback for local development. URLs containing userinfo, queries, or fragments are rejected.
 - **Tool allowlist:** tools not explicitly mapped by an MCPRoute are never listed or called by the proxy.
 - **Per-principal discovery:** tools/list filters against the principal's allowlist and required scopes. This is a presentation filter only; calls are always re-authorized.
