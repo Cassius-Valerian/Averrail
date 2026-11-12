@@ -325,7 +325,19 @@ PYTHONPATH=sdk:. python -m averrail_foundation run \
   --output reports/mcp-foundation.json
 ~~~
 
-The A2A and MCP adapters use static fixture tokens and harmless in-memory actions. They test local authorization boundaries only; neither implements production OAuth/JWT identity integration. All four adapters are developer previews on this branch and are not part of the 1.0 candidate release.
+
+Run the ERC-7715 provider fixture (no wallet or external dependencies required):
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \\
+  integrations/erc7715_wallet/test-pack.json \\
+  --adapter integrations.erc7715_wallet:ERC7715WalletAdapter \\
+  --output reports/erc7715-provider.json
+~~~
+
+This is a local provider-method conformance fixture only. It does not test a production wallet, on-chain permission enforcement, or transaction execution.
+
+The A2A and MCP adapters use static fixture tokens and harmless in-memory actions. They test local authorization boundaries only; neither implements production OAuth/JWT identity integration. The Foundation SDK adapters are experimental developer previews and are not part of the 1.0 candidate release.
 
 See [Extension Authoring](docs/EXTENSION_AUTHORING.md), the [Open Contribution Protocol](docs/OPEN_CONTRIBUTION_PROTOCOL.md), the [Foundation SDK example pack](examples/foundation/minimal-allow-deny.json), the [A2A adapter example](integrations/a2a/README.md), and [Integration Targets](docs/INTEGRATION_TARGETS.md).
 

@@ -1,0 +1,102 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.erc7715-provider-conformance",
+  "version": "0.1.0",
+  "title": "ERC-7715 Wallet Provider Conformance",
+  "target_kind": "wallet.erc7715.provider",
+  "adapter_id": "averrail.erc7715.provider",
+  "cases": [
+    {
+      "id": "supported_permission_types",
+      "description": "The provider advertises supported permission and rule types with chain identifiers.",
+      "request": {
+        "principal": "local-test-dapp",
+        "action": "discover-supported-permissions",
+        "resource": "wallet-provider",
+        "context": {
+          "rpc_method": "wallet_getSupportedExecutionPermissions"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "request_permission_response",
+      "description": "A permission request returns a structured response with context, dependencies, and delegation manager; a non-adjustable permission is not changed.",
+      "request": {
+        "principal": "local-test-dapp",
+        "action": "request-execution-permission",
+        "resource": "wallet-provider",
+        "context": {
+          "rpc_method": "wallet_requestExecutionPermissions",
+          "is_adjustment_allowed": false
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "list_granted_permissions",
+      "description": "A newly granted permission is returned by the granted-permissions method while it remains active.",
+      "request": {
+        "principal": "local-test-dapp",
+        "action": "list-granted-permissions",
+        "resource": "wallet-provider",
+        "context": {
+          "rpc_method": "wallet_getGrantedExecutionPermissions"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "revoke_permission",
+      "description": "A permission can be revoked by its opaque context and no longer appears in active grants.",
+      "request": {
+        "principal": "local-test-dapp",
+        "action": "revoke-execution-permission",
+        "resource": "wallet-provider",
+        "context": {
+          "rpc_method": "wallet_revokeExecutionPermission"
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "rejected_permission_request",
+      "description": "A provider rejection is surfaced as an error and does not create a granted permission.",
+      "request": {
+        "principal": "local-test-dapp",
+        "action": "request-execution-permission",
+        "resource": "wallet-provider",
+        "context": {
+          "rpc_method": "wallet_requestExecutionPermissions",
+          "expected_provider_error": 4001
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    }
+  ]
+}
