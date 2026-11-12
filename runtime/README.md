@@ -75,6 +75,38 @@ Run the pack through the same Foundation Runner used for the other integrations:
 
 The pack is data-only. The Adapter is trusted executable local Python code selected explicitly on the command line.
 
+## ERC-7715 permission requests through Runtime
+
+Runtime can wrap an injected ERC-7715-compatible provider with its deterministic
+ExecutionGateway. The bridge exposes only four methods:
+
+- wallet_getSupportedExecutionPermissions and wallet_getGrantedExecutionPermissions
+  require the wallet:permissions:read scope.
+- wallet_requestExecutionPermissions requires wallet:permissions:request and a
+  request-bound, one-use approval token.
+- wallet_revokeExecutionPermission requires wallet:permissions:revoke.
+
+The authenticated AgentPrincipal is supplied by the embedding Runtime; it is not
+accepted from provider parameters. The provider connector has a fixed method
+allowlist. Unknown methods, missing scopes, and missing/invalid/replayed approvals
+are denied before the provider is invoked.
+
+A trusted local approval interface must display the exact request and call
+ApprovalManager.issue_after_user_confirmation only after an actual user confirmation.
+That operation is intentionally not automated by the bridge. The resulting token is
+bound to the principal, method, canonical parameters, and policy version, and can be
+consumed once.
+
+The bridge returns GatewayResult so the caller can distinguish executed,
+approval_required, denied, and execution_failed. The downstream provider is injected
+by the embedding application; this package does not implement browser-wallet
+connection, a wallet UI, or production provider discovery.
+
+The Runtime tests use an in-memory provider fixture only. No real wallet, private
+key, signature, external RPC, delegation redemption, or transaction broadcast is
+involved. The bridge gates provider RPC calls; it does not itself verify that a
+wallet enforces a granted permission on-chain.
+
 ## Existing local gateway mode
 
 When using FunctionConnector, the Runtime continues to expose one MCP tool named averrail_execute. This mode is useful for tightly controlled local handlers and demonstrations.
