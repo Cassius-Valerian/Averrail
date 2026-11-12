@@ -13,7 +13,6 @@ on:
       - "site/**"
       - ".github/workflows/**"
       - "README.md"
-      - "ROADMAP.md"
       - "CONTRIBUTING.md"
       - "SECURITY.md"
   pull_request:
@@ -28,7 +27,6 @@ on:
       - "site/**"
       - ".github/workflows/**"
       - "README.md"
-      - "ROADMAP.md"
       - "CONTRIBUTING.md"
       - "SECURITY.md"
   workflow_dispatch:

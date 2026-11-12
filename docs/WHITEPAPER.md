@@ -1,145 +1,96 @@
 # AVERRAIL
-## Permission Conformance for Agent-Authorized Actions
+## Permission Conformance and Local Execution Mediation for Agent-Connected Systems
 
-**Technical whitepaper · Draft v0.4 · 10 November 2026**
+**Technical whitepaper · Implementation snapshot · 12 November 2026**
 
-**Status:** AVERRAIL 1.0 candidate. The current implementation is a local developer test kit for one Solidity enforcement component. The A2A integration described below is planned work, not an existing feature.
+**Status:** AVERRAIL is an actively developed local-first developer toolkit. The repository contains an experimental conformance-testing SDK, target-specific test packs, a separate experimental local Runtime, and contribution-validation tooling. These components have different maturity levels and are not a universal security product.
 
 ## Abstract
 
-Agent-connected applications rely on permission rules to decide which actions may proceed. Those rules need to be tested against the component that actually enforces them.
+Agent-connected applications rely on permission rules to decide which actions may proceed. A policy matters only when the component controlling the protected action actually enforces it. AVERRAIL provides local tools for expressing permission expectations as executable tests, exercising named permission boundaries, and recording observable evidence.
 
-AVERRAIL is a local conformance-testing toolkit. Its first test pack, AVR-001, targets MetaMask Delegation Framework's `AllowedTargetsEnforcer` against the pinned upstream Solidity implementation in a local Foundry EVM. A guided CLI lets a user run a quick example or enter two target addresses without writing JSON. Advanced users can still supply bounded JSON scenarios.
-
-The current scope is intentionally narrow: one target implementation, a defined set of permission checks, and reports that retain the input and environment information needed to inspect a result. A future A2A experiment is planned to test authorization at the receiving-agent boundary during a local two-agent task handoff. It is not implemented in this candidate.
+The repository also contains an experimental local Runtime that mediates selected Agent tool calls through deterministic policy and explicitly configured MCP routes. The Runtime and the conformance-testing system are separate: running a test pack does not configure a live execution path, and the Runtime does not replace the Agent, downstream server, wallet, or identity provider's own security responsibilities.
 
 ## 1. The problem
 
-An agent may request an action through a connected tool, account, or service. A developer may define limits in configuration or application code, but those limits are meaningful only when the enforcement component behaves accordingly.
+An Agent may request an action through a tool, account, or service. Permission rules may exist in application configuration or a policy engine, but the protected action is only controlled when the enforcement component applies those rules.
 
-Verification should distinguish:
+A useful test must distinguish four dimensions:
 
-1. **Permission validation:** did the enforcement component accept or reject the request according to the configured policy?
-2. **Execution outcome:** did the requested operation actually execute?
-3. **Postcondition:** did execution produce the intended resulting state?
+1. **Decision:** did the policy or target return allow or deny?
+2. **Enforcement:** did the component controlling the action allow or block it?
+3. **Execution:** did the protected operation actually run?
+4. **Postcondition:** did the resulting state match the expectation?
 
-These layers are related but not interchangeable. AVR-001 currently tests permission validation only.
+These are different observations. An unobserved execution result is unknown, not proof of a denial.
 
 ## 2. AVERRAIL's role
 
-AVERRAIL tests the behavior of a selected permission boundary. It does not evaluate whether an AI agent is intelligent or generally safe.
+AVERRAIL supplies test cases, connects them to a named local permission boundary through an Adapter, and records observations and limitations. It does not claim to provide a general policy decision point (PDP) or a universal policy enforcement point (PEP).
 
-- **Policy Decision Point (PDP):** evaluates a request and returns an allow/deny decision. This may be application logic or an existing engine.
-- **Policy Enforcement Point (PEP):** applies the decision at the boundary controlling the action.
-- **AVERRAIL:** supplies test cases, exercises the selected implementation, and records what happened.
+The repository has two related but distinct product surfaces:
 
-AVERRAIL does not currently provide a general PDP or PEP. AVR-001 is a test harness for one existing on-chain enforcer.
+- **Conformance testing:** Test Packs, Adapters, a shared Runner, and evidence reports.
+- **Local execution mediation:** an experimental Runtime with deterministic local policy, approval primitives, an Execution Gateway, and configured MCP routes.
 
-| Component | Responsibility | 1.0 candidate status |
+The Foundation SDK is an experimental authoring contract. The contribution protocol is a separate mechanism for validating and exporting contribution evidence.
+
+## 3. Test Packs, Adapters, and evidence
+
+A Test Pack is declarative JSON. It describes test cases and expected observations; it cannot select or import executable code. A developer explicitly selects a local Python Adapter by module and class name. The Adapter exercises the named target. The Runner validates the pack, invokes the Adapter, compares asserted observations, and writes a report.
+
+The Foundation SDK v0.1 is experimental. It is not a stable plugin ABI. Adapter discovery is not automatic, and Adapters are not sandboxed. A user must review and trust the selected executable code.
+
+## 4. Current conformance targets
+
+| Target | Exact boundary | Current test scope |
 |---|---|---|
-| Test pack | Allowed, denied, malformed, and boundary cases | AVR-001 implemented |
-| Target adapter | Connects tests to the selected implementation | One local EVM target; general contract is future work |
-| Runner | Executes cases in a controlled environment | Foundry runner implemented |
-| Evidence report | Records versions, cases, and outcomes | JUnit and JSON; input snapshot retained |
+| MetaMask Delegation Framework | <code>AllowedTargetsEnforcer</code> / <code>beforeHook</code>, upstream ref <code>v1.3.0</code> | Seven-case Foundry baseline; separate two-case Foundation pack |
+| Safe Allowance Module | <code>AllowanceModule</code>, upstream tag <code>allowances/v1.0.0</code> | Three local Hardhat EVM cases |
+| A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Five local fixture cases; static test credentials and harmless in-memory action |
+| MCP | Streamable HTTP resource-server authorization using official Python SDK <code>mcp==2.3.0</code> | Five local fixture cases; static credentials |
+| ERC-7715 | Provider-method and response-shape conformance | Five cases against an in-memory provider, not a live wallet |
+| AVERRAIL Runtime | Configured MCP-to-MCP proxy and downstream tool dispatch | Five self-conformance cases against an in-process MCP server |
 
-## 3. Current implementation: AVR-001
+These are narrowly scoped tests. They do not amount to production integration with every implementation of a named standard, wallet, or protocol.
 
-### 3.1 Target and method
+## 5. AVR-001: a local Foundry test path
 
-AVR-001 tests MetaMask Delegation Framework's `AllowedTargetsEnforcer`, using upstream ref `v1.3.0` by default. The runner clones the upstream repository at the selected ref, fetches its submodules, copies the AVERRAIL Solidity test into the upstream Foundry project, executes assertions in a local EVM, writes JUnit XML and a versioned JSON report, preserves the exact scenario input when applicable, and removes the temporary checkout on exit.
+AVR-001 tests MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code> using upstream ref <code>v1.3.0</code>. The runner checks out the pinned source temporarily, runs the AVERRAIL Solidity tests in a local Foundry EVM, writes JUnit XML and a versioned JSON report, and removes the temporary checkout.
 
-No live wallet, private key, transaction signature, mainnet connection, or real asset is involved.
+The seven baseline cases cover listed targets, an unlisted target, empty or malformed terms, and unsupported call/execution modes. The guided CLI offers a quick demo, a two-address allow/deny test, and the baseline suite. A user does not need to author JSON to use the guided path.
 
-### 3.2 Test coverage
+AVR-001 tests permission validation. It does not execute a real external action, connect to a live wallet, sign or broadcast a transaction, or verify a postcondition.
 
-The baseline suite contains seven cases:
+## 6. Experimental local Runtime
 
-| Case | Expected behavior |
-|---|---|
-| Listed target | Accept |
-| Second listed target | Accept |
-| Target outside the allowlist | Revert |
-| Empty terms | Revert |
-| Malformed terms length | Revert |
-| Unsupported batch call type | Revert |
-| Unsupported try execution mode | Revert |
+The Runtime is a separate Python package. Its MCP-to-MCP proxy uses operator-configured destinations and explicit tool mappings. An Agent supplies the AVERRAIL-visible tool name and arguments; it cannot choose a destination URL, route identifier, upstream tool name, or downstream authentication header.
 
-Optional custom input is bounded JSON describing target addresses and expected allow/deny results. It is validated before temporary Solidity tests are generated. Arbitrary Solidity source is not accepted.
+For an authenticated request, the Runtime discovers only mapped downstream tools and filters exposure according to configured principal and scope rules. Each call is evaluated again by the deterministic local Policy Engine before the downstream MCP client is invoked. The Runtime also contains an Execution Gateway, Approval Manager, and local evidence storage.
 
-### 3.3 A simpler path: no JSON authoring
+The Runtime is experimental and loopback-only. Local credentials are supplied by the embedding process; production OAuth/JWT verification is not included. Approval grants are local and single-use, but there is no user-facing approval interface in the current Runtime; approval-required calls fail closed until a trusted local confirmation path is connected.
 
-Run:
+The proxy does not secure a downstream service if an Agent can call that service directly with its own credentials. Downstream routes and credentials must remain under operator control inside the Runtime. This is not a universal firewall for every path available to an Agent.
 
-```bash
-python3 scripts/averrail.py
-```
+## 7. Reproducibility and evidence
 
-The menu offers:
+AVERRAIL aims to preserve enough context to inspect a result. Depending on the target, a report may include the Test Pack or scenario snapshot, source and version identifiers, adapter identity, toolchain details, test counts, observations, and known limitations.
 
-- **Quick demo:** two built-in allow/deny cases; no scenario input from the user.
-- **Guided test:** enter one target that should be allowed and one that should be blocked. The CLI validates them and generates the scenario input internally.
-- **Baseline suite:** run the seven built-in conformance tests.
+A pass means the asserted checks matched the observed behavior under the recorded conditions. It does not establish the correctness of untested inputs, deployments, identity providers, wallets, or downstream services. Independent reproduction and human review remain important.
 
-The CLI and advanced JSON path use the same schema validator, Solidity generator, and Foundry runner. JSON is an internal interchange format for the guided path, not something a new user needs to understand.
+## 8. Contribution evidence
 
-Requirements: Git, Python 3, and Foundry in a local development environment. There is no hosted browser-based execution service in this release candidate.
+The repository includes an experimental contribution protocol with versioned attestation schemas, self-issued portable contributor identifiers, passport export, and SHA-256 manifest checks.
 
-### 3.4 Evidence and provenance
+The contributor identifier is not a real-world identity. Optional external account references are claims, not verified ownership. SHA-256 digests detect changes relative to a manifest; they are not signatures and do not authenticate authorship or reviewer identity. The protocol creates no token, payment, financial reward, or security certification.
 
-The runner produces JUnit XML, a versioned JSON report, and (for custom runs) a copy of the exact scenario input. The report includes AVERRAIL commit, upstream ref and resolved commit, toolchain version, test counts, timestamps, limitations, and the scenario SHA-256. This lets another developer inspect or replay the same scenario.
+## 9. Security model and limitations
 
-### 3.5 CI status
+- Test Packs are data-only, but selected Adapters are executable Python and must be reviewed.
+- Use isolated local environments, test chains, and harmless fixtures.
+- Do not put seed phrases, private keys, production tokens, or customer data into packs, adapters, reports, or contribution records.
+- Wallet-related tests in this repository do not sign or broadcast live transactions or move real assets.
+- A passing test does not audit or certify an entire Agent, wallet, account, framework, or protocol.
+- No hosted execution service, automatic Adapter sandbox, production identity service, or universal Agent firewall is provided.
 
-The repository includes a GitHub Actions workflow for the Python tests, baseline Foundry suite, custom scenarios, and guided CLI paths. The exact result of the current candidate workflow should be checked in GitHub before describing the candidate as fully green. CI is not an independent review and does not prove complete coverage.
-
-## 4. Architecture
-
-~~~text
-User entry: Quick demo / Guided CLI / Advanced JSON
-                    |
-                    v
-             Bounded scenarios
-                    |
-                    v
-               AVR-001 test pack
-                    |
-                    v
-        Local EVM adapter + Foundry
-                    |
-                    v
-       JUnit + JSON + input snapshot
-~~~
-
-Each result should be traceable to the AVERRAIL commit, upstream repository and resolved commit, test pack and scenario input, toolchain version, and individual outcomes. A report is an account of what the runner observed—not a security certificate.
-
-## 5. Planned A2A test experiment
-
-A2A defines an existing model for agent discovery, messages, and tasks. The receiving A2A server authenticates incoming requests and authorizes them according to its own implementation and policies. AVERRAIL should test that real authorization boundary rather than define another task or transport protocol.
-
-A first local experiment should:
-
-1. Set up two local agents and one bounded task handoff.
-2. Identify a protected action performed by the receiving agent.
-3. Exercise the receiver's configured authentication and authorization checks before the protected action.
-4. Test permitted and rejected requests, plus missing or insufficient authorization where supported by the chosen implementation.
-5. Preserve the implementation version, inputs, policy assumptions, decisions, and observed results.
-
-The A2A <code>TASK_STATE_AUTH_REQUIRED</code> state indicates that additional authorization is required during task processing. The state itself does not define or grant permission for a particular operation; the agent implementation remains responsible for the authorization scope and its enforcement. See the [A2A v1.0.1 specification](https://a2a-protocol.org/v1.0.1/specification/).
-
-This experiment is planned only. No A2A adapter or A2A test pack is included in the current candidate.
-
-## 6. Other protocol targets
-
-An MCP integration may be considered if a concrete local server or gateway provides a reproducible permission boundary. Any future test must exercise the actual enforcement point and account for its transport and authorization configuration. No MCP integration is included in this candidate.
-
-## 7. Security model and limitations
-
-AVR-001 tests permission validation for one upstream enforcer and a small set of cases. It does not test every input, delegation configuration, smart-account implementation, live network state, arbitrary agents or tool servers, execution outcomes, or postconditions.
-
-A passing result means only that the stated assertions matched the targeted implementation under the recorded conditions. AVERRAIL must not request wallet secrets, sign or broadcast transactions, run untrusted user-supplied source code, claim universal agent safety, or describe a result as certification.
-
-## 8. Release boundary and next steps
-
-AVERRAIL 1.0 is a local developer test kit. It is not a hosted web testing service, general-purpose runtime firewall or PDP/PEP, MCP/A2A integration, universal agent safety score, security certification, wallet custody service, or transaction signing service.
-
-The next steps are independent reproduction and review of AVR-001, followed by a small adapter design and a reproducible local A2A authorization experiment. Each step should be completed and reviewed before the scope expands.
+AVERRAIL's claims should remain tied to the exact test target, version, configuration, and observable dimensions in each report.
