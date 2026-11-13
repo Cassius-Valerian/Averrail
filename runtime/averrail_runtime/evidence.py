@@ -126,6 +126,8 @@ class SQLiteEvidenceStore:
                 enforcement = "allowed"
             elif decision == "deny":
                 enforcement = "blocked"
+            elif decision == "approval_required":
+                enforcement = "blocked"
             else:
                 enforcement = "not_observed"
 
