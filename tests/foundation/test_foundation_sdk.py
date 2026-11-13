@@ -189,6 +189,7 @@ class FoundationSDKTests(unittest.TestCase):
         self.assertEqual(allowed["record_type"], "conformance_case")
         self.assertEqual(allowed["subject"]["principal_id"], "agent-a")
         self.assertEqual(allowed["target"]["id"], "records")
+        self.assertEqual(allowed["target"]["action"], "read")
         self.assertEqual(allowed["observations"]["execution"], "executed")
         self.assertEqual(allowed["assessment"]["status"], "passed")
         self.assertEqual(
