@@ -31,7 +31,7 @@ Each `ExecutionGateway.execute()` call receives one execution correlation ID. Al
 Mapping rules:
 - `allow` decision → decision `allow`; enforcement `allowed`;
 - `deny` decision → decision `deny`; enforcement `blocked`;
-- `approval_required` → decision `approval_required`; enforcement `not_observed`;
+- `approval_required` → decision `approval_required`; enforcement `blocked` because dispatch is withheld pending user confirmation;
 - `not_started` → execution `not_executed`;
 - `started` → execution `unknown`;
 - `executed` → execution `executed`;
