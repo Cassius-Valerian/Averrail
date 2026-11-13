@@ -68,6 +68,7 @@ def to_evidence_envelopes(
             "target": {
                 "kind": pack.target_kind,
                 "id": case.request.resource,
+                "action": case.request.action,
                 "version": pack.version,
             },
             "observations": observed,
