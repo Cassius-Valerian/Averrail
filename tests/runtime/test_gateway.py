@@ -139,7 +139,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(item["record_type"] == "runtime_event" for item in envelopes))
         self.assertEqual(envelopes[-1]["observations"]["decision"], "allow")
         self.assertEqual(envelopes[-1]["event"]["type"], "execution_finished")
-        self.assertTrue(envelopes[-1]["provenance"]["request_integrity"]["valid"])
+        self.assertTrue(envelopes[-1]["provenance"]["request_integrity"]["format_valid"])
         serialized = json.dumps(envelopes)
         self.assertNotIn('"amount": 7', serialized)
         self.assertNotIn(self.principal.credential_id, serialized)
