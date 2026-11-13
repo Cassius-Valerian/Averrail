@@ -218,8 +218,10 @@ def run_suite(suite: str) -> bool:
 
 
 def install_dependencies(suite: str) -> int:
-    if suite in {"runtime", "mcp"}:
+    if suite == "runtime":
         requirements = ("runtime/requirements.txt",)
+    elif suite == "mcp":
+        requirements = ("integrations/mcp/requirements.txt",)
     elif suite == "a2a":
         requirements = ("integrations/a2a/requirements.txt",)
     else:
