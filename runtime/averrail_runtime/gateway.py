@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import uuid
 from typing import Any, Awaitable, Callable, Mapping, Protocol
 
 from .approval import ApprovalManager
@@ -59,10 +60,12 @@ class ExecutionGateway:
         arguments: Mapping[str, Any],
         approval_token: str | None = None,
     ) -> GatewayResult:
+        execution_id = str(uuid.uuid4())
         decision = self.policy.evaluate(principal, tool_name, arguments)
         digest = decision.request_sha256
         if decision.status == "deny":
             self._record(
+                execution_id=execution_id,
                 event_type="decision",
                 principal=principal,
                 tool_name=tool_name,
@@ -77,6 +80,7 @@ class ExecutionGateway:
         if decision.status == "approval_required":
             if self.approvals is None or not approval_token:
                 self._record(
+                    execution_id=execution_id,
                     event_type="approval_required",
                     principal=principal,
                     tool_name=tool_name,
@@ -100,6 +104,7 @@ class ExecutionGateway:
                 policy_version=self.policy.version,
             ):
                 self._record(
+                    execution_id=execution_id,
                     event_type="approval_rejected",
                     principal=principal,
                     tool_name=tool_name,
@@ -120,6 +125,7 @@ class ExecutionGateway:
         allow_reason = "policy_allowed_with_approval" if approval_was_consumed else decision.reason
         # Persist authorization and dispatch intent before any downstream side effect.
         self._record(
+            execution_id=execution_id,
             event_type="decision",
             principal=principal,
             tool_name=tool_name,
@@ -129,6 +135,7 @@ class ExecutionGateway:
             execution_status="not_started",
         )
         self._record(
+            execution_id=execution_id,
             event_type="execution_started",
             principal=principal,
             tool_name=tool_name,
@@ -141,6 +148,7 @@ class ExecutionGateway:
             output = await self.connector.execute(tool_name, arguments)
         except Exception as exc:
             self._record(
+                execution_id=execution_id,
                 event_type="execution_finished",
                 principal=principal,
                 tool_name=tool_name,
@@ -158,6 +166,7 @@ class ExecutionGateway:
             )
 
         self._record(
+            execution_id=execution_id,
             event_type="execution_finished",
             principal=principal,
             tool_name=tool_name,
@@ -171,6 +180,7 @@ class ExecutionGateway:
     def _record(
         self,
         *,
+        execution_id: str,
         event_type: str,
         principal: AgentPrincipal,
         tool_name: str,
@@ -180,6 +190,7 @@ class ExecutionGateway:
         execution_status: str,
     ) -> None:
         self.evidence.append(
+            execution_id=execution_id,
             event_type=event_type,
             principal_id=principal.subject,
             tool_name=tool_name,
