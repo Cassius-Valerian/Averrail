@@ -73,6 +73,40 @@ python3 -m unittest discover -s tests/python -v
 
 The runner fetches the pinned upstream source into a temporary local checkout, runs Foundry locally, writes reports, and removes the temporary checkout. It does not connect to a live wallet, request a seed phrase, sign a transaction, broadcast a transaction, or access mainnet.
 
+
+## Unified developer entry point
+
+Use one root command to inspect your environment, validate repository fixtures, or run a component test suite:
+
+~~~bash
+python3 scripts/averrail_dev.py doctor
+python3 scripts/averrail_dev.py validate
+python3 scripts/averrail_dev.py test
+~~~
+
+The default test suite is **core**. It runs the Python CLI/report tests, Foundation SDK contracts, contribution protocol tests and registry checks, ERC-7715 provider fixture tests, and validates every bundled Test Pack.
+
+Run a specific component suite:
+
+~~~bash
+python3 scripts/averrail_dev.py test --suite runtime
+python3 scripts/averrail_dev.py test --suite a2a
+python3 scripts/averrail_dev.py test --suite mcp
+python3 scripts/averrail_dev.py test --suite metamask
+python3 scripts/averrail_dev.py test --suite safe
+python3 scripts/averrail_dev.py test --suite all
+~~~
+
+Install optional Python packages when needed:
+
+~~~bash
+python3 scripts/averrail_dev.py install --suite runtime
+python3 scripts/averrail_dev.py install --suite a2a
+python3 scripts/averrail_dev.py install --suite all
+~~~
+
+The install command installs Python packages only. Git, Foundry, Node.js 22, and pnpm 9 remain separately managed system prerequisites for the relevant suites. The command reports missing prerequisites rather than silently skipping a suite. Test reports are written under <code>reports/dev/</code>.
+
 ## Foundation SDK
 
 The Foundation SDK lets a developer define a data-only Test Pack and explicitly select a trusted local Python Adapter. A Test Pack cannot choose or import executable code.
