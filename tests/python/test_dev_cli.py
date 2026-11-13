@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import sys
+import unittest
+
+MODULE_PATH = Path(__file__).resolve().parents[2] / "scripts" / "averrail_dev.py"
+SPEC = importlib.util.spec_from_file_location("averrail_dev", MODULE_PATH)
+assert SPEC is not None and SPEC.loader is not None
+averrail_dev = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = averrail_dev
+SPEC.loader.exec_module(averrail_dev)
+
+
+class DeveloperEntrypointTests(unittest.TestCase):
+    def test_default_test_suite_is_core(self) -> None:
+        args = averrail_dev.build_parser().parse_args(["test"])
+        self.assertEqual(args.command, "test")
+        self.assertEqual(args.suite, "core")
+
+    def test_all_suite_covers_every_component(self) -> None:
+        args = averrail_dev.build_parser().parse_args(["test", "--suite", "all"])
+        self.assertEqual(args.suite, "all")
+        self.assertEqual(
+            averrail_dev.SUITES,
+            ("core", "runtime", "a2a", "mcp", "metamask", "safe"),
+        )
+
+    def test_pythonpath_is_rooted_at_repository_and_preserves_existing_value(self) -> None:
+        original = averrail_dev.os.environ.get("PYTHONPATH")
+        try:
+            averrail_dev.os.environ["PYTHONPATH"] = "existing-entry"
+            entries = averrail_dev.build_pythonpath("sdk", "runtime").split(averrail_dev.os.pathsep)
+            self.assertEqual(entries[0], str(averrail_dev.ROOT / "sdk"))
+            self.assertEqual(entries[1], str(averrail_dev.ROOT / "runtime"))
+            self.assertEqual(entries[2], "existing-entry")
+        finally:
+            if original is None:
+                averrail_dev.os.environ.pop("PYTHONPATH", None)
+            else:
+                averrail_dev.os.environ["PYTHONPATH"] = original
+
+    def test_core_plan_contains_local_dependency_free_test_commands(self) -> None:
+        plan = averrail_dev.build_suite_plan("core")
+        commands = [item.command for item in plan if item.command is not None]
+        self.assertTrue(commands)
+        self.assertTrue(all(command[0] == averrail_dev.PYTHON for command in commands))
+        self.assertTrue(any("tests/community" in command for command in commands))
+        self.assertTrue(any(item.command is None for item in plan))
+        self.assertIn("Validate every bundled Test Pack", [item.label for item in plan])
+
+    def test_safe_toolchain_version_parser(self) -> None:
+        self.assertEqual(averrail_dev.major_version("v22.12.0"), 22)
+        self.assertEqual(averrail_dev.major_version("9.15.2"), 9)
+        self.assertIsNone(averrail_dev.major_version(None))
+
+    def test_each_integration_has_an_explicit_plan(self) -> None:
+        for suite in ("runtime", "a2a", "mcp", "metamask", "safe"):
+            with self.subTest(suite=suite):
+                self.assertTrue(averrail_dev.build_suite_plan(suite))
+
+    def test_unknown_suite_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            averrail_dev.build_suite_plan("unknown")
+
+
+if __name__ == "__main__":
+    unittest.main()

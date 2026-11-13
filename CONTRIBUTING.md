@@ -50,15 +50,36 @@ No token, airdrop, cash reward, job, equity, or future compensation is promised.
 
 ## Development checks
 
-For the AVR-001 candidate:
+Start with the local environment diagnostic and repository validation:
 
-```bash
-python3 -m unittest discover -s tests/python -v
-python3 scripts/averrail.py
-python3 scripts/averrail.py baseline
-```
+~~~bash
+python3 scripts/averrail_dev.py doctor
+python3 scripts/averrail_dev.py validate
+~~~
 
-Never include private keys, seed phrases, passwords, access tokens, private customer data, or sensitive wallet data. Follow `SECURITY.md` for vulnerability reports; do not publish sensitive exploit details in an issue.
+Run the dependency-light core suite:
+
+~~~bash
+python3 scripts/averrail_dev.py test
+~~~
+
+Install optional Python packages and run other component suites when their system prerequisites are available:
+
+~~~bash
+python3 scripts/averrail_dev.py install --suite runtime
+python3 scripts/averrail_dev.py test --suite runtime
+python3 scripts/averrail_dev.py install --suite a2a
+python3 scripts/averrail_dev.py test --suite a2a
+python3 scripts/averrail_dev.py test --suite mcp
+python3 scripts/averrail_dev.py test --suite metamask
+python3 scripts/averrail_dev.py test --suite safe
+python3 scripts/averrail_dev.py test --suite all
+~~~
+
+The install command manages Python packages only. Git, Foundry, Node.js 22, and pnpm 9 are separate system prerequisites. The doctor command shows what is available; the test command reports missing requirements and does not silently skip a requested suite. Test reports are written under <code>reports/dev/</code>.
+
+The older component-specific commands remain available for focused debugging, including <code>python3 scripts/averrail.py baseline</code> and the direct unit-test commands in each component guide.
+
 
 ## License
 
