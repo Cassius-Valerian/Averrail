@@ -12,6 +12,7 @@ from averrail_foundation import (
     PackValidationError,
     load_pack,
     run_pack,
+    to_evidence_envelopes,
     validate_pack,
 )
 
@@ -174,6 +175,34 @@ class FoundationSDKTests(unittest.TestCase):
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         expected_schema = schema["properties"]["cases"]["items"]["properties"]["expected"]
         self.assertNotIn("allOf", expected_schema)
+
+    def test_foundation_results_export_to_normalized_evidence_envelopes(self):
+        pack = validate_pack(VALID_PACK)
+        report = run_pack(pack, ExampleAdapter(), source_bytes=b"exact-pack")
+        envelopes = to_evidence_envelopes(report, pack)
+
+        self.assertEqual(len(envelopes), 2)
+        allowed, denied = envelopes
+        self.assertEqual(allowed["schema_version"], "averrail.evidence-envelope.v0.1")
+        self.assertEqual(allowed["record_type"], "conformance_case")
+        self.assertEqual(allowed["subject"]["principal_id"], "agent-a")
+        self.assertEqual(allowed["target"]["id"], "records")
+        self.assertEqual(allowed["observations"]["execution"], "executed")
+        self.assertEqual(allowed["assessment"]["status"], "passed")
+        self.assertEqual(
+            allowed["provenance"]["artifact"]["sha256"],
+            hashlib.sha256(b"exact-pack").hexdigest(),
+        )
+        self.assertEqual(denied["observations"]["execution"], "not_executed")
+        self.assertEqual(denied["expectations"]["decision"], "deny")
+        self.assertNotIn("context", denied)
+
+    def test_envelope_export_rejects_a_report_from_another_pack(self):
+        pack = validate_pack(VALID_PACK)
+        report = run_pack(pack, ExampleAdapter())
+        other = validate_pack({**VALID_PACK, "id": "different.pack"})
+        with self.assertRaises(ValueError):
+            to_evidence_envelopes(report, other)
 
     def test_batch_adapter_executes_pack_once_and_evaluates_each_case(self):
         class BatchExampleAdapter:
