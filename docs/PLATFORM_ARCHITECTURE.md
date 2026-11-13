@@ -129,7 +129,7 @@ Foundation conformance cases and Runtime lifecycle events can be exported using 
 - `conformance_case`: one record per Test Pack case, with expected and observed dimensions plus a pass/fail/error assessment;
 - `runtime_event`: one record per Runtime lifecycle event, linked to other events from the same gateway call by an execution correlation ID.
 
-Both use the same normalized observation fields: decision, enforcement, execution, and postcondition. `approval_required` remains distinct from allow and deny. A request awaiting approval is not represented as an allow.
+Both use the same normalized observation fields: decision, enforcement, execution, and postcondition. `approval_required` remains distinct from allow and deny. The Runtime records enforcement as blocked while dispatch is withheld pending confirmation.
 
 The Foundation CLI can export the additional envelope alongside its existing run report:
 
