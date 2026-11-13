@@ -47,7 +47,8 @@ class DeveloperEntrypointTests(unittest.TestCase):
         self.assertTrue(commands)
         self.assertTrue(all(command[0] == averrail_dev.PYTHON for command in commands))
         self.assertTrue(any("tests/community" in command for command in commands))
-        self.assertTrue(any("test-pack.json" in command for command in commands))
+        self.assertTrue(any(item.command is None for item in plan))
+        self.assertIn("Validate every bundled Test Pack", [item.label for item in plan])
 
     def test_safe_toolchain_version_parser(self) -> None:
         self.assertEqual(averrail_dev.major_version("v22.12.0"), 22)
