@@ -162,6 +162,7 @@ class SQLiteEvidenceStore:
                     "target": {
                         "kind": "runtime.tool",
                         "id": row["tool_name"],
+                        "action": row["tool_name"],
                         "version": row["policy_version"],
                     },
                     "observations": {
@@ -184,7 +185,7 @@ class SQLiteEvidenceStore:
                         "request_integrity": {
                             "sha256": request_hash,
                             "basis": "canonical_runtime_request",
-                            "valid": bool(_REQUEST_HASH_RE.fullmatch(request_hash)),
+                            "format_valid": bool(_REQUEST_HASH_RE.fullmatch(request_hash)),
                         },
                         "limitations": [
                             "Runtime event evidence is local audit metadata, not a cryptographic signature.",
