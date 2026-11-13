@@ -26,7 +26,10 @@
       "format": "uuid"
     },
     "record_type": {
-      "enum": ["conformance_case", "runtime_event"]
+      "enum": [
+        "conformance_case",
+        "runtime_event"
+      ]
     },
     "occurred_at_utc": {
       "type": "string",
@@ -35,60 +38,149 @@
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["system", "component", "version", "record_id"],
+      "required": [
+        "system",
+        "component",
+        "version",
+        "record_id"
+      ],
       "properties": {
-        "system": { "enum": ["averrail_foundation", "averrail_runtime"] },
-        "component": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "version": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "record_id": { "type": "string", "minLength": 1, "maxLength": 128 }
+        "system": {
+          "enum": [
+            "averrail_foundation",
+            "averrail_runtime"
+          ]
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "record_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
       }
     },
     "correlation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id"],
+      "required": [
+        "id"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "run_id": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "case_id": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "execution_id": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "event_sequence": { "type": "integer", "minimum": 1 }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "execution_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "event_sequence": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "subject": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["principal_id"],
+      "required": [
+        "principal_id"
+      ],
       "properties": {
-        "principal_id": { "type": "string", "minLength": 1, "maxLength": 512 }
+        "principal_id": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "target": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id"],
+      "required": [
+        "kind",
+        "id"
+      ],
       "properties": {
-        "kind": { "type": "string", "minLength": 1, "maxLength": 256 },
-        "id": { "type": "string", "minLength": 1, "maxLength": 1024 },
-        "version": { "type": "string", "minLength": 1, "maxLength": 128 }
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "observations": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["decision", "enforcement", "execution", "postcondition"],
+      "required": [
+        "decision",
+        "enforcement",
+        "execution",
+        "postcondition"
+      ],
       "properties": {
         "decision": {
-          "enum": ["allow", "deny", "approval_required", "not_evaluated", "error"]
+          "enum": [
+            "allow",
+            "deny",
+            "approval_required",
+            "not_evaluated",
+            "error"
+          ]
         },
         "enforcement": {
-          "enum": ["allowed", "blocked", "not_observed"]
+          "enum": [
+            "allowed",
+            "blocked",
+            "not_observed"
+          ]
         },
         "execution": {
-          "enum": ["executed", "not_executed", "unknown"]
+          "enum": [
+            "executed",
+            "not_executed",
+            "unknown"
+          ]
         },
         "postcondition": {
-          "enum": ["passed", "failed", "not_checked"]
+          "enum": [
+            "passed",
+            "failed",
+            "not_checked"
+          ]
         }
       }
     },
@@ -96,84 +188,217 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "decision": { "enum": ["allow", "deny"] },
-        "enforcement": { "enum": ["allowed", "blocked"] },
-        "execution": { "enum": ["executed", "not_executed"] },
-        "postcondition": { "enum": ["passed", "failed"] }
+        "decision": {
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "enforcement": {
+          "enum": [
+            "allowed",
+            "blocked"
+          ]
+        },
+        "execution": {
+          "enum": [
+            "executed",
+            "not_executed"
+          ]
+        },
+        "postcondition": {
+          "enum": [
+            "passed",
+            "failed"
+          ]
+        }
       }
     },
     "assessment": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status"],
+      "required": [
+        "status"
+      ],
       "properties": {
-        "status": { "enum": ["passed", "failed", "error"] }
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "error"
+          ]
+        }
       }
     },
     "event": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "reason", "execution_status"],
+      "required": [
+        "type",
+        "reason",
+        "execution_status"
+      ],
       "properties": {
-        "type": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "reason": { "type": "string", "minLength": 1, "maxLength": 256 },
-        "execution_status": { "type": "string", "minLength": 1, "maxLength": 64 }
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "execution_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
       }
     },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["producer"],
+      "required": [
+        "producer"
+      ],
       "properties": {
         "producer": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "version"],
+          "required": [
+            "id",
+            "version"
+          ],
           "properties": {
-            "id": { "type": "string", "minLength": 1, "maxLength": 256 },
-            "version": { "type": "string", "minLength": 1, "maxLength": 128 }
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
           }
         },
         "artifact": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "id", "version"],
+          "required": [
+            "kind",
+            "id",
+            "version"
+          ],
           "properties": {
-            "kind": { "type": "string", "minLength": 1, "maxLength": 128 },
-            "id": { "type": "string", "minLength": 1, "maxLength": 256 },
-            "version": { "type": "string", "minLength": 1, "maxLength": 128 },
-            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-            "hash_basis": { "type": "string", "minLength": 1, "maxLength": 128 }
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "hash_basis": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
           }
         },
         "request_integrity": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["sha256", "basis", "valid"],
+          "required": [
+            "sha256",
+            "basis",
+            "format_valid"
+          ],
           "properties": {
-            "sha256": { "type": "string", "minLength": 1, "maxLength": 128 },
-            "basis": { "type": "string", "minLength": 1, "maxLength": 128 },
-            "valid": { "type": "boolean" }
+            "sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "basis": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "format_valid": {
+              "type": "boolean"
+            }
           }
         },
-        "policy_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
         "limitations": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1, "maxLength": 1024 }
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
         }
       }
     },
-    "details": { "type": "string", "maxLength": 4096 },
-    "evidence": { "type": "object" }
+    "details": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "object"
+    }
   },
   "allOf": [
     {
-      "if": { "properties": { "record_type": { "const": "conformance_case" } }, "required": ["record_type"] },
-      "then": { "required": ["expectations", "assessment"] }
+      "if": {
+        "properties": {
+          "record_type": {
+            "const": "conformance_case"
+          }
+        },
+        "required": [
+          "record_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "expectations",
+          "assessment"
+        ]
+      }
     },
     {
-      "if": { "properties": { "record_type": { "const": "runtime_event" } }, "required": ["record_type"] },
-      "then": { "required": ["event"] }
+      "if": {
+        "properties": {
+          "record_type": {
+            "const": "runtime_event"
+          }
+        },
+        "required": [
+          "record_type"
+        ]
+      },
+      "then": {
+        "required": [
+          "event"
+        ]
+      }
     }
   ]
 }
