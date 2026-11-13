@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from averrail_foundation import (
     AdapterDescriptor,
@@ -15,6 +16,7 @@ from averrail_foundation import (
     to_evidence_envelopes,
     validate_pack,
 )
+from averrail_foundation.cli import main as foundation_cli_main
 
 VALID_PACK = {
     "schema_version": "averrail.test-pack.v0.1",
@@ -196,6 +198,45 @@ class FoundationSDKTests(unittest.TestCase):
         self.assertEqual(denied["observations"]["execution"], "not_executed")
         self.assertEqual(denied["expectations"]["decision"], "deny")
         self.assertNotIn("context", denied)
+
+    def test_foundation_cli_can_write_envelopes_next_to_legacy_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pack_path = Path(directory) / "pack.json"
+            report_path = Path(directory) / "run-report.json"
+            envelope_path = Path(directory) / "evidence.json"
+            pack_path.write_text(json.dumps(VALID_PACK), encoding="utf-8")
+
+            with patch("averrail_foundation.cli._load_trusted_adapter", return_value=ExampleAdapter()):
+                exit_code = foundation_cli_main([
+                    "run",
+                    str(pack_path),
+                    "--adapter",
+                    "example.adapter:ExampleAdapter",
+                    "--output",
+                    str(report_path),
+                    "--evidence-output",
+                    str(envelope_path),
+                ])
+
+            self.assertEqual(exit_code, 0)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            envelopes = json.loads(envelope_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["schema_version"], "averrail.run-report.v0.1")
+            self.assertEqual(len(envelopes), 2)
+            self.assertEqual(envelopes[0]["record_type"], "conformance_case")
+
+    def test_unified_evidence_schema_defines_two_record_types_and_shared_observations(self):
+        schema_path = Path(__file__).resolve().parents[2] / "schemas" / "evidence-envelope-v0.1.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            schema["properties"]["record_type"]["enum"],
+            ["conformance_case", "runtime_event"],
+        )
+        self.assertEqual(
+            set(schema["properties"]["observations"]["required"]),
+            {"decision", "enforcement", "execution", "postcondition"},
+        )
+        self.assertIn("execution_id", schema["properties"]["correlation"]["properties"])
 
     def test_envelope_export_rejects_a_report_from_another_pack(self):
         pack = validate_pack(VALID_PACK)
