@@ -69,6 +69,10 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result.executed)
         self.assertEqual(self.calls, [])
         self.assertEqual(self.evidence.read_events()[0]["event_type"], "decision")
+        envelope = self.evidence.read_evidence_envelopes()[0]
+        self.assertEqual(envelope["observations"]["decision"], "deny")
+        self.assertEqual(envelope["observations"]["enforcement"], "blocked")
+        self.assertEqual(envelope["observations"]["execution"], "not_executed")
 
     async def test_allowed_request_executes_once(self) -> None:
         result = await self.gateway.execute(
@@ -89,6 +93,10 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(pending.status, "approval_required")
         self.assertEqual(self.calls, [])
+        pending_envelope = self.evidence.read_evidence_envelopes()[0]
+        self.assertEqual(pending_envelope["observations"]["decision"], "approval_required")
+        self.assertEqual(pending_envelope["observations"]["enforcement"], "not_observed")
+        self.assertEqual(pending_envelope["observations"]["execution"], "not_executed")
 
         token = self.approvals.issue_after_user_confirmation(
             principal=self.principal,
