@@ -95,7 +95,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, [])
         pending_envelope = self.evidence.read_evidence_envelopes()[0]
         self.assertEqual(pending_envelope["observations"]["decision"], "approval_required")
-        self.assertEqual(pending_envelope["observations"]["enforcement"], "not_observed")
+        self.assertEqual(pending_envelope["observations"]["enforcement"], "blocked")
         self.assertEqual(pending_envelope["observations"]["execution"], "not_executed")
 
         token = self.approvals.issue_after_user_confirmation(
