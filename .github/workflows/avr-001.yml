@@ -52,6 +52,12 @@ jobs:
       - name: Run Python unit tests
         run: python3 -m unittest discover -s tests/python -v
 
+      - name: Run unified developer entrypoint core checks
+        run: |
+          python3 scripts/averrail_dev.py doctor
+          python3 scripts/averrail_dev.py validate
+          python3 scripts/averrail_dev.py test --suite core
+
       # Pin both the installer action and Foundry itself so that a new
       # upstream release cannot silently change the test toolchain.
       - name: Install Foundry
