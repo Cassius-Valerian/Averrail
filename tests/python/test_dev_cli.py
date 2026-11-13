@@ -49,6 +49,16 @@ class DeveloperEntrypointTests(unittest.TestCase):
         self.assertTrue(any("tests/community" in command for command in commands))
         self.assertTrue(any("test-pack.json" in command for command in commands))
 
+    def test_safe_toolchain_version_parser(self) -> None:
+        self.assertEqual(averrail_dev.major_version("v22.12.0"), 22)
+        self.assertEqual(averrail_dev.major_version("9.15.2"), 9)
+        self.assertIsNone(averrail_dev.major_version(None))
+
+    def test_each_integration_has_an_explicit_plan(self) -> None:
+        for suite in ("runtime", "a2a", "mcp", "metamask", "safe"):
+            with self.subTest(suite=suite):
+                self.assertTrue(averrail_dev.build_suite_plan(suite))
+
     def test_unknown_suite_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             averrail_dev.build_suite_plan("unknown")
