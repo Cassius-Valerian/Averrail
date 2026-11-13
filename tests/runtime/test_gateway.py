@@ -112,6 +112,99 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(replayed.executed)
         self.assertEqual(len(self.calls), 1)
 
+    async def test_runtime_events_export_with_shared_envelope_and_correlation(self) -> None:
+        result = await self.gateway.execute(
+            principal=self.principal,
+            tool_name="protected_action",
+            arguments={"amount": 7},
+        )
+        self.assertEqual(result.status, "executed")
+
+        raw_events = self.evidence.read_events()
+        envelopes = self.evidence.read_evidence_envelopes()
+        self.assertEqual(len(envelopes), 3)
+        self.assertEqual(len({item["correlation"]["execution_id"] for item in envelopes}), 1)
+        self.assertEqual(
+            [item["observations"]["execution"] for item in envelopes],
+            ["not_executed", "unknown", "executed"],
+        )
+        self.assertTrue(all(item["record_type"] == "runtime_event" for item in envelopes))
+        self.assertEqual(envelopes[-1]["observations"]["decision"], "allow")
+        self.assertEqual(envelopes[-1]["event"]["type"], "execution_finished")
+        self.assertTrue(envelopes[-1]["provenance"]["request_integrity"]["valid"])
+        serialized = json.dumps(envelopes)
+        self.assertNotIn('"amount": 7', serialized)
+        self.assertNotIn(self.principal.credential_id, serialized)
+        self.assertEqual(
+            len({event["execution_id"] for event in raw_events}),
+            1,
+        )
+
+    async def test_runtime_failed_execution_is_unknown_not_asserted_not_executed(self) -> None:
+        async def fails_after_dispatch(_arguments):
+            raise RuntimeError("downstream details remain redacted")
+
+        failing = ExecutionGateway(
+            policy=self.policy,
+            connector=FunctionConnector({"protected_action": fails_after_dispatch}),
+            evidence=self.evidence,
+        )
+        await failing.execute(
+            principal=self.principal,
+            tool_name="protected_action",
+            arguments={},
+        )
+        envelopes = self.evidence.read_evidence_envelopes()
+        self.assertEqual(envelopes[-1]["event"]["execution_status"], "failed")
+        self.assertEqual(envelopes[-1]["observations"]["execution"], "unknown")
+        self.assertNotIn("downstream details", json.dumps(envelopes))
+
+    async def test_legacy_database_is_migrated_for_execution_correlation(self) -> None:
+        legacy_path = Path(self.directory.name) / "legacy.sqlite3"
+        import sqlite3
+
+        connection = sqlite3.connect(legacy_path)
+        connection.execute(
+            """
+            CREATE TABLE runtime_events (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                timestamp_utc TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                principal_id TEXT NOT NULL,
+                tool_name TEXT NOT NULL,
+                request_sha256 TEXT NOT NULL,
+                policy_version TEXT NOT NULL,
+                decision TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                execution_status TEXT NOT NULL
+            )
+            """
+        )
+        connection.commit()
+        connection.close()
+
+        migrated = SQLiteEvidenceStore(legacy_path)
+        try:
+            event_id = migrated.append(
+                event_type="decision",
+                principal_id="agent-alpha",
+                tool_name="protected_action",
+                request_sha256="a" * 64,
+                policy_version="policy-v1",
+                decision="deny",
+                reason="test-denial",
+                execution_status="not_started",
+                execution_id="execution-migrated",
+            )
+            event = migrated.read_events()[0]
+            self.assertEqual(event["event_id"], event_id)
+            self.assertEqual(event["execution_id"], "execution-migrated")
+            envelope = migrated.read_evidence_envelopes()[0]
+            self.assertEqual(envelope["correlation"]["id"], "execution-migrated")
+        finally:
+            migrated.close()
+
     async def test_evidence_does_not_store_raw_arguments_or_token(self) -> None:
         secret_argument = "sensitive-value-not-for-evidence"
         result = await self.gateway.execute(
