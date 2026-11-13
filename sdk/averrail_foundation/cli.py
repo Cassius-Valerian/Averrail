@@ -10,6 +10,7 @@ import sys
 
 from .packs import PackValidationError, load_pack
 from .runner import run_pack
+from .evidence import to_evidence_envelopes
 
 
 def _template(pack_id: str, title: str, target_kind: str, adapter_id: str) -> dict:
@@ -136,6 +137,10 @@ def main(argv: list[str] | None = None) -> int:
         help="local trusted Python import path, for example integrations.a2a:A2AReceiverAdapter",
     )
     run.add_argument("--output", default="reports/averrail-run.json")
+    run.add_argument(
+        "--evidence-output",
+        help="optional JSON array of unified evidence envelopes (v0.1)",
+    )
 
     args = parser.parse_args(argv)
 
@@ -186,6 +191,16 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+
+    if args.evidence_output:
+        evidence_path = Path(args.evidence_output)
+        evidence_path.parent.mkdir(parents=True, exist_ok=True)
+        envelopes = to_evidence_envelopes(report, pack)
+        evidence_path.write_text(
+            json.dumps(envelopes, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Unified evidence: {evidence_path} ({len(envelopes)} records)")
 
     print(f"Test pack: {pack.id} ({pack.version})")
     print(f"Adapter: {pack.adapter_id}")

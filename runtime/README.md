@@ -79,6 +79,20 @@ The pack is data-only. The Adapter is trusted executable local Python code selec
 
 When using FunctionConnector, the Runtime continues to expose one MCP tool named averrail_execute. This mode is useful for tightly controlled local handlers and demonstrations.
 
+## Unified evidence export
+
+Runtime audit events can be exported in memory using the shared v0.1 envelope contract:
+
+~~~python
+envelopes = evidence_store.read_evidence_envelopes()
+~~~
+
+Each lifecycle event is a separate `runtime_event` record. Events written for one gateway call share the same `correlation.execution_id`, while each event keeps its own event ID and sequence number. Older SQLite databases are migrated automatically; legacy rows without correlation data are treated as independent one-event groups.
+
+The export includes normalized decision, enforcement, execution, and postcondition fields, plus source, policy, request-hash, and event provenance. It does not include raw tool arguments, bearer tokens, or connector outputs. A failed connector call is represented as execution `unknown`, not `not_executed`, because the downstream operation may have caused a side effect before raising an exception or losing its response.
+
+The shared schema is `schemas/evidence-envelope-v0.1.schema.json`. SHA-256 values are integrity references only; the envelopes are not signed attestations or security certifications.
+
 ## Current security limits
 
 - The Runtime ingress is loopback-only.

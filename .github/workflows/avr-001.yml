@@ -150,6 +150,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate unified evidence schema
+        run: python3 -m json.tool schemas/evidence-envelope-v0.1.schema.json > /dev/null
+
       - name: Validate example Test Pack
         run: |
           python3 -m json.tool schemas/test-pack-v0.1.schema.json > /dev/null

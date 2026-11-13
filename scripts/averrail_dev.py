@@ -47,7 +47,15 @@ def build_suite_plan(suite: str) -> tuple[Step, ...]:
             step("Contribution protocol tests", PYTHON, "-m", "unittest", "discover", "-s", "tests/community", "-v"),
             step("Contribution registry validation", PYTHON, "scripts/validate_contribution.py", "community/registry/records"),
             step("ERC-7715 adapter tests", PYTHON, "-m", "unittest", "tests.integrations.test_erc7715_wallet_adapter", "-v", paths=("sdk", ".")),
-            step("ERC-7715 conformance pack", PYTHON, "-m", "averrail_foundation", "run", "integrations/erc7715_wallet/test-pack.json", "--adapter", "integrations.erc7715_wallet:ERC7715WalletAdapter", "--output", "reports/dev/erc7715-provider.json", paths=("sdk", ".")),
+            step(
+                "ERC-7715 conformance pack",
+                PYTHON, "-m", "averrail_foundation", "run",
+                "integrations/erc7715_wallet/test-pack.json",
+                "--adapter", "integrations.erc7715_wallet:ERC7715WalletAdapter",
+                "--output", "reports/dev/erc7715-provider.json",
+                "--evidence-output", "reports/dev/erc7715-provider.evidence.json",
+                paths=("sdk", "."),
+            ),
             Step("Validate every bundled Test Pack"),
         )
     if suite == "runtime":

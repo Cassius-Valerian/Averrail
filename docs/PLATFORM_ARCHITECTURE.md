@@ -122,6 +122,29 @@ AVERRAIL distinguishes four kinds of observation:
 
 Only dimensions explicitly asserted by a Test Pack are compared. A missing observation is not equivalent to a successful denial. Reports should preserve the pack snapshot, target/version identity, adapter identity, toolchain/environment facts, results, and limitations where available.
 
+### 7.1 Unified evidence envelope v0.1
+
+Foundation conformance cases and Runtime lifecycle events can be exported using the shared schema at `schemas/evidence-envelope-v0.1.schema.json`. The two record types retain their different granularity:
+
+- `conformance_case`: one record per Test Pack case, with expected and observed dimensions plus a pass/fail/error assessment;
+- `runtime_event`: one record per Runtime lifecycle event, linked to other events from the same gateway call by an execution correlation ID.
+
+Both use the same normalized observation fields: decision, enforcement, execution, and postcondition. `approval_required` remains distinct from allow and deny. The Runtime records enforcement as blocked while dispatch is withheld pending confirmation.
+
+The Foundation CLI can export the additional envelope alongside its existing run report:
+
+~~~bash
+PYTHONPATH=sdk:. python -m averrail_foundation run \
+  integrations/erc7715_wallet/test-pack.json \
+  --adapter integrations.erc7715_wallet:ERC7715WalletAdapter \
+  --output reports/erc7715-provider.json \
+  --evidence-output reports/erc7715-provider.evidence.json
+~~~
+
+The Runtime SQLite store exposes `read_evidence_envelopes()`. Existing databases are migrated by adding an execution correlation column without deleting prior events. Legacy rows without that value are exported as one-event correlation groups.
+
+The envelope intentionally omits raw tool arguments, bearer tokens, and arbitrary request context. Source-specific evidence is preserved separately. A SHA-256 digest is an integrity reference, not a digital signature, proof of identity, or security certification. Failed downstream calls map to execution `unknown`, because a side effect may occur before an error or lost response.
+
 ## 8. Security and release boundaries
 
 AVERRAIL is experimental developer tooling. It is not a security audit, certification, or guarantee that an Agent or wallet is safe. Test Packs are data-only, but Adapters are executable code and must be reviewed before use. Use isolated local environments and harmless fixtures.
