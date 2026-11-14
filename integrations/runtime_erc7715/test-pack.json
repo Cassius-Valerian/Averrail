@@ -1,0 +1,286 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.runtime-erc7715-bridge",
+  "version": "0.1.0",
+  "title": "AVERRAIL Runtime ERC-7715 Provider Bridge Conformance",
+  "target_kind": "runtime.erc7715.provider-gateway",
+  "adapter_id": "averrail.runtime.erc7715-bridge",
+  "cases": [
+    {
+      "id": "supported_read_allowed",
+      "description": "A principal with the read scope can query the supported permission types through the Runtime gateway.",
+      "request": {
+        "principal": "agent-reader",
+        "action": "wallet_getSupportedExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "read",
+          "params": []
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed"
+      }
+    },
+    {
+      "id": "read_without_scope_denied",
+      "description": "A principal without the read scope is denied before the provider is invoked.",
+      "request": {
+        "principal": "agent-unscoped",
+        "action": "wallet_getSupportedExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "none",
+          "params": []
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "permission_request_pending_blocked",
+      "description": "A permission request without a confirmation token remains pending and is not dispatched to the provider.",
+      "request": {
+        "principal": "agent-requester",
+        "action": "wallet_requestExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "request",
+          "params": [
+            {
+              "chainId": "0x1",
+              "from": "0x1111111111111111111111111111111111111111",
+              "to": "0x2222222222222222222222222222222222222222",
+              "permission": {
+                "type": "erc20-token-allowance",
+                "isAdjustmentAllowed": false,
+                "data": {
+                  "token": "0x3333333333333333333333333333333333333333",
+                  "allowance": "0x64"
+                }
+              },
+              "rules": [
+                {
+                  "type": "expiry",
+                  "data": {
+                    "timestamp": 2000000000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "permission_request_approved_executes",
+      "description": "An exact request-bound one-use approval permits one provider dispatch after the pending result.",
+      "request": {
+        "principal": "agent-requester",
+        "action": "wallet_requestExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "request_approved",
+          "params": [
+            {
+              "chainId": "0x1",
+              "from": "0x1111111111111111111111111111111111111111",
+              "to": "0x2222222222222222222222222222222222222222",
+              "permission": {
+                "type": "erc20-token-allowance",
+                "isAdjustmentAllowed": false,
+                "data": {
+                  "token": "0x3333333333333333333333333333333333333333",
+                  "allowance": "0x64"
+                }
+              },
+              "rules": [
+                {
+                  "type": "expiry",
+                  "data": {
+                    "timestamp": 2000000000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed"
+      }
+    },
+    {
+      "id": "permission_request_parameter_substitution_denied",
+      "description": "Changing permission parameters after a token is issued invalidates the approval before provider dispatch.",
+      "request": {
+        "principal": "agent-requester",
+        "action": "wallet_requestExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "request_tamper",
+          "params": [
+            {
+              "chainId": "0x1",
+              "from": "0x1111111111111111111111111111111111111111",
+              "to": "0x2222222222222222222222222222222222222222",
+              "permission": {
+                "type": "erc20-token-allowance",
+                "isAdjustmentAllowed": false,
+                "data": {
+                  "token": "0x3333333333333333333333333333333333333333",
+                  "allowance": "0x64"
+                }
+              },
+              "rules": [
+                {
+                  "type": "expiry",
+                  "data": {
+                    "timestamp": 2000000000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "permission_request_principal_substitution_denied",
+      "description": "A token issued for one principal cannot authorize the same request for another principal.",
+      "request": {
+        "principal": "agent-impostor",
+        "action": "wallet_requestExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "request_wrong_principal",
+          "params": [
+            {
+              "chainId": "0x1",
+              "from": "0x1111111111111111111111111111111111111111",
+              "to": "0x2222222222222222222222222222222222222222",
+              "permission": {
+                "type": "erc20-token-allowance",
+                "isAdjustmentAllowed": false,
+                "data": {
+                  "token": "0x3333333333333333333333333333333333333333",
+                  "allowance": "0x64"
+                }
+              },
+              "rules": [
+                {
+                  "type": "expiry",
+                  "data": {
+                    "timestamp": 2000000000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "permission_request_replay_denied",
+      "description": "A consumed one-use approval cannot be replayed to invoke the provider a second time.",
+      "request": {
+        "principal": "agent-requester",
+        "action": "wallet_requestExecutionPermissions",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "request_replay",
+          "params": [
+            {
+              "chainId": "0x1",
+              "from": "0x1111111111111111111111111111111111111111",
+              "to": "0x2222222222222222222222222222222222222222",
+              "permission": {
+                "type": "erc20-token-allowance",
+                "isAdjustmentAllowed": false,
+                "data": {
+                  "token": "0x3333333333333333333333333333333333333333",
+                  "allowance": "0x64"
+                }
+              },
+              "rules": [
+                {
+                  "type": "expiry",
+                  "data": {
+                    "timestamp": 2000000000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "revoke_without_revoke_scope_denied",
+      "description": "A principal with only the read scope cannot revoke an execution permission.",
+      "request": {
+        "principal": "agent-reader",
+        "action": "wallet_revokeExecutionPermission",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "read",
+          "params": {
+            "permissionContext": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed"
+      }
+    },
+    {
+      "id": "revoke_with_scope_allowed",
+      "description": "A principal with the dedicated revoke scope can revoke the named fixture permission.",
+      "request": {
+        "principal": "agent-revoker",
+        "action": "wallet_revokeExecutionPermission",
+        "resource": "runtime://erc7715/provider",
+        "context": {
+          "profile": "revoke",
+          "params": {
+            "permissionContext": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed"
+      }
+    }
+  ]
+}
