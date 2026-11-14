@@ -121,6 +121,7 @@ def show_doctor() -> int:
         ("MCP SDK", "installed" if module_available("mcp") else "not installed"),
         ("A2A SDK", "installed" if module_available("a2a") else "not installed"),
         ("httpx", "installed" if module_available("httpx") else "not installed"),
+        ("httpx2", "installed" if module_available("httpx2") else "not installed"),
     )
     print("AVERRAIL local environment")
     print(f"Repository: {ROOT}")
@@ -138,7 +139,7 @@ def show_doctor() -> int:
 def check_prerequisites(suite: str) -> list[str]:
     missing: list[str] = []
     if suite in {"runtime", "mcp"}:
-        for name in ("mcp", "httpx"):
+        for name in ("mcp", "httpx2"):
             if not module_available(name):
                 missing.append(f"{name} is missing; run: python scripts/averrail_dev.py install --suite {suite}")
     if suite == "a2a":
