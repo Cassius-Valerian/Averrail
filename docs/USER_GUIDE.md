@@ -120,6 +120,12 @@ PYTHONPATH=runtime:sdk:. python3 -m averrail_foundation run \
 
 See [Runtime README](../runtime/README.md) for route configuration and security boundaries. Ingress is loopback-only. The proxy uses fixed operator-configured routes and does not provide a production OAuth/JWT verifier or a user-facing approval interface. A direct downstream path can bypass the proxy if the Agent retains access to the downstream endpoint or credentials.
 
+### ERC-7715 Provider Bridge (experimental)
+
+The Runtime also exposes four allowlisted ERC-7715 provider methods through its policy and execution gateway. Read, request, and revoke use separate scopes; permission requests require a request-bound, single-use approval. The provider is injected by the embedding application and must not be exposed through a second direct path to the Agent.
+
+This is separate from the Foundation ERC-7715 conformance adapter listed in the next section. Both currently use in-memory fixtures: neither is a live browser-wallet integration. The Runtime bridge does not include provider discovery or a user-facing approval screen, and it does not sign or broadcast transactions. See [Runtime README](../runtime/README.md) for exact boundaries and setup notes.
+
 ## 5. Run integration adapters
 
 Each integration has its own dependencies and exact target boundary. Start with [Integration Targets](INTEGRATION_TARGETS.md), then follow the integration's own README and requirements file.

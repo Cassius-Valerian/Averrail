@@ -13,7 +13,7 @@ This document records exact integration targets and candidate experiments. A tar
 5. Reuse the target protocol's own request, identity, and task model.
 6. Name the exact implementation and version in every report.
 
-## Current Foundation adapters
+## Current integration test targets
 
 | Target | Exact boundary | Status |
 |---|---|---|

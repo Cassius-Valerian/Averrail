@@ -77,6 +77,8 @@ The pack is data-only. The Adapter is trusted executable local Python code selec
 
 ## ERC-7715 permission requests through Runtime
 
+The [official ERC-7715 specification](https://ercs.ethereum.org/ERCS/erc-7715) is currently in Draft status. This bridge should therefore be treated as an experimental provider interface, not a stable wallet compatibility guarantee.
+
 Runtime can wrap an injected ERC-7715-compatible provider with its deterministic
 ExecutionGateway. The bridge exposes only four methods:
 

@@ -103,6 +103,20 @@ The Runtime also contains a local Execution Gateway, Approval Manager, and evide
 - If an Agent can directly reach a downstream server using its own credentials, that path can bypass AVERRAIL's proxy and policy checks.
 - The Runtime is not a wallet signer, transaction broadcaster, or universal firewall for every path an Agent can access.
 
+
+### ERC-7715 Provider Bridge (experimental)
+
+The Runtime includes an experimental bridge for four allowlisted ERC-7715 provider methods:
+- `wallet_getSupportedExecutionPermissions` and `wallet_getGrantedExecutionPermissions` require the `wallet:permissions:read` scope;
+- `wallet_requestExecutionPermissions` requires `wallet:permissions:request` and a request-bound, single-use approval;
+- `wallet_revokeExecutionPermission` requires the separate `wallet:permissions:revoke` scope.
+
+The authenticated `AgentPrincipal` is supplied by the embedding Runtime, not by Agent-controlled provider parameters. The provider handle must remain behind the Runtime connector; exposing a parallel direct provider path would bypass this policy boundary. The bridge reuses the deterministic Policy Engine, Approval Manager, and Execution Gateway.
+
+The bridge is tested with an in-memory provider fixture. It does not implement browser-wallet connection, provider discovery, an approval user interface, live RPC access, signing, transaction broadcasting, or wallet-side/on-chain enforcement. A trusted local interface must display the exact permission request and obtain user confirmation before issuing the one-use approval. ERC-7715 is a Draft specification, so this bridge must remain labelled experimental.
+
+See [Runtime documentation](../runtime/README.md) for the current method and integration boundaries. The [official ERC-7715 specification](https://ercs.ethereum.org/ERCS/erc-7715) is currently in Draft status.
+
 ## 6. Contribution protocol
 
 The contribution tooling validates versioned contribution attestations and supports self-issued portable contributor IDs, passport export, and SHA-256 bundle-integrity manifests.
