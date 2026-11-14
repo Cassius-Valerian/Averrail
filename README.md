@@ -24,7 +24,7 @@ The repository contains several distinct layers: a conformance-testing framework
 | Guided CLI | Quick demo, two-address allow/deny test, and baseline suite | No-JSON entry path; generated scenario input is retained with the report |
 | Foundation SDK | Declarative Test Packs, explicit Python Adapter contract, validator, shared runner, and JSON evidence | Experimental v0.1 authoring contract; not a stable plugin ABI |
 | Local Runtime | Deterministic policy evaluation, principal/scope checks, one-use approval primitives, execution gateway, local evidence, configured MCP-to-MCP proxy, and an experimental ERC-7715 Provider Bridge | Experimental v0.2; loopback-only ingress, operator-configured routes, and injected provider only; no wallet UI or live wallet integration |
-| Integration test packs | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715 provider fixture, and Runtime MCP proxy | Each pack tests only its named boundary; several use local fixtures rather than production identity or wallet connections |
+| Integration test packs | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715 provider fixture, Runtime ERC-7715 bridge, and Runtime MCP proxy | Each pack tests only its named boundary; several use local fixtures rather than production identity or wallet connections |
 | Contribution Protocol | Contribution validation, portable contributor IDs, passport export, and SHA-256 manifest integrity checks | Experimental protocol; IDs and account references are not identity verification or cryptographic signatures |
 
 ### Integration test boundaries
@@ -36,7 +36,7 @@ The repository contains several distinct layers: a conformance-testing framework
 | A2A | Receiving-agent HTTP authentication and required-scope checks before a harmless in-memory action | Static fixture tokens; no production OAuth/JWT identity provider |
 | MCP | MCP Streamable HTTP resource-server authorization using the pinned Python SDK | Static local credentials; no production authorization server or deployed MCP service |
 | ERC-7715 Foundation adapter | Wallet provider method/response conformance against an in-memory provider fixture | No real wallet, wallet-side enforcement, on-chain enforcement, or transaction execution |
-| Runtime ERC-7715 bridge | Four allowlisted provider methods routed through Runtime policy; permission requests require a request-bound one-use approval | In-memory provider tests only; no browser wallet connection, provider discovery, approval UI, or wallet-side/on-chain enforcement |
+| Runtime ERC-7715 bridge | Nine-case Foundation pack for read/request/revoke scopes, pending approval, request and principal binding, approval replay, and provider dispatch | In-memory provider tests only; no browser wallet connection, provider discovery, approval UI, or wallet-side/on-chain enforcement |
 | Runtime MCP proxy | Explicit tool mapping, local policy checks, and downstream dispatch against an in-process MCP server | Does not secure paths that can bypass the Runtime and call the downstream server directly |
 
 See [Integration Targets](docs/INTEGRATION_TARGETS.md) for the precise scenarios, versions, and limits.
