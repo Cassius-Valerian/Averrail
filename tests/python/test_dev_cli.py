@@ -50,6 +50,17 @@ class DeveloperEntrypointTests(unittest.TestCase):
         self.assertTrue(any(item.command is None for item in plan))
         self.assertIn("Validate every bundled Test Pack", [item.label for item in plan])
 
+
+    def test_runtime_and_mcp_prerequisites_match_installed_httpx_dependency(self) -> None:
+        original = averrail_dev.module_available
+        try:
+            averrail_dev.module_available = lambda name: name in {"mcp", "httpx"}
+            self.assertEqual(averrail_dev.check_prerequisites("runtime"), [])
+            self.assertEqual(averrail_dev.check_prerequisites("mcp"), [])
+        finally:
+            averrail_dev.module_available = original
+
+
     def test_safe_toolchain_version_parser(self) -> None:
         self.assertEqual(averrail_dev.major_version("v22.12.0"), 22)
         self.assertEqual(averrail_dev.major_version("9.15.2"), 9)
