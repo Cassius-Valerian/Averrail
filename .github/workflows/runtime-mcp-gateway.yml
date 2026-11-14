@@ -8,6 +8,7 @@ on:
       - "runtime/**"
       - "tests/runtime/**"
       - "integrations/runtime_mcp_proxy/**"
+      - "integrations/runtime_erc7715/**"
       - "sdk/averrail_foundation/**"
       - ".github/workflows/runtime-mcp-gateway.yml"
   pull_request:
@@ -52,6 +53,43 @@ jobs:
             --adapter integrations.runtime_mcp_proxy.adapter:RuntimeMCPProxyConformanceAdapter \
             --output reports/runtime-mcp-proxy.json
 
+      - name: Validate and run Runtime ERC-7715 Bridge through Foundation SDK
+        run: |
+          mkdir -p reports
+          PYTHONPATH=runtime:sdk:. python -m averrail_foundation validate integrations/runtime_erc7715/test-pack.json
+          PYTHONPATH=runtime:sdk:. python -m averrail_foundation run \
+            integrations/runtime_erc7715/test-pack.json \
+            --adapter integrations.runtime_erc7715.adapter:RuntimeERC7715BridgeConformanceAdapter \
+            --output reports/runtime-erc7715-bridge.json \
+            --evidence-output reports/runtime-erc7715-bridge.evidence.json
+
+      - name: Verify Foundation Runtime ERC-7715 conformance evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("reports/runtime-erc7715-bridge.json")
+          report = json.loads(path.read_text(encoding="utf-8"))
+          expected = {"total": 9, "passed": 9, "failed": 0, "errors": 0}
+          assert report["summary"] == expected, report["summary"]
+          assert report["adapter"]["id"] == "averrail.runtime.erc7715-bridge"
+          by_id = {row["case_id"]: row for row in report["results"]}
+          assert by_id["supported_read_allowed"]["observed"]["execution"] == "executed"
+          assert by_id["permission_request_pending_blocked"]["evidence"]["runtime_status"] == "approval_required"
+          assert by_id["permission_request_approved_executes"]["observed"]["execution"] == "executed"
+          for case_id in (
+              "read_without_scope_denied",
+              "permission_request_parameter_substitution_denied",
+              "permission_request_principal_substitution_denied",
+              "permission_request_replay_denied",
+              "revoke_without_revoke_scope_denied",
+          ):
+              assert by_id[case_id]["observed"]["execution"] == "not_executed", case_id
+          assert by_id["revoke_with_scope_allowed"]["observed"]["execution"] == "executed"
+          print("Foundation Runtime ERC-7715 bridge conformance: 9/9 passed")
+          PY
+
       - name: Verify Foundation Runtime conformance evidence
         run: |
           python - <<'PY'
@@ -80,6 +118,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: runtime-mcp-proxy-conformance
-          path: reports/runtime-mcp-proxy.json
+          path: |
+            reports/runtime-mcp-proxy.json
+            reports/runtime-mcp-proxy.evidence.json
+            reports/runtime-erc7715-bridge.json
+            reports/runtime-erc7715-bridge.evidence.json
           if-no-files-found: warn
           retention-days: 14
