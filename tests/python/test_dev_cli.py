@@ -79,6 +79,17 @@ class DeveloperEntrypointTests(unittest.TestCase):
             with self.subTest(suite=suite):
                 self.assertTrue(averrail_dev.build_suite_plan(suite))
 
+    def test_runtime_suite_runs_the_erc7715_bridge_foundation_pack(self) -> None:
+        plan = averrail_dev.build_suite_plan("runtime")
+        commands = [" ".join(item.command) for item in plan if item.command is not None]
+        self.assertTrue(
+            any(
+                "integrations/runtime_erc7715/test-pack.json" in command
+                and "RuntimeERC7715BridgeConformanceAdapter" in command
+                for command in commands
+            )
+        )
+
     def test_unknown_suite_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             averrail_dev.build_suite_plan("unknown")

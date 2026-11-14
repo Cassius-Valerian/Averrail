@@ -112,6 +112,29 @@ key, signature, external RPC, delegation redemption, or transaction broadcast is
 involved. The bridge gates provider RPC calls; it does not itself verify that a
 wallet enforces a granted permission on-chain.
 
+## Foundation conformance for the Runtime ERC-7715 bridge
+
+The Runtime bridge has a dedicated nine-case Foundation Test Pack at `integrations/runtime_erc7715/test-pack.json`. Its Adapter uses only an in-memory provider fixture and exercises:
+- read scope allowed and missing read scope denied;
+- permission requests blocked as `approval_required` until a test-only confirmation token is issued;
+- exact-parameter and principal binding for approval tokens;
+- single-use approval replay denial;
+- read and revoke scope separation; and
+- one permitted revoke dispatch.
+
+Run the pack through the shared Foundation Runner:
+
+    python scripts/averrail_dev.py install --suite runtime
+    python -m averrail_foundation validate integrations/runtime_erc7715/test-pack.json
+    python -m averrail_foundation run integrations/runtime_erc7715/test-pack.json \
+      --adapter integrations.runtime_erc7715.adapter:RuntimeERC7715BridgeConformanceAdapter \
+      --output reports/runtime-erc7715-bridge.json \
+      --evidence-output reports/runtime-erc7715-bridge.evidence.json
+
+The adapter's `issue_after_user_confirmation` call is a test fixture used to verify the gateway's one-use approval primitive. It is not a human approval, approval UI, or a production consent flow. Foundation Test Pack v0.1 has no `approval_required` decision value, so the pending Runtime result is reported as deny/blocked/not_executed; the exact Runtime status is retained in evidence.
+
+No live wallet, network, RPC endpoint, private key, signature, delegation redemption, or transaction broadcast is used.
+
 ## Existing local gateway mode
 
 When using FunctionConnector, the Runtime continues to expose one MCP tool named averrail_execute. This mode is useful for tightly controlled local handlers and demonstrations.
