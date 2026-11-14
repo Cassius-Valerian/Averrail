@@ -51,15 +51,23 @@ class DeveloperEntrypointTests(unittest.TestCase):
         self.assertIn("Validate every bundled Test Pack", [item.label for item in plan])
 
 
-    def test_runtime_and_mcp_prerequisites_match_installed_httpx_dependency(self) -> None:
+    def test_runtime_and_mcp_require_httpx2_from_mcp_v2(self) -> None:
         original = averrail_dev.module_available
         try:
-            averrail_dev.module_available = lambda name: name in {"mcp", "httpx"}
+            averrail_dev.module_available = lambda name: name in {"mcp", "httpx2"}
             self.assertEqual(averrail_dev.check_prerequisites("runtime"), [])
             self.assertEqual(averrail_dev.check_prerequisites("mcp"), [])
+
+            averrail_dev.module_available = lambda name: name in {"mcp", "httpx"}
+            self.assertIn(
+                "httpx2 is missing",
+                " ".join(averrail_dev.check_prerequisites("runtime")),
+            )
+
+            averrail_dev.module_available = lambda name: name in {"a2a", "httpx"}
+            self.assertEqual(averrail_dev.check_prerequisites("a2a"), [])
         finally:
             averrail_dev.module_available = original
-
 
     def test_safe_toolchain_version_parser(self) -> None:
         self.assertEqual(averrail_dev.major_version("v22.12.0"), 22)
