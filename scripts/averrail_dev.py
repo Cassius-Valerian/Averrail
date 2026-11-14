@@ -62,6 +62,7 @@ def build_suite_plan(suite: str) -> tuple[Step, ...]:
         return (
             step("Runtime unit and MCP gateway tests", PYTHON, "-m", "unittest", "discover", "-s", "tests/runtime", "-v", paths=("runtime", "sdk", ".")),
             step("Runtime MCP proxy conformance pack", PYTHON, "-m", "averrail_foundation", "run", "integrations/runtime_mcp_proxy/test-pack.json", "--adapter", "integrations.runtime_mcp_proxy.adapter:RuntimeMCPProxyConformanceAdapter", "--output", "reports/dev/runtime-mcp-proxy.json", paths=("runtime", "sdk", ".")),
+            step("Runtime ERC-7715 Provider Bridge conformance pack", PYTHON, "-m", "averrail_foundation", "run", "integrations/runtime_erc7715/test-pack.json", "--adapter", "integrations.runtime_erc7715.adapter:RuntimeERC7715BridgeConformanceAdapter", "--output", "reports/dev/runtime-erc7715-bridge.json", "--evidence-output", "reports/dev/runtime-erc7715-bridge.evidence.json", paths=("runtime", "sdk", ".")),
         )
     if suite == "a2a":
         return (
