@@ -3,6 +3,7 @@ name: Runtime MCP Gateway
 on:
   push:
     branches:
+      - main
       - feature/runtime-mcp-gateway-v0.1
     paths:
       - "runtime/**"
@@ -119,7 +120,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: runtime-mcp-proxy-conformance
+          name: runtime-foundation-conformance
           path: |
             reports/runtime-mcp-proxy.json
             reports/runtime-mcp-proxy.evidence.json
