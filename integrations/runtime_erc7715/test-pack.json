@@ -250,7 +250,7 @@
         "action": "wallet_revokeExecutionPermission",
         "resource": "runtime://erc7715/provider",
         "context": {
-          "profile": "read",
+          "profile": "read_only_revoke",
           "params": {
             "permissionContext": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           }
