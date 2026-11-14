@@ -160,5 +160,64 @@ class TerminalApprovalPromptTests(unittest.TestCase):
         )
 
 
+    def test_request_is_snapshotted_before_waiting_for_confirmation(self) -> None:
+        output: list[str] = []
+        original_arguments = {
+            "params": [{
+                "chainId": "0x1",
+                "permission": {
+                    "type": "erc20-token-allowance",
+                    "data": {"allowance": "0x64"},
+                },
+            }]
+        }
+
+        def mutate_after_display(_prompt: str) -> str:
+            rendered = "\\n".join(output)
+            match = re.search(r"APPROVE ([0-9a-f]{12})", rendered)
+            self.assertIsNotNone(match, rendered)
+            original_arguments["params"][0]["permission"]["data"]["allowance"] = "0xffff"
+            return f"APPROVE {match.group(1)}"
+
+        token = request_terminal_approval(
+            manager=self.manager,
+            principal=self.principal,
+            tool_name="wallet_requestExecutionPermissions",
+            arguments=original_arguments,
+            policy_version=self.policy_version,
+            input_fn=mutate_after_display,
+            output_fn=output.append,
+        )
+        self.assertIsInstance(token, str)
+
+        approved_snapshot = {
+            "params": [{
+                "chainId": "0x1",
+                "permission": {
+                    "type": "erc20-token-allowance",
+                    "data": {"allowance": "0x64"},
+                },
+            }]
+        }
+        self.assertTrue(
+            self.manager.consume(
+                token or "",
+                principal=self.principal,
+                tool_name="wallet_requestExecutionPermissions",
+                arguments=approved_snapshot,
+                policy_version=self.policy_version,
+            )
+        )
+        self.assertFalse(
+            self.manager.consume(
+                token or "",
+                principal=self.principal,
+                tool_name="wallet_requestExecutionPermissions",
+                arguments=original_arguments,
+                policy_version=self.policy_version,
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
