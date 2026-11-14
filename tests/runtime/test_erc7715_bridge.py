@@ -184,5 +184,47 @@ class RuntimeERC7715BridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(token, events)
 
 
+    async def test_revoke_requires_its_own_scope(self):
+        read_only = AgentPrincipal(
+            "agent-read-only",
+            frozenset({"wallet:permissions:read"}),
+        )
+        read_bridge = ERC7715PermissionBridge(
+            gateway=self.gateway,
+            principal=read_only,
+        )
+        denied_revoke = await read_bridge.request(
+            "wallet_revokeExecutionPermission",
+            {"permissionContext": "0x" + "cd" * 32},
+        )
+        self.assertEqual(denied_revoke.status, "denied")
+        self.assertEqual(self.provider.calls, [])
+
+        revoke_only = AgentPrincipal(
+            "agent-revoke-only",
+            frozenset({"wallet:permissions:revoke"}),
+        )
+        revoke_bridge = ERC7715PermissionBridge(
+            gateway=self.gateway,
+            principal=revoke_only,
+        )
+        denied_read = await revoke_bridge.request(
+            "wallet_getGrantedExecutionPermissions",
+            [],
+        )
+        self.assertEqual(denied_read.status, "denied")
+        self.assertEqual(self.provider.calls, [])
+
+        allowed_revoke = await revoke_bridge.request(
+            "wallet_revokeExecutionPermission",
+            {"permissionContext": "0x" + "cd" * 32},
+        )
+        self.assertEqual(allowed_revoke.status, "executed")
+        self.assertEqual(
+            self.provider.calls,
+            [("wallet_revokeExecutionPermission", {"permissionContext": "0x" + "cd" * 32})],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
