@@ -22,7 +22,7 @@ This document records exact integration targets and candidate experiments. A tar
 | A2A | Receiving-agent HTTP authentication and required-scope enforcement before executor dispatch | Five-case local fixture adapter; Foundation CI passed |
 | MCP | Official Python SDK mcp==2.3.0, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
 | AVERRAIL Runtime | Configured MCP-to-MCP proxy, principal/scope enforcement and downstream dispatch | Five-case Foundation self-conformance pack; CI passed on the merged Runtime branch |
-| Runtime ERC-7715 bridge | Four allowlisted wallet permission provider methods behind deterministic policy and one-use approval | Runtime unit tests on in-memory provider; no wallet or chain connection |
+| Runtime ERC-7715 bridge | Four allowlisted wallet permission provider methods behind deterministic policy and one-use approval | Nine-case Foundation self-conformance pack on an in-memory provider; no wallet or chain connection |
 
 ## AVERRAIL Runtime self-conformance
 
@@ -94,6 +94,8 @@ Official reference: https://ercs.ethereum.org/ERCS/erc-7579
 ### ERC-7715
 
 ERC-7715 specifies wallet JSON-RPC methods for requesting, listing, and revoking execution permissions. The public ERC is marked Draft. AVERRAIL now includes an experimental five-case Foundation adapter that checks the provider method and response shape against an in-memory fixture, including request rejection and revocation. It does not connect to a real wallet or verify wallet-side or on-chain enforcement. This is protocol-shape testing, not production wallet support.
+
+Separately, the Runtime ERC-7715 Provider Bridge now has a nine-case Foundation Test Pack and Adapter. It exercises the Runtime gateway's read/request/revoke scope separation, approval-required blocking, exact-parameter binding, principal binding, one-use replay denial, and provider dispatch against a second in-memory fixture. The pending `approval_required` Runtime state is represented as deny/blocked/not_executed in the Foundation v0.1 report while its exact Runtime status is preserved in case evidence. The fixture's simulated confirmation is test-only and is not a user-facing approval interface.
 
 Official reference: https://ercs.ethereum.org/ERCS/erc-7715
 
