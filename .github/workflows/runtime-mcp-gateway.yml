@@ -16,6 +16,7 @@ on:
       - "runtime/**"
       - "tests/runtime/**"
       - "integrations/runtime_mcp_proxy/**"
+      - "integrations/runtime_erc7715/**"
       - "sdk/averrail_foundation/**"
       - ".github/workflows/runtime-mcp-gateway.yml"
   workflow_dispatch:
@@ -51,7 +52,8 @@ jobs:
           PYTHONPATH=runtime:sdk:. python -m averrail_foundation run \
             integrations/runtime_mcp_proxy/test-pack.json \
             --adapter integrations.runtime_mcp_proxy.adapter:RuntimeMCPProxyConformanceAdapter \
-            --output reports/runtime-mcp-proxy.json
+            --output reports/runtime-mcp-proxy.json \
+            --evidence-output reports/runtime-mcp-proxy.evidence.json
 
       - name: Validate and run Runtime ERC-7715 Bridge through Foundation SDK
         run: |
