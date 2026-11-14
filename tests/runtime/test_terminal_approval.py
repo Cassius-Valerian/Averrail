@@ -173,7 +173,7 @@ class TerminalApprovalPromptTests(unittest.TestCase):
         }
 
         def mutate_after_display(_prompt: str) -> str:
-            rendered = "\\n".join(output)
+            rendered = "\n".join(output)
             match = re.search(r"APPROVE ([0-9a-f]{12})", rendered)
             self.assertIsNotNone(match, rendered)
             original_arguments["params"][0]["permission"]["data"]["allowance"] = "0xffff"
