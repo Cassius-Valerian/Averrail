@@ -81,7 +81,7 @@ class DeveloperEntrypointTests(unittest.TestCase):
 
     def test_runtime_suite_runs_the_erc7715_bridge_foundation_pack(self) -> None:
         plan = averrail_dev.build_suite_plan("runtime")
-        commands = [item.command for item in plan if item.command is not None]
+        commands = [" ".join(item.command) for item in plan if item.command is not None]
         self.assertTrue(
             any(
                 "integrations/runtime_erc7715/test-pack.json" in command
