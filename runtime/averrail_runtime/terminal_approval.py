@@ -36,6 +36,9 @@ def request_terminal_approval(
     an accidental-action barrier, not identity verification; the resulting
     token remains bound by ApprovalManager to the full canonical request.
     """
+    if ttl_seconds < 1 or ttl_seconds > 900:
+        raise ValueError("approval TTL must be between 1 and 900 seconds")
+
     # Snapshot nested arguments before displaying them so a concurrent caller
     # cannot mutate the request while the operator is reading the prompt.
     arguments_snapshot = deepcopy(dict(arguments))
