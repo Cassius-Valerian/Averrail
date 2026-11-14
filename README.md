@@ -23,7 +23,7 @@ The repository contains several distinct layers: a conformance-testing framework
 | AVR-001 | Foundry tests for MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>, pinned to upstream ref <code>v1.3.0</code> | Seven baseline Solidity conformance cases; tests permission validation, not transaction execution or postconditions |
 | Guided CLI | Quick demo, two-address allow/deny test, and baseline suite | No-JSON entry path; generated scenario input is retained with the report |
 | Foundation SDK | Declarative Test Packs, explicit Python Adapter contract, validator, shared runner, and JSON evidence | Experimental v0.1 authoring contract; not a stable plugin ABI |
-| Local Runtime | Deterministic policy evaluation, principal/scope checks, approval primitives, execution gateway, local evidence, and configured MCP-to-MCP proxy | Experimental v0.2; loopback-only ingress and operator-configured downstream routes |
+| Local Runtime | Deterministic policy evaluation, principal/scope checks, one-use approval primitives, execution gateway, local evidence, configured MCP-to-MCP proxy, and an experimental ERC-7715 Provider Bridge | Experimental v0.2; loopback-only ingress, operator-configured routes, and injected provider only; no wallet UI or live wallet integration |
 | Integration test packs | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715 provider fixture, and Runtime MCP proxy | Each pack tests only its named boundary; several use local fixtures rather than production identity or wallet connections |
 | Contribution Protocol | Contribution validation, portable contributor IDs, passport export, and SHA-256 manifest integrity checks | Experimental protocol; IDs and account references are not identity verification or cryptographic signatures |
 
@@ -35,7 +35,8 @@ The repository contains several distinct layers: a conformance-testing framework
 | Safe Allowance Module | <code>AllowanceModule</code> at <code>allowances/v1.0.0</code> in a local Hardhat EVM | Not the whole Safe account or every Spending Limits behavior |
 | A2A | Receiving-agent HTTP authentication and required-scope checks before a harmless in-memory action | Static fixture tokens; no production OAuth/JWT identity provider |
 | MCP | MCP Streamable HTTP resource-server authorization using the pinned Python SDK | Static local credentials; no production authorization server or deployed MCP service |
-| ERC-7715 | Wallet provider method/response conformance against an in-memory provider fixture | No real wallet, wallet-side enforcement, on-chain enforcement, or transaction execution |
+| ERC-7715 Foundation adapter | Wallet provider method/response conformance against an in-memory provider fixture | No real wallet, wallet-side enforcement, on-chain enforcement, or transaction execution |
+| Runtime ERC-7715 bridge | Four allowlisted provider methods routed through Runtime policy; permission requests require a request-bound one-use approval | In-memory provider tests only; no browser wallet connection, provider discovery, approval UI, or wallet-side/on-chain enforcement |
 | Runtime MCP proxy | Explicit tool mapping, local policy checks, and downstream dispatch against an in-process MCP server | Does not secure paths that can bypass the Runtime and call the downstream server directly |
 
 See [Integration Targets](docs/INTEGRATION_TARGETS.md) for the precise scenarios, versions, and limits.
@@ -127,7 +128,7 @@ Start with [Extension Authoring](docs/EXTENSION_AUTHORING.md). The SDK is experi
 
 ## Local Runtime
 
-The Runtime is a separate experimental Python package. It provides a local execution gateway and an MCP-to-MCP proxy that exposes only operator-mapped downstream tools. The Agent cannot choose the destination URL, route, upstream tool name, or downstream authentication headers.
+The Runtime is a separate experimental Python package. It provides a local execution gateway and an MCP-to-MCP proxy that exposes only operator-mapped downstream tools. It also includes an experimental ERC-7715 Provider Bridge for four allowlisted permission methods, routed through deterministic policy and request-bound one-use approval for permission requests. The Agent cannot choose the destination URL, route, upstream tool name, or downstream authentication headers.
 
 Install the Runtime's dependencies and run its tests:
 
