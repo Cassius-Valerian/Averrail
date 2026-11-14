@@ -115,7 +115,7 @@ The authenticated `AgentPrincipal` is supplied by the embedding Runtime, not by 
 
 The bridge is tested with an in-memory provider fixture. It does not implement browser-wallet connection, provider discovery, an approval user interface, live RPC access, signing, transaction broadcasting, or wallet-side/on-chain enforcement. A trusted local interface must display the exact permission request and obtain user confirmation before issuing the one-use approval. ERC-7715 is a Draft specification, so this bridge must remain labelled experimental.
 
-See [Runtime documentation](../runtime/README.md) for the current method and integration boundaries.
+See [Runtime documentation](../runtime/README.md) for the current method and integration boundaries. The [official ERC-7715 specification](https://ercs.ethereum.org/ERCS/erc-7715) is currently in Draft status.
 
 ## 6. Contribution protocol
 
