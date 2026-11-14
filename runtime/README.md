@@ -96,11 +96,32 @@ directly, it can bypass this gateway and the policy boundary does not protect th
 allowlist. Unknown methods, missing scopes, and missing/invalid/replayed approvals
 are denied before the provider is invoked.
 
-A trusted local approval interface must display the exact request and call
-ApprovalManager.issue_after_user_confirmation only after an actual user confirmation.
-That operation is intentionally not automated by the bridge. The resulting token is
-bound to the principal, method, canonical parameters, and policy version, and can be
-consumed once.
+The Runtime exports an opt-in `request_terminal_approval` helper for a trusted
+embedding process. It snapshots and displays the full canonical arguments, principal,
+scopes, policy version, and SHA-256 request digest. The operator must type the
+displayed `APPROVE <digest-prefix>` challenge before the helper issues a token.
+A mismatch or end-of-input issues no token. The helper returns the token to the
+calling process and does not print it.
+
+Call the helper inside the same trusted Runtime process; never expose it as an
+Agent-callable tool or remote endpoint. The displayed challenge is an
+accidental-action barrier, not identity verification or proof of human identity.
+The resulting token remains bound to the principal, method, exact snapshotted
+arguments, and policy version, and can be consumed once.
+
+Example for an embedding application:
+
+    from averrail_runtime import request_terminal_approval
+
+    token = request_terminal_approval(
+        manager=approval_manager,
+        principal=principal,
+        tool_name=method,
+        arguments={"params": params},
+        policy_version=policy.version,
+    )
+    if token is not None:
+        result = await bridge.request(method, params, approval_token=token)
 
 The bridge returns GatewayResult so the caller can distinguish executed,
 approval_required, denied, and execution_failed. The downstream provider is injected
@@ -158,7 +179,7 @@ The shared schema is `schemas/evidence-envelope-v0.1.schema.json`. SHA-256 value
 - The Runtime ingress is loopback-only.
 - Local Agent credentials are supplied by the embedding process; there is no OAuth login or production JWT verifier.
 - The proxy uses fixed operator-configured destinations. It is not a general arbitrary-URL proxy.
-- Approval grants are local and single-use, but Runtime v0.2 does not yet include a user-facing approval interface.
+- Approval grants are local and single-use. Runtime includes an opt-in trusted terminal confirmation helper for embedding applications, but no browser/GUI wallet approval interface or production consent flow.
 - Approval-required proxy calls fail closed until a complete user approval interaction is connected.
 - The downstream MCP server remains responsible for its own identity and authentication requirements; AVERRAIL's policy does not replace downstream authentication.
 - If an Agent can call the downstream server directly with its own credentials, it may bypass AVERRAIL. A production deployment must keep downstream credentials inside the Runtime and route protected calls through the proxy.
