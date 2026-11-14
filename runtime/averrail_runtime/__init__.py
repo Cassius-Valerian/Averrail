@@ -7,6 +7,7 @@ from .gateway import ExecutionGateway, FunctionConnector
 from .mcp_connector import MCPRemoteConnector, MCPRoute
 from .models import AgentPrincipal, GatewayResult, ToolRule
 from .policy import PolicyEngine
+from .terminal_approval import request_terminal_approval
 
 __all__ = [
     "AgentPrincipal",
@@ -22,4 +23,5 @@ __all__ = [
     "SQLiteEvidenceStore",
     "ToolRule",
     "erc7715_provider_rules",
+    "request_terminal_approval",
 ]
