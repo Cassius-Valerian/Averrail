@@ -42,12 +42,18 @@ _REQUEST_FIXTURE = {
 }
 _PROFILE_SCOPES = {
     "read": frozenset({"wallet:permissions:read"}),
+    "read_only_revoke": frozenset({"wallet:permissions:read"}),
     "none": frozenset(),
     "request": frozenset({"wallet:permissions:request"}),
+    "request_approved": frozenset({"wallet:permissions:request"}),
+    "request_tamper": frozenset({"wallet:permissions:request"}),
+    "request_wrong_principal": frozenset({"wallet:permissions:request"}),
+    "request_replay": frozenset({"wallet:permissions:request"}),
     "revoke": frozenset({"wallet:permissions:revoke"}),
 }
 _SUPPORTED_PROFILES = {
     "read",
+    "read_only_revoke",
     "none",
     "request",
     "request_approved",
