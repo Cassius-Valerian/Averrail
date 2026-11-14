@@ -6,6 +6,7 @@ It must never be exposed as an Agent-callable tool or remote endpoint.
 
 from __future__ import annotations
 
+from copy import deepcopy
 import hashlib
 import json
 import secrets
@@ -35,10 +36,13 @@ def request_terminal_approval(
     an accidental-action barrier, not identity verification; the resulting
     token remains bound by ApprovalManager to the full canonical request.
     """
+    # Snapshot nested arguments before displaying them so a concurrent caller
+    # cannot mutate the request while the operator is reading the prompt.
+    arguments_snapshot = deepcopy(dict(arguments))
     canonical = canonical_request_bytes(
         principal=principal,
         tool_name=tool_name,
-        arguments=arguments,
+        arguments=arguments_snapshot,
         policy_version=policy_version,
     )
     request_digest = hashlib.sha256(canonical).hexdigest()
@@ -50,7 +54,7 @@ def request_terminal_approval(
         "tool_name": tool_name,
         "policy_version": policy_version,
         "request_sha256": request_digest,
-        "arguments": dict(arguments),
+        "arguments": arguments_snapshot,
         "approval_ttl_seconds": ttl_seconds,
     }
     rendered = json.dumps(
@@ -81,7 +85,7 @@ def request_terminal_approval(
     token = manager.issue_after_user_confirmation(
         principal=principal,
         tool_name=tool_name,
-        arguments=arguments,
+        arguments=arguments_snapshot,
         policy_version=policy_version,
         ttl_seconds=ttl_seconds,
     )
