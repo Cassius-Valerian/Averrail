@@ -35,11 +35,19 @@ The Agent never supplies a URL, route, upstream tool name, or downstream authent
 
 The Runtime is also tested by the existing Foundation SDK through a dedicated Adapter and Test Pack. The Foundation contract itself is unchanged. This keeps test authoring/execution separate from production request handling while allowing AVERRAIL to test its own PEP through the same evidence pipeline used for external integrations.
 
+Runtime also includes an experimental ERC-7715 provider bridge. It exposes only
+four wallet permission JSON-RPC methods through the same ExecutionGateway. Read,
+request, and revoke permissions have separate scopes; permission requests require
+a request-bound one-use approval token. The injected provider is called only after
+the policy and approval path succeeds. The bridge is tested with an in-memory
+provider fixture and is not a browser-wallet connector or transaction executor.
+
 ## Security invariants
 
 - **PEP before side effect:** downstream MCP Client calls happen only after policy evaluation and any required approval.
 - **Fail closed:** missing rules, malformed requests, unknown credentials, missing scopes, invalid approvals, or policy errors do not invoke the connector.
 - **Fixed destinations:** MCP route destinations and public/upstream tool mappings are operator configuration, not Agent input.
+- **Provider isolation:** ERC-7715 provider handles stay inside the Runtime connector; exposing a parallel direct path to an Agent bypasses the gateway.
 - **Destination transport:** HTTPS is required for non-loopback URL routes. HTTP is restricted to loopback for local development. URLs containing userinfo, queries, or fragments are rejected.
 - **Tool allowlist:** tools not explicitly mapped by an MCPRoute are never listed or called by the proxy.
 - **Per-principal discovery:** tools/list filters against the principal's allowlist and required scopes. This is a presentation filter only; calls are always re-authorized.
@@ -58,6 +66,7 @@ The Runtime is also tested by the existing Foundation SDK through a dedicated Ad
 | Approval Manager | Validate and consume a local one-use approval |
 | Execution Gateway | Enforce the decision before any connector dispatch |
 | MCPRemoteConnector | Discover and forward only operator-mapped downstream MCP tools |
+| ERC7715PermissionBridge | Route four ERC-7715 provider calls through policy and request-bound approval |
 | SQLite Evidence Store | Record decisions and observed dispatch outcomes |
 
 ## Explicit non-goals
@@ -66,6 +75,7 @@ The Runtime is also tested by the existing Foundation SDK through a dedicated Ad
 - arbitrary-URL proxying or Agent-controlled routing;
 - untrusted adapter sandboxing;
 - wallet custody, private-key management, transaction signing or broadcasting;
+- browser-wallet connection, wallet UI, or production provider discovery;
 - A2A delegation protocol or cross-Agent trust network;
 - hosted service, Hub, or commercial licensing service;
 - transparent proxying of MCP resources or prompts in v0.2.
@@ -79,6 +89,8 @@ The Runtime is also tested by the existing Foundation SDK through a dedicated Ad
 - missing/unknown credentials are rejected before tool handlers;
 - non-loopback plain HTTP and URL userinfo are rejected at route construction;
 - connector failure is recorded as a failure, and raw credentials/arguments are excluded from evidence;
-- the Runtime's own Test Pack passes through Foundation SDK, asserting one authorized downstream execution and zero downstream executions for the denial cases.
+- the Runtime's own Test Pack passes through Foundation SDK, asserting one authorized downstream execution and zero downstream executions for the denial cases;
+- the ERC-7715 bridge denies missing scope, unknown methods, missing/replayed approvals, and altered approval parameters before provider dispatch;
+- the ERC-7715 bridge allows a request only once after the trusted local approval path, and evidence stores no raw permission parameters.
 
 Runtime v0.2 is an experimental local MCP proxy and execution gateway, not a general-purpose Runtime certification. Independent reproduction and review remain required.
