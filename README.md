@@ -137,7 +137,7 @@ python3 -m pip install -r runtime/requirements.txt
 PYTHONPATH=runtime python3 -m unittest discover -s tests/runtime -v
 ~~~
 
-See [Runtime documentation](runtime/README.md). The Runtime ingress is loopback-only. It does not include a production OAuth/JWT verifier or a user-facing approval interface. Approval-required calls fail closed until a trusted local approval interaction is connected. A downstream endpoint that remains directly accessible to an Agent can be used to bypass the proxy; protected credentials and calls must remain behind the Runtime.
+See [Runtime documentation](runtime/README.md). The Runtime ingress is loopback-only. It does not include a production OAuth/JWT verifier or a browser/GUI wallet approval interface. For ERC-7715 permission requests, the opt-in `request_terminal_approval` helper can display the exact request and issue a request-bound, single-use token after a typed local challenge; it must run only inside the trusted embedding process and is not identity verification. Approval-required MCP proxy calls remain fail-closed until a complete operator confirmation flow is integrated. A downstream endpoint that remains directly accessible to an Agent can be used to bypass the proxy; protected credentials and calls must remain behind the Runtime.
 
 ## Evidence and interpretation
 

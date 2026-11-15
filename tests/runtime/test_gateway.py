@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import tempfile
 import unittest
@@ -119,6 +120,55 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(replayed.status, "denied")
         self.assertFalse(replayed.executed)
         self.assertEqual(len(self.calls), 1)
+
+    async def test_authorized_request_uses_snapshot_during_async_dispatch(self) -> None:
+        original_arguments = {"nested": {"amount": 5}}
+        expected_digest = self.policy.evaluate(
+            self.principal, "approval_action", original_arguments
+        ).request_sha256
+        token = self.approvals.issue_after_user_confirmation(
+            principal=self.principal,
+            tool_name="approval_action",
+            arguments=original_arguments,
+            policy_version=self.policy.version,
+        )
+
+        connector_started = asyncio.Event()
+        allow_connector_to_finish = asyncio.Event()
+        observed_arguments: list[dict] = []
+
+        class DelayedConnector:
+            async def execute(self, tool_name, arguments):
+                connector_started.set()
+                await allow_connector_to_finish.wait()
+                observed_arguments.append(dict(arguments))
+                return {"accepted": True}
+
+        gateway = ExecutionGateway(
+            policy=self.policy,
+            connector=DelayedConnector(),
+            evidence=self.evidence,
+            approvals=self.approvals,
+        )
+        task = asyncio.create_task(
+            gateway.execute(
+                principal=self.principal,
+                tool_name="approval_action",
+                arguments=original_arguments,
+                approval_token=token,
+            )
+        )
+
+        # At this point the one-use approval has been consumed and the
+        # connector is suspended before it reads the nested arguments.
+        await connector_started.wait()
+        original_arguments["nested"]["amount"] = 999
+        allow_connector_to_finish.set()
+
+        result = await task
+        self.assertEqual(result.status, "executed")
+        self.assertEqual(result.request_sha256, expected_digest)
+        self.assertEqual(observed_arguments[0]["nested"]["amount"], 5)
 
     async def test_runtime_events_export_with_shared_envelope_and_correlation(self) -> None:
         result = await self.gateway.execute(

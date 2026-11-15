@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 import inspect
 import uuid
 from typing import Any, Awaitable, Callable, Mapping, Protocol
@@ -61,7 +62,15 @@ class ExecutionGateway:
         approval_token: str | None = None,
     ) -> GatewayResult:
         execution_id = str(uuid.uuid4())
-        decision = self.policy.evaluate(principal, tool_name, arguments)
+        # Detach nested request data from caller-owned mutable objects before
+        # authorization. Async connectors may not dispatch until after an await.
+        try:
+            request_arguments = deepcopy(dict(arguments)) if isinstance(arguments, Mapping) else arguments
+        except (TypeError, ValueError):
+            # Let PolicyEngine reject unsupported values through its normal
+            # fail-closed validation path.
+            request_arguments = arguments
+        decision = self.policy.evaluate(principal, tool_name, request_arguments)
         digest = decision.request_sha256
         if decision.status == "deny":
             self._record(
@@ -100,7 +109,7 @@ class ExecutionGateway:
                 approval_token,
                 principal=principal,
                 tool_name=tool_name,
-                arguments=arguments,
+                arguments=request_arguments,
                 policy_version=self.policy.version,
             ):
                 self._record(
@@ -145,7 +154,7 @@ class ExecutionGateway:
             execution_status="started",
         )
         try:
-            output = await self.connector.execute(tool_name, arguments)
+            output = await self.connector.execute(tool_name, request_arguments)
         except Exception as exc:
             self._record(
                 execution_id=execution_id,

@@ -32,7 +32,7 @@ Runtime ingress
 Principal + deterministic policy
   |
   +---- approval required? ----> local single-use approval primitive
-  |                               (no user-facing UI in current Runtime)
+  |                               (ERC-7715: trusted terminal prompt helper)
   v
 Execution Gateway
   |
@@ -92,7 +92,7 @@ The Runtime is a separate experimental Python package. Its current MCP-to-MCP pr
 - filters tool exposure by configured principal and scope rules;
 - re-evaluates each tool call using the deterministic Policy Engine before invoking the downstream MCP client.
 
-The Runtime also contains a local Execution Gateway, Approval Manager, and evidence storage. Approval grants are local and single-use. The current Runtime does not include a user-facing approval interface; approval-required calls fail closed until a trusted local approval interaction is connected.
+The Runtime also contains a local Execution Gateway, Approval Manager, and evidence storage. Approval grants are local and single-use. For ERC-7715 permission requests, an opt-in `request_terminal_approval` helper displays the exact request and asks a trusted embedding-process operator to type a digest-bound challenge. It is not an Agent-callable endpoint or identity verification. Approval-required MCP proxy calls remain fail-closed until a complete operator confirmation flow is integrated; no browser/GUI wallet approval interface is included.
 
 ### Runtime trust boundaries
 
@@ -113,7 +113,7 @@ The Runtime includes an experimental bridge for four allowlisted ERC-7715 provid
 
 The authenticated `AgentPrincipal` is supplied by the embedding Runtime, not by Agent-controlled provider parameters. The provider handle must remain behind the Runtime connector; exposing a parallel direct provider path would bypass this policy boundary. The bridge reuses the deterministic Policy Engine, Approval Manager, and Execution Gateway.
 
-The bridge is tested with an in-memory provider fixture. It does not implement browser-wallet connection, provider discovery, an approval user interface, live RPC access, signing, transaction broadcasting, or wallet-side/on-chain enforcement. A trusted local interface must display the exact permission request and obtain user confirmation before issuing the one-use approval. ERC-7715 is a Draft specification, so this bridge must remain labelled experimental.
+The bridge is tested with an in-memory provider fixture. It does not implement browser-wallet connection, provider discovery, a browser/GUI wallet approval interface, live RPC access, signing, transaction broadcasting, or wallet-side/on-chain enforcement. The opt-in terminal helper can display the exact permission request and obtain a typed confirmation challenge inside the trusted embedding process before issuing the one-use approval. ERC-7715 is a Draft specification, so this bridge must remain labelled experimental.
 
 See [Runtime documentation](../runtime/README.md) for the current method and integration boundaries. The [official ERC-7715 specification](https://ercs.ethereum.org/ERCS/erc-7715) is currently in Draft status.
 
