@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 import inspect
@@ -36,17 +37,34 @@ async def _execute_with_optional_approval(
     approval_handler: ApprovalHandler | None,
     approval_token: str | None = None,
 ):
-    """Run policy first; optionally ask a trusted host to approve a pending call."""
+    """Run policy first; optionally ask a trusted host to approve a pending call.
+
+    Keep one request snapshot across the pending decision and approved retry.
+    Give the callback a separate copy so callback code cannot rewrite the
+    operation that will be retried after it returns an approval token.
+    """
+    try:
+        request_snapshot = deepcopy(dict(arguments))
+    except Exception:
+        # ExecutionGateway will reject unsupported request values fail-closed.
+        request_snapshot = arguments
+
     result = await gateway.execute(
         principal=principal,
         tool_name=tool_name,
-        arguments=arguments,
+        arguments=request_snapshot,
         approval_token=approval_token,
     )
     if result.status != "approval_required" or approval_handler is None or approval_token:
         return result
     try:
-        token = approval_handler(principal, tool_name, arguments, gateway.policy.version)
+        callback_arguments = deepcopy(dict(request_snapshot))
+        token = approval_handler(
+            principal,
+            tool_name,
+            callback_arguments,
+            gateway.policy.version,
+        )
         if inspect.isawaitable(token):
             token = await token
     except Exception:
@@ -57,10 +75,9 @@ async def _execute_with_optional_approval(
     return await gateway.execute(
         principal=principal,
         tool_name=tool_name,
-        arguments=arguments,
+        arguments=request_snapshot,
         approval_token=token,
     )
-
 
 @dataclass(frozen=True, slots=True)
 class LocalAgentCredential:
