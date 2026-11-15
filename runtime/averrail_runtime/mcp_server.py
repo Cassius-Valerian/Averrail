@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import inspect
 import ipaddress
 import json
-from typing import Any, Iterable
+from typing import Any, Awaitable, Callable, Iterable, Mapping
 from urllib.parse import urlsplit
 
 from pydantic import AnyHttpUrl
@@ -19,6 +20,46 @@ from mcp.server.mcpserver import MCPServer
 
 from .gateway import ExecutionGateway
 from .models import AgentPrincipal
+
+ApprovalHandler = Callable[
+    [AgentPrincipal, str, Mapping[str, Any], str],
+    str | None | Awaitable[str | None],
+]
+
+
+async def _execute_with_optional_approval(
+    *,
+    gateway: ExecutionGateway,
+    principal: AgentPrincipal,
+    tool_name: str,
+    arguments: Mapping[str, Any],
+    approval_handler: ApprovalHandler | None,
+    approval_token: str | None = None,
+):
+    """Run policy first; optionally ask a trusted host to approve a pending call."""
+    result = await gateway.execute(
+        principal=principal,
+        tool_name=tool_name,
+        arguments=arguments,
+        approval_token=approval_token,
+    )
+    if result.status != "approval_required" or approval_handler is None or approval_token:
+        return result
+    try:
+        token = approval_handler(principal, tool_name, arguments, gateway.policy.version)
+        if inspect.isawaitable(token):
+            token = await token
+    except Exception:
+        # A failed or unavailable local approval surface must never fail open.
+        return result
+    if not isinstance(token, str) or not token:
+        return result
+    return await gateway.execute(
+        principal=principal,
+        tool_name=tool_name,
+        arguments=arguments,
+        approval_token=token,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +138,7 @@ def create_mcp_app(
     resource_url: str = "http://127.0.0.1:8765/mcp",
     issuer_url: str = "https://local.averrail.invalid",
     host: str = "127.0.0.1",
+    approval_handler: ApprovalHandler | None = None,
 ):
     """Create an authenticated MCP app; dynamically proxy tools when configured.
 
@@ -151,10 +193,12 @@ def create_mcp_app(
                     is_error=True,
                 )
             principal = _principal_from_access_token(access_token)
-            result = await gateway.execute(
+            result = await _execute_with_optional_approval(
+                gateway=gateway,
                 principal=principal,
                 tool_name=params.name,
                 arguments=dict(params.arguments or {}),
+                approval_handler=approval_handler,
             )
             if result.status == "executed" and isinstance(
                 result.output,
@@ -219,10 +263,12 @@ def create_mcp_app(
             return json.dumps(
                 {"status": "denied", "reason": "authenticated_principal_missing"}
             )
-        result = await gateway.execute(
+        result = await _execute_with_optional_approval(
+            gateway=gateway,
             principal=_principal_from_access_token(access_token),
             tool_name=tool_name,
             arguments=arguments,
+            approval_handler=approval_handler,
             approval_token=approval_token,
         )
         return json.dumps(result.to_dict(), ensure_ascii=False, default=str)
