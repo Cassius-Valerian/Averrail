@@ -9,6 +9,10 @@ Runtime v0.2 adds two ingress modes:
 
 The Runtime remains a separate package from the Foundation SDK.
 
+### Trusted host approval integration
+
+`create_mcp_app` accepts an optional local `approval_handler` callback. It is invoked only after the Policy Engine returns `approval_required`, and receives the authenticated principal, exact tool name, request arguments, and current policy version. The callback may be synchronous or asynchronous and must be supplied by the trusted embedding process (for example, by wrapping `request_terminal_approval` or a local desktop consent UI). If the callback is absent, raises an exception, or returns no token, the call remains blocked. The callback is never exposed as an MCP tool or remote endpoint. A returned token is still checked by the ApprovalManager against the exact request and can be consumed only once. This hook does not create a browser approval UI or identity verification.
+
 ## MCP-to-MCP proxy
 
 Configure each downstream server in code using MCPRoute:
