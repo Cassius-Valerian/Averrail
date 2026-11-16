@@ -184,7 +184,7 @@ The shared schema is `schemas/evidence-envelope-v0.1.schema.json`. SHA-256 value
 - Local Agent credentials are supplied by the embedding process; there is no OAuth login or production JWT verifier.
 - The proxy uses fixed operator-configured destinations. It is not a general arbitrary-URL proxy.
 - Approval grants are local and single-use. MCP ingress accepts an optional trusted local `approval_handler` callback for an embedding application's confirmation surface; without a successful callback, approval-required calls remain blocked. Runtime also exports an opt-in terminal confirmation helper for embedding applications. Neither feature is a browser/GUI wallet approval interface, production consent flow, or identity verification.
-- Approval-required proxy calls fail closed until a complete user approval interaction is connected.
+- Approval-required proxy calls are blocked by default. An embedding process may opt in to the trusted `approval_handler`; if it is absent or does not return a valid request-bound token, the gateway does not dispatch the call. The embedding process is responsible for implementing an appropriate local confirmation surface.
 - The downstream MCP server remains responsible for its own identity and authentication requirements; AVERRAIL's policy does not replace downstream authentication.
 - If an Agent can call the downstream server directly with its own credentials, it may bypass AVERRAIL. A production deployment must keep downstream credentials inside the Runtime and route protected calls through the proxy.
 - This is not a wallet signer, transaction broadcaster, mainnet execution service, A2A trust network, hosted service, Hub, or commercial license system.
