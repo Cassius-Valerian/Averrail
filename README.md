@@ -41,7 +41,24 @@ The repository contains several distinct layers: a conformance-testing framework
 
 See [Integration Targets](docs/INTEGRATION_TARGETS.md) for the precise scenarios, versions, and limits.
 
-## Run the first test
+## Quickstart: core developer checks
+
+After cloning the repository, run the local environment check, validate bundled Test Packs and contribution records, then run the default core test suite:
+
+~~~bash
+python3 scripts/averrail_dev.py doctor
+python3 scripts/averrail_dev.py validate
+python3 scripts/averrail_dev.py test
+~~~
+
+The core suite is the recommended first check and does not require a wallet connection. To exercise the experimental Runtime separately, install its optional dependencies and run its dedicated suite:
+
+~~~bash
+python3 scripts/averrail_dev.py install --suite runtime
+python3 scripts/averrail_dev.py test --suite runtime
+~~~
+
+### AVR-001 first test
 
 ### Requirements
 
@@ -137,7 +154,7 @@ python3 -m pip install -r runtime/requirements.txt
 PYTHONPATH=runtime python3 -m unittest discover -s tests/runtime -v
 ~~~
 
-See [Runtime documentation](runtime/README.md). The Runtime ingress is loopback-only. It does not include a production OAuth/JWT verifier or a browser/GUI wallet approval interface. For ERC-7715 permission requests, the opt-in `request_terminal_approval` helper can display the exact request and issue a request-bound, single-use token after a typed local challenge; it must run only inside the trusted embedding process and is not identity verification. Approval-required MCP proxy calls remain fail-closed until a complete operator confirmation flow is integrated. A downstream endpoint that remains directly accessible to an Agent can be used to bypass the proxy; protected credentials and calls must remain behind the Runtime.
+See [Runtime documentation](runtime/README.md). The Runtime ingress is loopback-only. It does not include a production OAuth/JWT verifier or a browser/GUI wallet approval interface. For ERC-7715 permission requests, the opt-in `request_terminal_approval` helper can display the exact request and issue a request-bound, single-use token after a typed local challenge; it must run only inside the trusted embedding process and is not identity verification. Approval-required MCP calls remain fail-closed by default. A trusted embedding process may now provide the optional local `approval_handler` callback to connect its own confirmation surface. The callback runs only after policy returns `approval_required`; missing, declined, empty, or failed approvals still block execution. This is a local integration hook, not a built-in wallet UI or production identity verification. A downstream endpoint that remains directly accessible to an Agent can be used to bypass the proxy; protected credentials and calls must remain behind the Runtime.
 
 ## Evidence and interpretation
 
