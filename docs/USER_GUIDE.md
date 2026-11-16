@@ -118,7 +118,7 @@ PYTHONPATH=runtime:sdk:. python3 -m averrail_foundation run \
   --output reports/runtime-mcp-proxy.json
 ~~~
 
-See [Runtime README](../runtime/README.md) for route configuration and security boundaries. Ingress is loopback-only. The proxy uses fixed operator-configured routes and does not provide a production OAuth/JWT verifier or a browser/GUI wallet approval interface. ERC-7715 permission requests can use the opt-in terminal confirmation helper inside the trusted embedding process; approval-required MCP proxy calls still fail closed until an operator confirmation flow is integrated. A direct downstream path can bypass the proxy if the Agent retains access to the downstream endpoint or credentials.
+See [Runtime README](../runtime/README.md) for route configuration and security boundaries. Ingress is loopback-only. The proxy uses fixed operator-configured routes and does not provide a production OAuth/JWT verifier or a browser/GUI wallet approval interface. ERC-7715 permission requests can use the opt-in terminal confirmation helper inside the trusted embedding process; approval-required MCP calls remain fail-closed by default. A trusted embedding process may provide the optional local `approval_handler` callback to connect its own confirmation surface; absent, declined, empty, or failed approvals continue to block execution. A direct downstream path can bypass the proxy if the Agent retains access to the downstream endpoint or credentials.
 
 ### ERC-7715 Provider Bridge (experimental)
 
