@@ -58,7 +58,7 @@ python3 scripts/averrail_dev.py install --suite runtime
 python3 scripts/averrail_dev.py test --suite runtime
 ~~~
 
-### AVR-001 first test
+## Run the first test
 
 ### Requirements
 
