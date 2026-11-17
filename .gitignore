@@ -1,2 +1,30 @@
-# Local AVERRAIL execution reports
+# Local reports and audit data
 /reports/
+*.sqlite
+*.sqlite3
+*.db
+
+# Local credentials and key material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local contributor identity and passport exports
+averrail-identity.json
+averrail-passport/
+
+# Python and JavaScript build artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
