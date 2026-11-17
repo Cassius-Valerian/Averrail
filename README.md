@@ -4,9 +4,11 @@
 
 ### Permission boundaries for agent-connected systems.
 
-**Test the boundary. Enforce local policy. Preserve evidence.**
+**Test permission behavior. Enforce local policy. Preserve evidence.**
 
-<code>TEST PACKS → LOCAL ADAPTERS → OBSERVATIONS</code>
+[![CI](https://github.com/Cassius-Valerian/Averrail/actions/workflows/avr-001.yml/badge.svg?branch=main)](https://github.com/Cassius-Valerian/Averrail/actions/workflows/avr-001.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Status](https://img.shields.io/badge/status-experimental-orange.svg)
 
 </div>
 
@@ -14,185 +16,159 @@
 
 AVERRAIL is a local-first developer toolkit for testing permission behavior and experimenting with controlled execution paths around agent-connected systems.
 
-The repository contains several distinct layers: a conformance-testing framework, an experimental extension SDK, a local execution Runtime, integration-specific test adapters, and a contribution-validation protocol. These are separate components, not one universal security product. Each result is limited to the exact implementation and conditions recorded by its tests.
+It contains two related, deliberately separate surfaces:
+
+- **Conformance testing** — define expected behavior in Test Packs, exercise a named implementation through an Adapter, and record what was observed.
+- **Local execution mediation** — route selected Agent calls through an experimental Runtime that evaluates deterministic local policy before dispatch.
+
+A result applies only to the implementation, version, configuration, and observations recorded by that test. AVERRAIL is not a universal security product or certification.
+
+## How it fits together
+
+```text
+CONFORMANCE TESTING
+
+Test Pack  ->  Explicit Adapter  ->  Named permission boundary
+    |                                      |
+    +--------------- Evidence <------------+
+
+
+LOCAL EXECUTION MEDIATION
+
+Agent  ->  Runtime ingress  ->  Principal + policy
+                                  |
+                            Approval when required
+                                  |
+                           Execution Gateway
+                                  |
+                    Operator-configured connector
+                                  |
+                           Downstream tool
+```
+
+The Test Pack Runner and the execution Runtime are independent components. Running a test does not configure a live execution path.
 
 ## What is implemented
 
-| Layer | What is in the repository | Status and boundary |
+| Component | Current capability | Status and boundary |
 |---|---|---|
-| AVR-001 | Foundry tests for MetaMask Delegation Framework's <code>AllowedTargetsEnforcer</code>, pinned to upstream ref <code>v1.3.0</code> | Seven baseline Solidity conformance cases; tests permission validation, not transaction execution or postconditions |
-| Guided CLI | Quick demo, two-address allow/deny test, and baseline suite | No-JSON entry path; generated scenario input is retained with the report |
-| Foundation SDK | Declarative Test Packs, explicit Python Adapter contract, validator, shared runner, and JSON evidence | Experimental v0.1 authoring contract; not a stable plugin ABI |
-| Local Runtime | Deterministic policy evaluation, principal/scope checks, one-use approvals, a trusted local terminal prompt helper, execution gateway, local evidence, and an experimental ERC-7715 Provider Bridge | Experimental v0.2; loopback-only ingress and injected provider only; no browser wallet UI or live wallet integration |
-| Integration test packs | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715 provider fixture, Runtime ERC-7715 bridge, and Runtime MCP proxy | Each pack tests only its named boundary; several use local fixtures rather than production identity or wallet connections |
-| Contribution Protocol | Contribution validation, portable contributor IDs, passport export, and SHA-256 manifest integrity checks | Experimental protocol; IDs and account references are not identity verification or cryptographic signatures |
+| **AVR-001** | Foundry conformance tests for MetaMask Delegation Framework's `AllowedTargetsEnforcer` at upstream ref `v1.3.0` | Seven baseline Solidity cases; tests permission validation, not transaction execution |
+| **Guided CLI** | Quick demo, guided two-address allow/deny test, and baseline suite | Builds bounded scenario input locally; no JSON authoring required for the guided path |
+| **Foundation SDK** | Declarative Test Packs, explicit Python Adapter contract, schema validation, shared runner, and JSON evidence | Experimental v0.1 authoring contract; not a stable plugin ABI or an Adapter sandbox |
+| **Local Runtime** | Deterministic policy, principal and scope checks, request-bound one-use approvals, execution gateway, local audit events, and MCP-to-MCP proxy | Experimental v0.2; loopback-only ingress; no production identity provider or live wallet connection |
+| **Provider bridge** | Experimental ERC-7715 permission-method bridge with scope checks and approval binding | Tested against an in-memory provider fixture; no browser wallet, wallet-side enforcement, or on-chain transaction execution |
+| **Integration Test Packs** | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715, Runtime ERC-7715, and Runtime MCP proxy | Each pack tests only its documented boundary; several use local fixtures |
+| **Contribution tooling** | Attestation schemas, portable contributor IDs, passport export, validation, and SHA-256 manifest checks | Structural validation and integrity checks; not identity verification or signed authorship |
 
-### Integration test boundaries
+## Tested boundaries
 
-| Target | What is actually exercised | Important limitation |
+| Target | What the tests exercise | What they do not establish |
 |---|---|---|
-| MetaMask Delegation Framework | <code>AllowedTargetsEnforcer</code> in a local Foundry environment | Not the whole MetaMask wallet; no live wallet or transaction |
-| Safe Allowance Module | <code>AllowanceModule</code> at <code>allowances/v1.0.0</code> in a local Hardhat EVM | Not the whole Safe account or every Spending Limits behavior |
-| A2A | Receiving-agent HTTP authentication and required-scope checks before a harmless in-memory action | Static fixture tokens; no production OAuth/JWT identity provider |
-| MCP | MCP Streamable HTTP resource-server authorization using the pinned Python SDK | Static local credentials; no production authorization server or deployed MCP service |
-| ERC-7715 Foundation adapter | Wallet provider method/response conformance against an in-memory provider fixture | No real wallet, wallet-side enforcement, on-chain enforcement, or transaction execution |
-| Runtime ERC-7715 bridge | Nine-case Foundation pack for read/request/revoke scopes, pending approval, request and principal binding, approval replay, and provider dispatch | In-memory provider tests only; no browser wallet connection, provider discovery, approval UI, or wallet-side/on-chain enforcement |
-| Runtime MCP proxy | Explicit tool mapping, local policy checks, and downstream dispatch against an in-process MCP server | Does not secure paths that can bypass the Runtime and call the downstream server directly |
+| MetaMask Delegation Framework | `AllowedTargetsEnforcer` / `beforeHook` at `v1.3.0` | Whole-wallet security, live wallet behavior, or transaction execution |
+| Safe Allowance Module | `AllowanceModule` at `allowances/v1.0.0` in a local Hardhat EVM | Every Safe account or Spending Limits behavior |
+| A2A | Receiving-agent HTTP authentication and required-scope checks before a harmless in-memory action | Production OAuth/JWT identity or a cross-Agent trust network |
+| MCP | Streamable HTTP resource-server authorization using the pinned Python SDK | A production authorization server or deployed MCP service |
+| ERC-7715 | Permission-provider method and response behavior against local fixtures | A real wallet connection, wallet-side enforcement, or on-chain permission enforcement |
+| Runtime MCP proxy | Operator-mapped tools, Runtime policy checks, and dispatch to an in-process MCP server | Protection when an Agent can bypass AVERRAIL and call the downstream service directly |
 
-See [Integration Targets](docs/INTEGRATION_TARGETS.md) for the precise scenarios, versions, and limits.
+See [Integration Targets](docs/INTEGRATION_TARGETS.md) for versions, scenarios, and limitations.
 
-## Quickstart: core developer checks
-
-After cloning the repository, run the local environment check, validate bundled Test Packs and contribution records, then run the default core test suite:
-
-~~~bash
-python3 scripts/averrail_dev.py doctor
-python3 scripts/averrail_dev.py validate
-python3 scripts/averrail_dev.py test
-~~~
-
-The core suite is the recommended first check and does not require a wallet connection. To exercise the experimental Runtime separately, install its optional dependencies and run its dedicated suite:
-
-~~~bash
-python3 scripts/averrail_dev.py install --suite runtime
-python3 scripts/averrail_dev.py test --suite runtime
-~~~
-
-## Run the first test
+## Get started
 
 ### Requirements
 
-- Git
 - Python 3
-- Foundry (<code>forge</code>)
-- macOS or Linux; Windows users can use WSL
+- Git
+- Foundry (`forge`) for AVR-001 Solidity tests
+- Node.js 22 and pnpm 9 for the relevant integration suites
 
-From the repository root, run:
+### Run the guided first test
 
-~~~bash
+From the repository root:
+
+```bash
 python3 scripts/averrail.py
-~~~
+```
 
-Choose **Quick demo**, **Guided test**, or **Baseline suite**. The guided test asks for one target address to allow and one to block; AVERRAIL generates the bounded input internally.
+Choose **Quick demo**, **Guided test**, or **Baseline suite**. The guided test asks for one target address to allow and one to block, then generates the bounded scenario input locally.
 
-Run a mode directly:
+You can also select a mode directly:
 
-~~~bash
+```bash
 python3 scripts/averrail.py demo
 python3 scripts/averrail.py guided
 python3 scripts/averrail.py baseline
-~~~
+```
 
-Run the Python unit tests for the AVR-001 CLI and report tooling:
+### Run the core developer checks
 
-~~~bash
-python3 -m unittest discover -s tests/python -v
-~~~
-
-The runner fetches the pinned upstream source into a temporary local checkout, runs Foundry locally, writes reports, and removes the temporary checkout. It does not connect to a live wallet, request a seed phrase, sign a transaction, broadcast a transaction, or access mainnet.
-
-
-## Unified developer entry point
-
-Use one root command to inspect your environment, validate repository fixtures, or run a component test suite:
-
-~~~bash
+```bash
 python3 scripts/averrail_dev.py doctor
 python3 scripts/averrail_dev.py validate
 python3 scripts/averrail_dev.py test
-~~~
+```
 
-The default test suite is **core**. It runs the Python CLI/report tests, Foundation SDK contracts, contribution protocol tests and registry checks, ERC-7715 provider fixture tests, and validates every bundled Test Pack.
+The default `core` suite runs the Python CLI/report tests, Foundation SDK contracts, contribution-protocol tests, ERC-7715 provider-fixture tests, and bundled Test Pack validation.
 
-Run a specific component suite:
+### Run an individual suite
 
-~~~bash
+```bash
 python3 scripts/averrail_dev.py test --suite runtime
 python3 scripts/averrail_dev.py test --suite a2a
 python3 scripts/averrail_dev.py test --suite mcp
 python3 scripts/averrail_dev.py test --suite metamask
 python3 scripts/averrail_dev.py test --suite safe
 python3 scripts/averrail_dev.py test --suite all
-~~~
+```
 
-Install optional Python packages when needed:
+Install optional Python dependencies when needed:
 
-~~~bash
+```bash
 python3 scripts/averrail_dev.py install --suite runtime
 python3 scripts/averrail_dev.py install --suite a2a
 python3 scripts/averrail_dev.py install --suite all
-~~~
+```
 
-The install command installs Python packages only. Git, Foundry, Node.js 22, and pnpm 9 remain separately managed system prerequisites for the relevant suites. The command reports missing prerequisites rather than silently skipping a suite. Test reports are written under <code>reports/dev/</code>.
-
-## Foundation SDK
-
-The Foundation SDK lets a developer define a data-only Test Pack and explicitly select a trusted local Python Adapter. A Test Pack cannot choose or import executable code.
-
-Validate the included example pack:
-
-~~~bash
-PYTHONPATH=sdk python3 -m averrail_foundation validate examples/foundation/minimal-allow-deny.json
-~~~
-
-Run the SDK contract tests:
-
-~~~bash
-PYTHONPATH=sdk python3 -m unittest discover -s tests/foundation -v
-~~~
-
-Start with [Extension Authoring](docs/EXTENSION_AUTHORING.md). The SDK is experimental: automatic adapter discovery, sandboxing, hosted execution, and a stable cross-version plugin ABI are not implemented.
+The install command manages Python packages only. Git, Foundry, Node.js, and pnpm are separate system prerequisites. The diagnostic and test commands report missing requirements rather than silently skipping a requested suite. Test reports are written under `reports/dev/`.
 
 ## Local Runtime
 
-The Runtime is a separate experimental Python package. It provides a local execution gateway and an MCP-to-MCP proxy that exposes only operator-mapped downstream tools. It also includes an experimental ERC-7715 Provider Bridge for four allowlisted permission methods, routed through deterministic policy and request-bound one-use approval for permission requests. The Agent cannot choose the destination URL, route, upstream tool name, or downstream authentication headers.
+The Runtime is a separate experimental Python package. It exposes an MCP-to-MCP proxy with operator-configured destinations and explicit tool mappings. The Agent cannot choose the downstream URL, route, upstream tool name, or authentication headers. Each tool call is checked by the deterministic Policy Engine before the configured downstream client is invoked.
 
-Install the Runtime's dependencies and run its tests:
+For approval-required MCP calls, execution remains blocked by default unless the trusted embedding process supplies its own local approval handler. The Runtime also includes an opt-in terminal approval helper for ERC-7715 permission requests. These are local integration primitives, not a built-in browser or wallet approval interface.
 
-~~~bash
+Install and run its tests:
+
+```bash
 python3 -m pip install -r runtime/requirements.txt
 PYTHONPATH=runtime python3 -m unittest discover -s tests/runtime -v
-~~~
+```
 
-See [Runtime documentation](runtime/README.md). The Runtime ingress is loopback-only. It does not include a production OAuth/JWT verifier or a browser/GUI wallet approval interface. For ERC-7715 permission requests, the opt-in `request_terminal_approval` helper can display the exact request and issue a request-bound, single-use token after a typed local challenge; it must run only inside the trusted embedding process and is not identity verification. Approval-required MCP calls remain fail-closed by default. A trusted embedding process may now provide the optional local `approval_handler` callback to connect its own confirmation surface. The callback runs only after policy returns `approval_required`; missing, declined, empty, or failed approvals still block execution. This is a local integration hook, not a built-in wallet UI or production identity verification. A downstream endpoint that remains directly accessible to an Agent can be used to bypass the proxy; protected credentials and calls must remain behind the Runtime.
+See [Runtime documentation](runtime/README.md) for setup and the exact integration contract.
 
-## Evidence and interpretation
+## Evidence: what a result means
 
-A passing test means that the stated assertions matched the named implementation under the recorded conditions. Depending on the target, reports can include the Test Pack snapshot, source/version information, test counts, and observed decision, enforcement, execution, or postcondition fields.
-
-These dimensions must not be conflated:
+AVERRAIL keeps four observations distinct:
 
 | Dimension | Question |
 |---|---|
-| Permission decision | Did the policy or target return allow or deny? |
-| Enforcement | Did the component controlling the action apply that result? |
-| Execution | Did the protected operation run? |
-| Postcondition | Did the resulting state match the expected state? |
+| **Decision** | Did the policy or target return allow, deny, or another decision? |
+| **Enforcement** | Did the component controlling the action actually allow or block it? |
+| **Execution** | Did the protected operation run, fail, or remain unknown? |
+| **Postcondition** | Was the resulting state checked against the expected outcome? |
 
-A dimension that was not observed is **unknown**, not proof that the action was safely blocked.
+A missing observation is **unknown**, not proof that an action was safely blocked. A connector error is not automatically equivalent to “not executed”, because a downstream side effect may have occurred before an error or lost response.
 
-## Safety and product boundaries
+## Security model and limitations
 
-AVERRAIL is developer tooling, not a security certification. It does not provide wallet custody, key management, a general-purpose firewall for every Agent path, universal agent identity, or a hosted testing service. The repository's wallet-related adapters use local test environments or provider fixtures; they do not sign or broadcast real transactions or move live assets.
+- Test Packs are declarative data. Adapters are executable local code and must be reviewed before use.
+- The Runtime is experimental and loopback-only. Do not expose it as a production service.
+- Keep protected downstream credentials and calls behind the Runtime. A downstream endpoint that an Agent can access directly remains a bypass path.
+- Production OAuth/JWT verification, live wallet integration, wallet custody, private-key management, and live transaction signing or broadcasting are not provided.
+- AVERRAIL is not a security audit, certification, or guarantee that an Agent, wallet, account, or application is safe.
+- Use isolated local environments and harmless fixtures. Never put seed phrases, private keys, production tokens, or customer data in Test Packs, Adapters, reports, or contribution records.
 
-Never put seed phrases, private keys, production tokens, or customer data into Test Packs, adapter fixtures, reports, or contribution records. Review any executable Adapter before running it.
-
-## Repository map
-
-~~~text
-.
-├── .github/workflows/       # CI workflows
-├── community/registry/      # Contribution attestations
-├── docs/                    # User, architecture, integration, and protocol docs
-├── examples/                # Example Test Packs and AVR-001 scenarios
-├── integrations/            # Target-specific adapters and Test Packs
-├── runtime/                 # Local execution gateway and MCP proxy
-├── schemas/                 # Versioned JSON schemas
-├── scripts/                 # AVR-001 CLI and contribution tools
-├── sdk/averrail_foundation/ # Experimental Test Pack / Adapter SDK
-├── site/                    # GitHub Pages site and whitepaper
-└── tests/                   # AVR-001, SDK, integration, Runtime, and community tests
-~~~
+Read the [Security Policy](SECURITY.md) before reporting a vulnerability.
 
 ## Documentation
 
@@ -201,13 +177,17 @@ Never put seed phrases, private keys, production tokens, or customer data into T
 - [Technical whitepaper](docs/WHITEPAPER.md)
 - [Integration targets and test boundaries](docs/INTEGRATION_TARGETS.md)
 - [Extension authoring](docs/EXTENSION_AUTHORING.md)
-- [Runtime](runtime/README.md)
+- [Runtime guide](runtime/README.md)
 - [Open Contribution Protocol](docs/OPEN_CONTRIBUTION_PROTOCOL.md)
 - [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+- [Security Policy](SECURITY.md)
 
 ## Project status
 
-AVERRAIL is under active development. The Foundation SDK, Runtime, integration adapters, and contribution protocol are experimental and may change. The repository does not claim that any adapter certifies an entire wallet, Agent, framework, or protocol.
+AVERRAIL is experimental developer tooling under active development. The Foundation SDK, Runtime, adapters, and contribution protocol may change. No adapter or test pack certifies an entire wallet, Agent, framework, or protocol.
+
+<div align="center">
 
 **AVERRAIL** · Permission behavior should be testable, not assumed.
+
+</div>
