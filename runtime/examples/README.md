@@ -23,7 +23,7 @@ In terminal 1, generate a one-off local credential and start the server:
 
 ```bash
 export AVERRAIL_DEMO_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-printf 'Copy this one-off token to terminal 2: %s\\n' "$AVERRAIL_DEMO_TOKEN"
+printf 'Copy this one-off token to terminal 2: %s\n' "$AVERRAIL_DEMO_TOKEN"
 PYTHONPATH=runtime python runtime/examples/serve_local_demo.py
 ```
 
