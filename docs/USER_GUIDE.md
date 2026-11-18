@@ -1,6 +1,6 @@
 # AVERRAIL — Developer User Guide
 
-This guide describes how to run the components that exist in the repository today. AVERRAIL is a collection of local developer tools and experimental components, not a single hosted service or a universal Agent security layer.
+This guide explains how to use AVERRAIL's test runner, Foundation SDK, integration adapters, Runtime, and contribution tools. For the quickest route from setup to a first permission test, begin with the [First Run guide](FIRST_RUN.md).
 
 ## 1. Choose what you want to run
 

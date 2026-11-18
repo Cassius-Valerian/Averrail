@@ -23,6 +23,8 @@ It contains two related, deliberately separate surfaces:
 
 A result applies only to the implementation, version, configuration, and observations recorded by that test. AVERRAIL is not a universal security product or certification.
 
+**New to AVERRAIL?** Start with the [First Run guide](docs/FIRST_RUN.md) for a guided setup, your first permission test, and an overview of the available test coverage.
+
 ## How it fits together
 
 ```text
@@ -72,6 +74,23 @@ The Test Pack Runner and the execution Runtime are independent components. Runni
 | Runtime MCP proxy | Operator-mapped tools, Runtime policy checks, and dispatch to an in-process MCP server | Protection when an Agent can bypass AVERRAIL and call the downstream service directly |
 
 See [Integration Targets](docs/INTEGRATION_TARGETS.md) for versions, scenarios, and limitations.
+
+## Automated test coverage
+
+The repository includes component-specific unit and conformance suites. The current integration packs define the following focused case coverage:
+
+| Test area | Cases | Focus |
+|---|---:|---|
+| AVR-001 baseline | 7 | Solidity permission-validation scenarios against the pinned MetaMask enforcer |
+| MetaMask Foundation adapter | 2 | Allowlisted and non-allowlisted target behavior |
+| Safe Allowance Module | 3 | Allowance enforcement in a local Hardhat EVM |
+| A2A receiver | 5 | Agent discovery, authentication, scope checks, and authorized dispatch |
+| MCP Streamable HTTP | 5 | Protected-resource metadata, bearer authentication, scope checks, and tool dispatch |
+| ERC-7715 provider adapter | 5 | Provider-method and response conformance against a local fixture |
+| Runtime MCP proxy | 5 | Mapped-tool dispatch, principal/scope enforcement, and blocked calls |
+| Runtime ERC-7715 bridge | 9 | Scope separation, request-bound approval, replay protection, and provider dispatch |
+
+The suites run in their respective GitHub Actions workflows and use pinned implementations or isolated local fixtures. The CI badge above tracks the main AVR-001 workflow; see [Integration Targets](docs/INTEGRATION_TARGETS.md) for exact versions and test boundaries.
 
 ## Get started
 
@@ -172,7 +191,8 @@ Read the [Security Policy](SECURITY.md) before reporting a vulnerability.
 
 ## Documentation
 
-- [First-run user guide](docs/USER_GUIDE.md)
+- [First Run guide](docs/FIRST_RUN.md)
+- [Developer user guide](docs/USER_GUIDE.md)
 - [Product architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Technical whitepaper](docs/WHITEPAPER.md)
 - [Integration targets and test boundaries](docs/INTEGRATION_TARGETS.md)
