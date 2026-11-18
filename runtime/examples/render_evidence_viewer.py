@@ -116,7 +116,7 @@ function updateStats() {
   const unknownExecutions = new Set(
     records
       .filter(r => valueAt(r,"observations","execution","") === "unknown")
-      .map(r => valueAt(r,"correlation","execution_id",valueAt(r,"record_id","id","")))
+      .map(r => r.correlation?.execution_id || r.record_id)
   );
   byId("total").textContent = records.length;
   byId("allowed").textContent = decisions.filter(r => valueAt(r,"observations","decision","") === "allow").length;
