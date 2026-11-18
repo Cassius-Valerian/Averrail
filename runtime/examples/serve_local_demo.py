@@ -1,9 +1,11 @@
-"""Run a harmless local AVERRAIL Runtime example.
+"""Run the harmless AVERRAIL Runtime sample used by sample_agent.py.
 
-This example registers only an echo-like in-process handler. It is not a wallet
-connector or an example of production credentials/identity provisioning.
+The Runtime exposes two in-process operations:
+- demo_echo: permitted for the sample Agent.
+- demo_admin_preview: registered but denied because the Agent lacks demo:admin.
+
+Neither operation accesses a wallet, network service, or external asset.
 """
-
 from __future__ import annotations
 
 import os
@@ -26,22 +28,37 @@ def main() -> None:
     evidence = SQLiteEvidenceStore("averrail-runtime-demo.sqlite3")
 
     def echo(arguments):
-        # Harmless local test action: it does not contact an external service.
+        # Harmless local operation: returns the supplied message without side effects.
         return {"received": dict(arguments)}
 
+    def admin_preview(arguments):
+        # Also harmless. Its registration lets the demo prove policy blocks
+        # a tool before its handler is called.
+        return {"preview": dict(arguments), "would_change_state": False}
+
     policy = PolicyEngine(
-        version="demo-policy-v1",
+        version="demo-policy-v2",
         rules=(
             ToolRule(
                 tool_name="demo_echo",
                 required_scopes=frozenset({"demo:echo"}),
                 allowed_principals=frozenset({"demo-agent"}),
             ),
+            ToolRule(
+                tool_name="demo_admin_preview",
+                required_scopes=frozenset({"demo:admin"}),
+                allowed_principals=frozenset({"demo-agent"}),
+            ),
         ),
     )
     gateway = ExecutionGateway(
         policy=policy,
-        connector=FunctionConnector({"demo_echo": echo}),
+        connector=FunctionConnector(
+            {
+                "demo_echo": echo,
+                "demo_admin_preview": admin_preview,
+            }
+        ),
         evidence=evidence,
         approvals=ApprovalManager(),
     )
