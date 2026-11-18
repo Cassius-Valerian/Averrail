@@ -66,8 +66,27 @@ class SampleAgentMCPFlowTests(unittest.IsolatedAsyncioTestCase):
                 ),
             ),
         )
+        # StreamableHTTPSessionManager has a one-shot lifespan. Keep this app
+        # running for both calls in the test instead of restarting it per call.
+        self._lifespan = self.app.router.lifespan_context(self.app)
+        await self._lifespan.__aenter__()
+        transport = httpx2.ASGITransport(app=self.app)
+        self.client = httpx2.AsyncClient(
+            transport=transport,
+            base_url=BASE_URL,
+            headers={
+                "Authorization": "Bearer sample-agent-test-token",
+                "MCP-Protocol-Version": PROTOCOL_VERSION,
+                "MCP-Method": "tools/call",
+                "MCP-Name": "averrail_execute",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+        )
 
     async def asyncTearDown(self) -> None:
+        await self.client.aclose()
+        await self._lifespan.__aexit__(None, None, None)
         self.evidence.close()
 
     async def _call(self, tool_name: str) -> dict:
@@ -91,22 +110,7 @@ class SampleAgentMCPFlowTests(unittest.IsolatedAsyncioTestCase):
                 },
             },
         }
-        headers = {
-            "Authorization": "Bearer sample-agent-test-token",
-            "MCP-Protocol-Version": PROTOCOL_VERSION,
-            "MCP-Method": "tools/call",
-            "MCP-Name": "averrail_execute",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        }
-        async with self.app.router.lifespan_context(self.app):
-            transport = httpx2.ASGITransport(app=self.app)
-            async with httpx2.AsyncClient(
-                transport=transport,
-                base_url=BASE_URL,
-                headers=headers,
-            ) as client:
-                response = await client.post("/mcp", json=request)
+        response = await self.client.post("/mcp", json=request)
         self.assertEqual(response.status_code, 200, response.text)
         rpc_result = response.json()["result"]
         tool_text = rpc_result["content"][0]["text"]
