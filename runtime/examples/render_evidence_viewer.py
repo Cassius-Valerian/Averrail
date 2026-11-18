@@ -110,10 +110,18 @@ const decisionClass = value => value === "allow" ? "pill allow" :
   value === "deny" ? "pill deny" :
   value === "approval_required" ? "pill pending" : "pill";
 function updateStats() {
+  const decisions = records.filter(r =>
+    ["decision","approval_required","approval_rejected"].includes(valueAt(r,"event","type",""))
+  );
+  const unknownExecutions = new Set(
+    records
+      .filter(r => valueAt(r,"observations","execution","") === "unknown")
+      .map(r => valueAt(r,"correlation","execution_id",valueAt(r,"record_id","id","")))
+  );
   byId("total").textContent = records.length;
-  byId("allowed").textContent = records.filter(r => valueAt(r,"observations","decision","") === "allow").length;
-  byId("blocked").textContent = records.filter(r => ["deny","approval_required"].includes(valueAt(r,"observations","decision",""))).length;
-  byId("unknown").textContent = records.filter(r => valueAt(r,"observations","execution","") === "unknown").length;
+  byId("allowed").textContent = decisions.filter(r => valueAt(r,"observations","decision","") === "allow").length;
+  byId("blocked").textContent = decisions.filter(r => ["deny","approval_required"].includes(valueAt(r,"observations","decision",""))).length;
+  byId("unknown").textContent = unknownExecutions.size;
 }
 function render() {
   const query = byId("search").value.trim().toLowerCase();
