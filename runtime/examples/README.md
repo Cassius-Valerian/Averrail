@@ -53,6 +53,16 @@ The Runtime writes event metadata to `averrail-runtime-demo.sqlite3` in the serv
 
 The denied call should have a `decision` event with reason `required_scope_missing` and execution status `not_started`. It must not create an `execution_started` event.
 
+To create a searchable, self-contained HTML report from the SQLite evidence:
+
+```bash
+PYTHONPATH=runtime python runtime/examples/render_evidence_viewer.py \
+  --database averrail-runtime-demo.sqlite3 \
+  --output reports/runtime-evidence.html
+```
+
+Open `reports/runtime-evidence.html` locally in a browser. The viewer supports text search, decision and execution filters, and expandable evidence-envelope details. It uses no external assets or network calls.
+
 ## Safety and scope
 
 This is a local integration demonstration, not a wallet connector or production identity system. Do not reuse the token in another environment, expose the listener to a network, or connect real wallets/assets. The example does not implement OAuth login or a browser approval UI.

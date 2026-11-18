@@ -113,6 +113,16 @@ It provides a local MCP-to-MCP proxy with operator-configured routes, explicit t
 
 Read the [Runtime guide](../runtime/README.md) before configuring it. The Runtime is experimental and loopback-only; keep downstream credentials behind it and do not expose it as a production service.
 
+After running the local MCP demo, you can generate a searchable evidence report:
+
+```bash
+PYTHONPATH=runtime python runtime/examples/render_evidence_viewer.py \
+  --database averrail-runtime-demo.sqlite3 \
+  --output reports/runtime-evidence.html
+```
+
+Open the HTML file locally to filter events and inspect their evidence envelopes. The viewer is self-contained and makes no network requests.
+
 ## 7. Keep results in context
 
 AVERRAIL separates four observations:

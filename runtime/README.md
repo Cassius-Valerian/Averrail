@@ -184,6 +184,18 @@ The export includes normalized decision, enforcement, execution, and postconditi
 
 The shared schema is `schemas/evidence-envelope-v0.1.schema.json`. SHA-256 values are integrity references only; the envelopes are not signed attestations or security certifications.
 
+## Local HTML Evidence Viewer
+
+After running the [Sample Agent demo](examples/README.md), render its SQLite audit events as a self-contained HTML file:
+
+    PYTHONPATH=runtime python runtime/examples/render_evidence_viewer.py \
+      --database averrail-runtime-demo.sqlite3 \
+      --output reports/runtime-evidence.html
+
+Open the generated file locally. It supports text search, decision and execution filters, event expansion, and inspection of the complete evidence envelope. The page has no external assets, network requests, hosted service, or JavaScript dependencies. Dynamic evidence values are inserted as text rather than interpreted as HTML.
+
+The HTML is a local inspection aid, not a signed attestation or security certification. It displays the recorded observations and their limitations without treating unknown execution as proof of non-execution.
+
 ## Current security limits
 
 - The Runtime ingress is loopback-only.
