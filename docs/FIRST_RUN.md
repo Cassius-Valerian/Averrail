@@ -88,7 +88,7 @@ AVERRAIL includes test packs for named permission boundaries across several Agen
 | **Runtime MCP proxy** | Five self-conformance cases for mapped-tool dispatch, principal/scope checks, and blocked calls |
 | **Runtime ERC-7715 bridge** | Nine self-conformance cases for read/request/revoke scopes, approval binding, replay denial, and provider dispatch |
 
-These suites are defined in the repository's CI workflows and integration Test Packs. The latest CI run on `main` also completed successfully. Open [Integration Targets](INTEGRATION_TARGETS.md) for the exact versions, cases, and evidence boundaries.
+These suites are defined in the repository's CI workflows and integration Test Packs. The CI badge on the [README](../README.md) reports the main AVR-001 workflow; open [Integration Targets](INTEGRATION_TARGETS.md) for exact versions, cases, and evidence boundaries.
 
 ## 5. Run a specific component
 
