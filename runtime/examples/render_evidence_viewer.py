@@ -146,8 +146,6 @@ function render() {
     details.append(summary);
     const body = make("div","event-body");
     const metadata = make("p","reason",
-      valueAt(record,"occurred_at_utc","", "") === "" ?
-      (record.occurred_at_utc || "") :
       (record.occurred_at_utc || "") +
       " · " + valueAt(record,"subject","principal_id") +
       " · " + valueAt(record,"event","reason"));
