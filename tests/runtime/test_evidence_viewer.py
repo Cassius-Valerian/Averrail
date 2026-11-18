@@ -88,7 +88,7 @@ class EvidenceViewerTests(unittest.TestCase):
             self.assertIn("demo_admin_preview", html)
             self.assertIn("required_scope_missing", html)
             self.assertIn("unknown", html)
-            self.assertIn("No network", html) if "No network" in html else self.assertIn("NO NETWORK", html)
+            self.assertIn("NO NETWORK", html)
 
     def test_missing_database_is_not_silently_created(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
