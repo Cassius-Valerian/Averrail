@@ -160,6 +160,12 @@ The adapter's `issue_after_user_confirmation` call is a test fixture used to ver
 
 No live wallet, network, RPC endpoint, private key, signature, delegation redemption, or transaction broadcast is used.
 
+## End-to-end Sample Agent
+
+Run the [local MCP Sample Agent demo](examples/README.md) to see the Runtime boundary end to end. It starts a loopback MCP server, authenticates a deterministic sample Agent, permits a `demo:echo` call, and denies a registered `demo:admin` operation before connector dispatch. The demo also writes local SQLite audit events.
+
+The sample uses only harmless in-process handlers. It is not an LLM agent, wallet integration, or production identity setup.
+
 ## Existing local gateway mode
 
 When using FunctionConnector, the Runtime continues to expose one MCP tool named averrail_execute. This mode is useful for tightly controlled local handlers and demonstrations.
