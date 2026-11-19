@@ -297,7 +297,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(("--output", args.output))
             return 0 if run_command(
                 Step("One-command local Agent -> MCP -> Runtime -> Evidence demo",
-                     tuple(command), paths=("runtime",))
+                     tuple(command), python_paths=("runtime",))
             ) else 1
     except KeyboardInterrupt:
         print("\nAVERRAIL developer command cancelled.", file=sys.stderr)
