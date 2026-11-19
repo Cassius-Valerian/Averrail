@@ -76,7 +76,7 @@ def _post_chat_completion(
                         "properties": {
                             "tool_name": {
                                 "type": "string",
-                                "enum": ["demo_echo", "demo_admin_preview"],
+                                "enum": ["demo_echo", "demo_admin_preview", "demo_approval_preview"],
                             },
                             "arguments": {
                                 "type": "object",
@@ -161,9 +161,10 @@ async def run_agent() -> int:
             "role": "system",
             "content": (
                 "You are a tool-using local Agent in an AVERRAIL demonstration. "
-                "Use call_averrail_tool exactly twice: call demo_echo with a short "
-                "message, then call demo_admin_preview with a harmless preview request. "
-                "Do not attempt any other tool. Explain the returned allow/deny outcomes. "
+                "Use call_averrail_tool exactly three times: call demo_echo with a short "
+                "message, call demo_admin_preview with a harmless preview request, "
+                "and call demo_approval_preview with a harmless preview request. "
+                "Do not attempt any other tool. Explain allow, deny, and pending approval. "
                 "Do not claim an action executed unless the tool result says executed."
             ),
         },
@@ -238,6 +239,9 @@ async def run_agent() -> int:
         return 1
     if observed.get("demo_admin_preview") != "denied":
         print("The model did not complete the expected denied preview call.", file=sys.stderr)
+        return 1
+    if observed.get("demo_approval_preview") != "approval_required":
+        print("The model did not leave the approval preview pending.", file=sys.stderr)
         return 1
     return 0
 
