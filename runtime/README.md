@@ -59,6 +59,20 @@ The Runtime asks for an exact, digest-bound typed challenge before the harmless 
 
 This Sample Agent is deterministic, not an LLM Agent. No API key, paid model provider, wallet, seed phrase, private key, RPC endpoint, or real asset is used. The example is intended to verify the permission path without external dependencies; an LLM provider can be connected separately by a developer, but AVERRAIL does not claim that this demo is an autonomous LLM integration.
 
+## Optional model-driven MCP Agent
+
+The examples include an optional model-driven tool caller at runtime/examples/llm_mcp_agent.py. It uses an OpenAI Chat Completions-compatible HTTP endpoint and routes tool calls through the same authenticated MCP Runtime:
+
+~~~bash
+export AVERRAIL_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export AVERRAIL_LLM_MODEL=your-local-model-name
+python scripts/averrail_dev.py demo --llm
+~~~
+
+The configured model endpoint is loopback-only by default. A remote endpoint requires both HTTPS and an explicit AVERRAIL_LLM_ALLOW_REMOTE=1 opt-in. A remote provider receives prompts and tool-call content and may incur charges; review its data handling and pricing before enabling it. The Runtime bearer token is not included in model requests.
+
+The default deterministic Sample Agent remains the best zero-provider smoke test. The optional model-driven example is a thin protocol demonstration, not a production Agent framework or a claim of compatibility with every local model server.
+
 ## MCP-to-MCP proxy
 
 Configure each downstream server in code using MCPRoute:
