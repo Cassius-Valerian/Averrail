@@ -1,8 +1,8 @@
-"""A deterministic sample Agent calling AVERRAIL over MCP Streamable HTTP.
+"""A deterministic sample MCP Agent for the local AVERRAIL Runtime demo.
 
-This is an integration example, not an LLM agent. It demonstrates that the
-same authenticated principal can execute an allowed tool and is denied a
-registered tool whose required scope it does not possess.
+This intentionally is not an LLM. It makes fixed harmless requests so the
+policy, approval, denial, and evidence paths are reproducible without an API
+key, paid provider, wallet, or network dependency beyond loopback MCP.
 """
 from __future__ import annotations
 
@@ -33,13 +33,19 @@ def _decode_gateway_result(result: Any) -> dict[str, Any]:
 async def run_agent() -> int:
     token = os.environ.get("AVERRAIL_DEMO_TOKEN")
     if not token:
-        print("Set AVERRAIL_DEMO_TOKEN to the same local demo token used by the server.", file=sys.stderr)
+        print("The local demo runner must provision AVERRAIL_DEMO_TOKEN.", file=sys.stderr)
         return 2
 
     url = os.environ.get("AVERRAIL_DEMO_URL", "http://127.0.0.1:8765/mcp")
+    approval_expected = os.environ.get("AVERRAIL_EXPECT_APPROVAL_EXECUTION") == "1"
     expected = (
         ("demo_echo", {"message": "hello from the sample Agent"}, "executed"),
         ("demo_admin_preview", {"operation": "sample"}, "denied"),
+        (
+            "demo_approval_preview",
+            {"operation": "preview-only"},
+            "executed" if approval_expected else "approval_required",
+        ),
     )
 
     timeout = httpx2.Timeout(30, read=300)
