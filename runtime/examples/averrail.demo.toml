@@ -1,0 +1,26 @@
+# AVERRAIL local Runtime demo policy.
+# The Sample Agent has demo:echo and demo:approval, but not demo:admin.
+# Unlisted tools are denied by the Policy Engine.
+
+[runtime]
+version = "sample-policy-v1"
+max_argument_bytes = 65536
+
+[[tools]]
+tool_name = "demo_echo"
+required_scopes = ["demo:echo"]
+allowed_principals = ["sample-agent"]
+enabled = true
+
+[[tools]]
+tool_name = "demo_admin_preview"
+required_scopes = ["demo:admin"]
+allowed_principals = ["sample-agent"]
+enabled = true
+
+[[tools]]
+tool_name = "demo_approval_preview"
+required_scopes = ["demo:approval"]
+allowed_principals = ["sample-agent"]
+approval_required = true
+enabled = true
