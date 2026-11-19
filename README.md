@@ -57,7 +57,7 @@ The Test Pack Runner and the execution Runtime are independent components. Runni
 | **AVR-001** | Foundry conformance tests for MetaMask Delegation Framework's `AllowedTargetsEnforcer` at upstream ref `v1.3.0` | Seven baseline Solidity cases; tests permission validation, not transaction execution |
 | **Guided CLI** | Quick demo, guided two-address allow/deny test, and baseline suite | Builds bounded scenario input locally; no JSON authoring required for the guided path |
 | **Foundation SDK** | Declarative Test Packs, explicit Python Adapter contract, schema validation, shared runner, and JSON evidence | Experimental v0.1 authoring contract; not a stable plugin ABI or an Adapter sandbox |
-| **Local Runtime** | Deterministic policy, principal and scope checks, request-bound one-use approvals, execution gateway, local audit events, and MCP-to-MCP proxy | Experimental v0.2; loopback-only ingress; no production identity provider or live wallet connection |
+| **Local Runtime** | Deterministic policy, strict TOML configuration, principal/scope checks, request-bound one-use approvals, MCP proxy, and local evidence | Experimental v0.2; loopback-only; no production identity provider or live wallet connection |
 | **Provider bridge** | Experimental ERC-7715 permission-method bridge with scope checks and approval binding | Tested against an in-memory provider fixture; no browser wallet, wallet-side enforcement, or on-chain transaction execution |
 | **Integration Test Packs** | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715, Runtime ERC-7715, and Runtime MCP proxy | Each pack tests only its documented boundary; several use local fixtures |
 | **Contribution tooling** | Attestation schemas, portable contributor IDs, passport export, validation, and SHA-256 manifest checks | Structural validation and integrity checks; not identity verification or signed authorship |
@@ -149,6 +149,21 @@ python3 scripts/averrail_dev.py install --suite all
 ```
 
 The install command manages Python packages only. Git, Foundry, Node.js, and pnpm are separate system prerequisites. The diagnostic and test commands report missing requirements rather than silently skipping a requested suite. Test reports are written under `reports/dev/`.
+
+### Run the local Agent-to-Runtime demo
+
+~~~bash
+python3 scripts/averrail_dev.py install --suite runtime
+python3 scripts/averrail_dev.py demo
+~~~
+
+The one-command demo starts a loopback MCP Runtime, runs a deterministic Sample Agent through allow/deny/approval-required cases, verifies the local evidence sequence, and generates an offline HTML viewer. For a typed local approval challenge:
+
+~~~bash
+python3 scripts/averrail_dev.py demo --interactive-approval
+~~~
+
+This is a reproducible MCP integration example, not an LLM Agent or real wallet integration. See the [Runtime guide](runtime/README.md) for scope and limitations.
 
 ## Local Runtime
 
