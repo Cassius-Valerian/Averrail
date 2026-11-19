@@ -1,13 +1,6 @@
 # Local Runtime demo
 
-This example is a complete, harmless MCP round trip through the AVERRAIL Runtime.
-
-It starts a loopback-only MCP server with two registered in-process operations:
-
-- `demo_echo` requires `demo:echo`. The sample Agent has this scope, so the Runtime permits the call.
-- `demo_admin_preview` requires `demo:admin`. The same Agent does not have this scope, so the Runtime denies the call before invoking the handler.
-
-The sample Agent is a deterministic MCP client, not an LLM. No wallet, private key, live funds, external RPC, or production credential is involved.
+Run the complete Agent → MCP → Runtime → deterministic policy → evidence path with one command. The demo uses a deterministic MCP client, not an LLM, so it needs no API key, provider account, wallet, private key, remote service, or paid API.
 
 ## 1. Install the local dependencies
 
@@ -17,52 +10,65 @@ From the repository root:
 python -m pip install -r runtime/requirements.txt
 ```
 
-## 2. Start the Runtime
-
-In terminal 1, generate a one-off local credential and start the server:
+## 2. Run the full demo
 
 ```bash
-export AVERRAIL_DEMO_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-printf 'Copy this one-off token to terminal 2: %s\n' "$AVERRAIL_DEMO_TOKEN"
-PYTHONPATH=runtime python runtime/examples/serve_local_demo.py
+python scripts/averrail_dev.py demo
 ```
 
-Keep the server running. It binds to `127.0.0.1:8765` only.
+The launcher chooses an available loopback port, generates a one-run random bearer credential without printing it, starts the Runtime, runs the Sample Agent, stops the server, verifies the SQLite event sequence, and writes a standalone HTML evidence viewer. Existing evidence files are never overwritten; every default run gets a timestamped output.
 
-## 3. Run the sample Agent
-
-In terminal 2, paste the one-off token printed by terminal 1:
-
-```bash
-export AVERRAIL_DEMO_TOKEN='paste-the-one-off-token-here'
-PYTHONPATH=runtime python runtime/examples/sample_agent.py
-```
-
-Expected result:
+Expected Agent observations:
 
 ```text
 [PASS] demo_echo: executed (policy_allowed)
 [PASS] demo_admin_preview: denied (required_scope_missing)
+[PASS] demo_approval_preview: approval_required (user_approval_required)
 ```
 
-The agent calls the MCP tool `averrail_execute` twice. AVERRAIL authenticates the local bearer credential, derives the principal and scopes from that credential, evaluates each tool call against the deterministic policy, and dispatches only the permitted operation.
+The three tools demonstrate distinct policy outcomes:
 
-## 4. Inspect the local audit events
+- `demo_echo` is allowed for the sample principal and reaches its harmless local handler.
+- `demo_admin_preview` is denied because the authenticated principal lacks `demo:admin`; its handler is not invoked.
+- `demo_approval_preview` remains blocked pending explicit approval. It is not dispatched by the default non-interactive run.
 
-The Runtime writes event metadata to `averrail-runtime-demo.sqlite3` in the server's working directory. It records decision and execution lifecycle events, request hashes, policy version, and correlation IDs. It does not persist raw tool arguments or bearer tokens.
+The policy is loaded from [averrail.demo.toml](averrail.demo.toml), not hard-coded in the server. Unknown TOML keys, invalid types, duplicate tools, empty allowlists, and malformed scope arrays cause startup to fail rather than being silently ignored.
 
-The denied call should have a `decision` event with reason `required_scope_missing` and execution status `not_started`. It must not create an `execution_started` event.
+## 3. Exercise explicit approval
 
-To create a searchable, self-contained HTML report from the SQLite evidence:
+To run the same demo with an approval prompt in the trusted local Runtime process:
 
 ```bash
-PYTHONPATH=runtime python runtime/examples/render_evidence_viewer.py \
-  --database averrail-runtime-demo.sqlite3 \
-  --output reports/runtime-evidence.html
+python scripts/averrail_dev.py demo --interactive-approval
 ```
 
-Open `reports/runtime-evidence.html` locally in a browser. The viewer supports text search, decision and execution filters, and expandable evidence-envelope details. It uses no external assets or network calls.
+The Runtime displays the full request, authenticated principal, scopes, policy version, and request digest. Read the details and type the exact `APPROVE <digest-prefix>` challenge shown by the local process. A mismatch or end-of-input issues no token; the operation remains blocked. Approval is bound to the canonical request and can be consumed only once.
+
+The approved handler is still a harmless in-memory preview with no state-changing effect. The challenge is an accidental-action barrier, not identity proof or a production approval UI.
+
+## 4. Inspect the generated evidence
+
+The command prints the exact SQLite and HTML paths. The SQLite store records lifecycle metadata, request hashes, policy version, and execution correlation IDs, but not raw tool arguments or bearer tokens. The runner verifies that denied and pending calls never produced an `execution_started` event before it renders the offline HTML viewer.
+
+Open the generated `.html` file locally. It supports search, decision filters, execution filters, and expandable evidence envelopes. It makes no network requests and uses no external assets.
+
+You can also run the server and Agent separately for development:
+
+```bash
+export AVERRAIL_DEMO_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+PYTHONPATH=runtime python runtime/examples/serve_local_demo.py
+```
+
+In a second terminal, pass the same one-off token as `AVERRAIL_DEMO_TOKEN` and run:
+
+```bash
+PYTHONPATH=runtime python runtime/examples/sample_agent.py
+```
+
+The one-command runner is preferred because it automates ephemeral token handling and checks the resulting evidence.
 
 ## Safety and scope
 
-This is a local integration demonstration, not a wallet connector or production identity system. Do not reuse the token in another environment, expose the listener to a network, or connect real wallets/assets. The example does not implement OAuth login or a browser approval UI.
+This is a local integration demonstration, not a wallet connector, production identity system, or live LLM Agent. It binds only to `127.0.0.1`, uses a random ephemeral demo credential, and makes only harmless in-memory calls. It does not use real wallets, private keys, seed phrases, live funds, external RPC, mainnet, or a paid LLM provider.
+
+The local Runtime is experimental. An Agent that has a separate direct path to a protected downstream service can bypass a proxy-only policy layer. Do not expose this demo listener to a network or reuse its credential.
