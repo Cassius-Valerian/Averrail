@@ -1,0 +1,195 @@
+"""Launch the complete local AVERRAIL Runtime demo with one command.
+
+The orchestrator creates a one-run local credential, starts the loopback MCP
+server, runs the deterministic Sample Agent, verifies SQLite evidence, and
+renders the offline HTML viewer. No wallet, remote endpoint, LLM provider,
+paid API, real credential, or on-chain asset is used.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import secrets
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PORT = 8765
+
+
+def _wait_for_server(process: subprocess.Popen, port: int, timeout: float = 15.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            return False
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.25):
+                return True
+        except OSError:
+            time.sleep(0.1)
+    return False
+
+
+def _verify_evidence(database: Path, approved: bool) -> None:
+    with sqlite3.connect(database) as connection:
+        rows = connection.execute(
+            """
+            SELECT event_type, tool_name, decision, execution_status, reason
+            FROM runtime_events
+            ORDER BY sequence
+            """
+        ).fetchall()
+
+    def has(tool: str, event: str, decision: str, status: str) -> bool:
+        return any(
+            row[0] == event and row[1] == tool and row[2] == decision and row[3] == status
+            for row in rows
+        )
+
+    required = [
+        ("demo_echo", "execution_finished", "allow", "executed"),
+        ("demo_admin_preview", "decision", "deny", "not_started"),
+    ]
+    if approved:
+        required.append(("demo_approval_preview", "execution_finished", "allow", "executed"))
+    else:
+        required.append(("demo_approval_preview", "approval_required", "approval_required", "not_started"))
+
+    missing = [item for item in required if not has(*item)]
+    if missing:
+        raise RuntimeError(f"Runtime evidence did not contain required observations: {missing}")
+
+    # A denied or pending operation must never have a corresponding dispatch event.
+    forbidden_dispatches = [
+        row for row in rows
+        if row[1] == "demo_admin_preview" and row[0] == "execution_started"
+    ]
+    if forbidden_dispatches:
+        raise RuntimeError("The denied admin preview unexpectedly reached connector dispatch")
+    if not approved and any(
+        row[1] == "demo_approval_preview" and row[0] == "execution_started"
+        for row in rows
+    ):
+        raise RuntimeError("The pending approval request unexpectedly reached connector dispatch")
+
+
+def _run(args: argparse.Namespace) -> int:
+    port = args.port
+    if not 1 <= port <= 65535:
+        print("ERROR: --port must be between 1 and 65535.", file=sys.stderr)
+        return 2
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    demo_dir = ROOT / "reports" / "runtime-demo"
+    database = (args.database or demo_dir / f"runtime-{stamp}.sqlite3").expanduser()
+    output = (args.output or demo_dir / f"runtime-{stamp}.html").expanduser()
+    database = database.resolve()
+    output = output.resolve()
+
+    if database.exists():
+        print(f"ERROR: refusing to reuse an existing evidence database: {database}", file=sys.stderr)
+        return 2
+    if output.exists():
+        print(f"ERROR: refusing to overwrite an existing evidence report: {output}", file=sys.stderr)
+        return 2
+
+    database.parent.mkdir(parents=True, exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    token = secrets.token_urlsafe(48)
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = str(ROOT / "runtime") + os.pathsep + environment.get("PYTHONPATH", "")
+    environment["AVERRAIL_DEMO_TOKEN"] = token
+    environment["AVERRAIL_DEMO_PORT"] = str(port)
+    environment["AVERRAIL_DEMO_URL"] = f"http://127.0.0.1:{port}/mcp"
+    environment["AVERRAIL_DEMO_DATABASE"] = str(database)
+    environment["AVERRAIL_EXPECT_APPROVAL_EXECUTION"] = "1" if args.interactive_approval else "0"
+    if args.interactive_approval:
+        environment["AVERRAIL_DEMO_INTERACTIVE_APPROVAL"] = "1"
+    else:
+        environment.pop("AVERRAIL_DEMO_INTERACTIVE_APPROVAL", None)
+
+    server_command = [sys.executable, str(ROOT / "runtime/examples/serve_local_demo.py")]
+    agent_command = [sys.executable, str(ROOT / "runtime/examples/sample_agent.py")]
+    server: subprocess.Popen | None = None
+    success = False
+    try:
+        server = subprocess.Popen(server_command, cwd=ROOT, env=environment)
+        if not _wait_for_server(server, port):
+            raise RuntimeError("The local MCP Runtime did not become ready on 127.0.0.1.")
+        print("\nAVERRAIL local Runtime is ready at " + environment["AVERRAIL_DEMO_URL"])
+        print("The Agent credential is ephemeral and is not printed or written to evidence.")
+        if args.interactive_approval:
+            print("\nAn approval prompt will appear for demo_approval_preview.")
+            print("Review the request and type the exact challenge to approve the harmless in-memory preview.")
+        result = subprocess.run(agent_command, cwd=ROOT, env=environment, check=False)
+        if result.returncode != 0:
+            return result.returncode
+
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
+        server = None
+
+        _verify_evidence(database, args.interactive_approval)
+        viewer_command = [
+            sys.executable,
+            str(ROOT / "runtime/examples/render_evidence_viewer.py"),
+            "--database", str(database),
+            "--output", str(output),
+        ]
+        viewer_result = subprocess.run(viewer_command, cwd=ROOT, env=environment, check=False)
+        if viewer_result.returncode != 0:
+            return viewer_result.returncode
+
+        print("\nVerified evidence:")
+        print(f"  SQLite: {database}")
+        print(f"  HTML:   {output}")
+        print("Denied and pending calls were verified not to reach connector dispatch.")
+        print("This demo uses a deterministic MCP client, not an LLM Agent or wallet.")
+        success = True
+        return 0
+    except (OSError, RuntimeError, sqlite3.Error) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        if server is not None and server.poll() is None:
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait(timeout=5)
+        if not success:
+            print(f"Partial local evidence, if any, remains at: {database}", file=sys.stderr)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Run the complete local AVERRAIL Agent → MCP → Runtime → policy → evidence demo."
+    )
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="loopback port (default: 8765)")
+    parser.add_argument("--database", type=Path, help="new SQLite evidence path; existing files are never overwritten")
+    parser.add_argument("--output", type=Path, help="new offline HTML evidence path; existing files are never overwritten")
+    parser.add_argument(
+        "--interactive-approval",
+        action="store_true",
+        help="show the trusted local approval challenge and require a typed confirmation",
+    )
+    return parser
+
+
+def main() -> int:
+    return _run(build_parser().parse_args())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
