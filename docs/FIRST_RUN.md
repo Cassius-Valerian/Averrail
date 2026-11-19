@@ -135,6 +135,18 @@ The Sample Agent is deterministic, not an LLM Agent. The demo proves a local MCP
 
 The command prints the generated SQLite database and HTML viewer paths. Open the HTML file locally; it is self-contained and makes no network requests. The SQLite store records lifecycle metadata, request hashes, and correlation IDs, not raw tool arguments or bearer tokens.
 
+### Optional: use a local model as the Agent
+
+For a model-driven tool-call example, configure an already-running OpenAI-compatible local model endpoint and run:
+
+~~~bash
+export AVERRAIL_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export AVERRAIL_LLM_MODEL=your-local-model-name
+python scripts/averrail_dev.py demo --llm
+~~~
+
+This is optional; no paid API or model account is required by the default walkthrough. The endpoint is loopback-only unless you explicitly enable a remote HTTPS provider with AVERRAIL_LLM_ALLOW_REMOTE=1. Remote providers receive prompt and tool-call content and may charge fees. The Runtime credential is never sent to the model server.
+
 ## 7. Keep results in context
 
 AVERRAIL separates four observations:
