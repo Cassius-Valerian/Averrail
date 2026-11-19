@@ -257,6 +257,9 @@ def build_parser() -> argparse.ArgumentParser:
                       help="use an available loopback port (default: choose one automatically)")
     demo.add_argument("--database", help="new SQLite evidence path; existing files are never overwritten")
     demo.add_argument("--output", help="new offline HTML evidence path; existing files are never overwritten")
+    demo.add_argument("--llm", action="store_true",
+                      help="use a local OpenAI-compatible model endpoint instead of the deterministic client")
+    demo.add_argument("--model", help="model name served by AVERRAIL_LLM_BASE_URL")
     return parser
 
 
@@ -291,6 +294,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             command = [PYTHON, "runtime/examples/run_local_demo.py", "--port", str(args.port)]
             if args.interactive_approval:
                 command.append("--interactive-approval")
+            if args.llm:
+                command.append("--llm")
+            if args.model:
+                command.extend(("--model", args.model))
             if args.database:
                 command.extend(("--database", args.database))
             if args.output:
