@@ -46,6 +46,10 @@ python3 scripts/averrail_dev.py demo
 
 The demo uses only loopback services and harmless in-memory handlers. It does not need a wallet, private key, seed phrase, production credential, paid API, or real asset.
 
+## Optional local-model Agent
+
+An optional example uses an OpenAI-compatible local model endpoint to choose MCP tool calls, which are then checked by AVERRAIL Runtime. It is not required for the deterministic, no-model quick start. Remote model endpoints are disabled unless explicitly opted into over HTTPS.
+
 ## Documentation
 
 - [First Run](FIRST_RUN.md)
