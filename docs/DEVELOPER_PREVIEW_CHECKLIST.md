@@ -48,6 +48,7 @@ The following limitations must remain visible in release notes and documentation
 - Local credentials are provisioned by the embedding process; there is no production OAuth/JWT identity provider.
 - Safe Allowance Module tests exercise a pinned contract implementation on a local Hardhat EVM. They do not connect Runtime to a deployed Safe or test a user's Safe account.
 - ERC-7715 Runtime tests use an in-memory provider fixture. They do not connect a browser wallet, verify wallet-side enforcement, or broadcast transactions.
+- The default Sample Agent is a deterministic MCP client. There is also an optional model-driven MCP sample for a local OpenAI-compatible endpoint; it is not a production Agent framework and no hosted provider is bundled.
 - The Sample Agent is a deterministic MCP client, not an autonomous LLM Agent.
 - Evidence is local audit metadata, not a signed or tamper-proof attestation.
 
