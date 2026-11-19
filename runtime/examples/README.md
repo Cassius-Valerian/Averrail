@@ -67,6 +67,22 @@ PYTHONPATH=runtime python runtime/examples/sample_agent.py
 
 The one-command runner is preferred because it automates ephemeral token handling and checks the resulting evidence.
 
+## 5. Optional model-driven Agent
+
+A second example can let a local OpenAI-compatible model decide which tools to call, then route those tool calls through the same AVERRAIL MCP Runtime:
+
+~~~bash
+export AVERRAIL_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export AVERRAIL_LLM_MODEL=your-local-model-name
+python scripts/averrail_dev.py demo --llm
+~~~
+
+The endpoint and model name above are examples; configure them to match a local inference server you already operate. The Agent requests three harmless calls: echo, an admin preview that should be denied, and a preview that should remain pending approval. It checks the actual Runtime responses.
+
+No paid provider is bundled or required. The default endpoint must be loopback. A remote model endpoint is rejected unless you explicitly set AVERRAIL_LLM_ALLOW_REMOTE=1 and use HTTPS. For a remote endpoint, prompts and tool-call content leave the device and the provider may charge you; check its privacy and pricing terms before opting in. The AVERRAIL Runtime bearer token is sent only to the local Runtime, never to the model endpoint.
+
+This optional example uses the OpenAI Chat Completions-compatible request/response shape and does not install an OpenAI SDK. It is a model-driven tool-calling demonstration, not a supported production Agent framework. Do not combine --llm with --interactive-approval in this demo version.
+
 ## Safety and scope
 
 This is a local integration demonstration, not a wallet connector, production identity system, or live LLM Agent. It binds only to `127.0.0.1`, uses a random ephemeral demo credential, and makes only harmless in-memory calls. It does not use real wallets, private keys, seed phrases, live funds, external RPC, mainnet, or a paid LLM provider.
