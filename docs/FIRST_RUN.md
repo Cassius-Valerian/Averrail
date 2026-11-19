@@ -107,21 +107,45 @@ Run `doctor` first if you are unsure which prerequisites are available. Some sui
 
 ## 6. Try the local Runtime
 
-The Runtime is a separate component for developers who want to experiment with mediated Agent-to-tool calls.
+The Runtime is a separate experimental component for mediated Agent-to-tool calls. It includes a local MCP-to-MCP proxy, deterministic policy checks, single-use approval primitives, and local evidence storage.
 
-It provides a local MCP-to-MCP proxy with operator-configured routes, explicit tool mappings, deterministic policy checks, approval hooks, and local audit events. Its tests exercise policy decisions and downstream dispatch against local fixtures.
-
-Read the [Runtime guide](../runtime/README.md) before configuring it. The Runtime is experimental and loopback-only; keep downstream credentials behind it and do not expose it as a production service.
-
-After running the local MCP demo, you can generate a searchable evidence report:
+Install the optional local dependencies and run the complete walkthrough:
 
 ```bash
-PYTHONPATH=runtime python runtime/examples/render_evidence_viewer.py \
-  --database averrail-runtime-demo.sqlite3 \
-  --output reports/runtime-evidence.html
+python -m pip install -r runtime/requirements.txt
+python scripts/averrail_dev.py demo
 ```
 
-Open the HTML file locally to filter events and inspect their evidence envelopes. The viewer is self-contained and makes no network requests.
+This one-command demo creates an ephemeral local credential, starts the Runtime on an available loopback port, runs the deterministic Sample Agent over MCP, verifies the policy/evidence sequence, shuts down the server, and creates a standalone HTML evidence viewer. It does not need an LLM API key, a wallet, a private key, or a paid service.
+
+Expected results include:
+- an authorized `demo_echo` call executed;
+- a `demo_admin_preview` call denied for insufficient scope and not dispatched;
+- a `demo_approval_preview` call held at `approval_required` and not dispatched.
+
+To test the explicit trusted local approval prompt:
+
+```bash
+python scripts/averrail_dev.py demo --interactive-approval
+```
+
+Review the full request displayed by the trusted local process and type the exact challenge to approve the harmless in-memory preview. No token is issued if confirmation is absent or incorrect.
+
+The Sample Agent is deterministic, not an LLM Agent. The demo proves a local MCP integration path and must not be described as a production autonomous-agent deployment. The Runtime itself remains experimental and loopback-only; read the [Runtime guide](../runtime/README.md) before adapting it.
+
+The command prints the generated SQLite database and HTML viewer paths. Open the HTML file locally; it is self-contained and makes no network requests. The SQLite store records lifecycle metadata, request hashes, and correlation IDs, not raw tool arguments or bearer tokens.
+
+### Optional: use a local model as the Agent
+
+For a model-driven tool-call example, configure an already-running OpenAI-compatible local model endpoint and run:
+
+~~~bash
+export AVERRAIL_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export AVERRAIL_LLM_MODEL=your-local-model-name
+python scripts/averrail_dev.py demo --llm
+~~~
+
+This is optional; no paid API or model account is required by the default walkthrough. The endpoint is loopback-only unless you explicitly enable a remote HTTPS provider with AVERRAIL_LLM_ALLOW_REMOTE=1. Remote providers receive prompt and tool-call content and may charge fees. The Runtime credential is never sent to the model server.
 
 ## 7. Keep results in context
 

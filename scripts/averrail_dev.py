@@ -250,6 +250,16 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--suite", choices=("runtime", "a2a", "mcp", "all"), default="all")
     test = commands.add_parser("test", help="run tests by component")
     test.add_argument("--suite", choices=(*SUITES, "all"), default="core")
+    demo = commands.add_parser("demo", help="run the complete local Agent-to-Runtime walkthrough")
+    demo.add_argument("--interactive-approval", action="store_true",
+                      help="require a typed local approval challenge for the harmless preview tool")
+    demo.add_argument("--port", type=int, default=0,
+                      help="use an available loopback port (default: choose one automatically)")
+    demo.add_argument("--database", help="new SQLite evidence path; existing files are never overwritten")
+    demo.add_argument("--output", help="new offline HTML evidence path; existing files are never overwritten")
+    demo.add_argument("--llm", action="store_true",
+                      help="use a local OpenAI-compatible model endpoint instead of the deterministic client")
+    demo.add_argument("--model", help="model name served by AVERRAIL_LLM_BASE_URL")
     return parser
 
 
@@ -274,6 +284,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 1
             print("\nAll requested AVERRAIL suites passed.", flush=True)
             return 0
+        if args.command == "demo":
+            missing = check_prerequisites("runtime")
+            if missing:
+                print("\nCannot run the Runtime demo:", file=sys.stderr)
+                for item in missing:
+                    print("  - " + item, file=sys.stderr)
+                return 1
+            command = [PYTHON, "runtime/examples/run_local_demo.py", "--port", str(args.port)]
+            if args.interactive_approval:
+                command.append("--interactive-approval")
+            if args.llm:
+                command.append("--llm")
+            if args.model:
+                command.extend(("--model", args.model))
+            if args.database:
+                command.extend(("--database", args.database))
+            if args.output:
+                command.extend(("--output", args.output))
+            return 0 if run_command(
+                Step("One-command local Agent -> MCP -> Runtime -> Evidence demo",
+                     tuple(command), python_paths=("runtime",))
+            ) else 1
     except KeyboardInterrupt:
         print("\nAVERRAIL developer command cancelled.", file=sys.stderr)
         return 130
