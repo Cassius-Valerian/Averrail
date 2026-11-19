@@ -131,8 +131,21 @@ def _run(args: argparse.Namespace) -> int:
     else:
         environment.pop("AVERRAIL_DEMO_INTERACTIVE_APPROVAL", None)
 
+    if args.llm and args.interactive_approval:
+        print("ERROR: --llm and --interactive-approval are separate demo modes.", file=sys.stderr)
+        return 2
+    if args.llm:
+        if args.model:
+            environment["AVERRAIL_LLM_MODEL"] = args.model
+        if not environment.get("AVERRAIL_LLM_MODEL"):
+            print("ERROR: --llm requires --model or AVERRAIL_LLM_MODEL.", file=sys.stderr)
+            return 2
+        agent_script = "runtime/examples/llm_mcp_agent.py"
+    else:
+        agent_script = "runtime/examples/sample_agent.py"
+
     server_command = [sys.executable, str(ROOT / "runtime/examples/serve_local_demo.py")]
-    agent_command = [sys.executable, str(ROOT / "runtime/examples/sample_agent.py")]
+    agent_command = [sys.executable, str(ROOT / agent_script)]
     server: subprocess.Popen | None = None
     success = False
     try:
@@ -196,6 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=0, help="loopback port (default: choose an available port)")
     parser.add_argument("--database", type=Path, help="new SQLite evidence path; existing files are never overwritten")
     parser.add_argument("--output", type=Path, help="new offline HTML evidence path; existing files are never overwritten")
+    parser.add_argument("--llm", action="store_true", help="use an optional OpenAI-compatible model endpoint instead of the deterministic Sample Agent")
+    parser.add_argument("--model", help="model name served by AVERRAIL_LLM_BASE_URL")
     parser.add_argument(
         "--interactive-approval",
         action="store_true",
