@@ -134,6 +134,9 @@ def _run(args: argparse.Namespace) -> int:
     if args.llm and args.interactive_approval:
         print("ERROR: --llm and --interactive-approval are separate demo modes.", file=sys.stderr)
         return 2
+    if args.model and not args.llm:
+        print("ERROR: --model is only valid together with --llm.", file=sys.stderr)
+        return 2
     if args.llm:
         if args.model:
             environment["AVERRAIL_LLM_MODEL"] = args.model
@@ -183,8 +186,15 @@ def _run(args: argparse.Namespace) -> int:
         print("\nVerified evidence:")
         print(f"  SQLite: {database}")
         print(f"  HTML:   {output}")
-        print("Denied and pending calls were verified not to reach connector dispatch.")
-        print("This demo uses a deterministic MCP client, not an LLM Agent or wallet.")
+        if args.interactive_approval:
+            print("The denied call was blocked; the preview reached its handler only after the typed approval.")
+        else:
+            print("Denied and approval-pending calls were verified not to reach connector dispatch.")
+        if args.llm:
+            print("The Agent used the configured OpenAI-compatible model endpoint.")
+        else:
+            print("This run used the deterministic MCP client, not an LLM Agent.")
+        print("No wallet or real asset is involved.")
         success = True
         return 0
     except (OSError, RuntimeError, sqlite3.Error) as exc:
