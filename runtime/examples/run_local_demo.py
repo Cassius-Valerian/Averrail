@@ -17,6 +17,8 @@ import sqlite3
 import subprocess
 import sys
 import time
+from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PORT = 8765
@@ -28,10 +30,17 @@ def _wait_for_server(process: subprocess.Popen, port: int, timeout: float = 15.0
         if process.poll() is not None:
             return False
         try:
-            with socket.create_connection(("127.0.0.1", port), timeout=0.25):
+            with urlopen(f"http://127.0.0.1:{port}/", timeout=0.25) as response:
+                if 200 <= response.status < 500:
+                    return True
+        except HTTPError as response:
+            # The MCP app intentionally has no root page; its 404 still proves
+            # that Uvicorn has completed startup and the ASGI app is responding.
+            if response.code == 404:
                 return True
-        except OSError:
-            time.sleep(0.1)
+        except (URLError, OSError):
+            pass
+        time.sleep(0.1)
     return False
 
 
