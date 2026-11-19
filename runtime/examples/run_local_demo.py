@@ -78,13 +78,21 @@ def _verify_evidence(database: Path, approved: bool) -> None:
         raise RuntimeError("The pending approval request unexpectedly reached connector dispatch")
 
 
+def _find_available_port() -> int:
+    # Reserve an OS-selected ephemeral port briefly, then let Uvicorn bind it.
+    # This avoids sending the demo credential to a commonly occupied fixed port.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as candidate:
+        candidate.bind(("127.0.0.1", 0))
+        return int(candidate.getsockname()[1])
+
+
 def _run(args: argparse.Namespace) -> int:
-    port = args.port
+    port = args.port or _find_available_port()
     if not 1 <= port <= 65535:
-        print("ERROR: --port must be between 1 and 65535.", file=sys.stderr)
+        print("ERROR: --port must be 0 (automatic) or between 1 and 65535.", file=sys.stderr)
         return 2
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     demo_dir = ROOT / "reports" / "runtime-demo"
     database = (args.database or demo_dir / f"runtime-{stamp}.sqlite3").expanduser()
     output = (args.output or demo_dir / f"runtime-{stamp}.html").expanduser()
@@ -176,7 +184,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run the complete local AVERRAIL Agent → MCP → Runtime → policy → evidence demo."
     )
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="loopback port (default: 8765)")
+    parser.add_argument("--port", type=int, default=0, help="loopback port (default: choose an available port)")
     parser.add_argument("--database", type=Path, help="new SQLite evidence path; existing files are never overwritten")
     parser.add_argument("--output", type=Path, help="new offline HTML evidence path; existing files are never overwritten")
     parser.add_argument(
