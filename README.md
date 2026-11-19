@@ -165,6 +165,16 @@ python3 scripts/averrail_dev.py demo --interactive-approval
 
 This is a reproducible MCP integration example, not an LLM Agent or real wallet integration. See the [Runtime guide](runtime/README.md) for scope and limitations.
 
+For a model-driven variant, use an already-running OpenAI-compatible local model endpoint:
+
+~~~bash
+export AVERRAIL_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export AVERRAIL_LLM_MODEL=your-local-model-name
+python3 scripts/averrail_dev.py demo --llm
+~~~
+
+Remote model endpoints are blocked unless explicitly enabled with AVERRAIL_LLM_ALLOW_REMOTE=1 and HTTPS. Remote prompts/tool-call content leave the device; review provider privacy and pricing before opting in.
+
 ## Local Runtime
 
 The Runtime is a separate experimental Python package. It exposes an MCP-to-MCP proxy with operator-configured destinations and explicit tool mappings. The Agent cannot choose the downstream URL, route, upstream tool name, or authentication headers. Each tool call is checked by the deterministic Policy Engine before the configured downstream client is invoked.
