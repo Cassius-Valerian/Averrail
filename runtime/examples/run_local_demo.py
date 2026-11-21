@@ -69,11 +69,14 @@ def _verify_evidence(database: Path, interactive_approval: bool) -> bool:
         raise RuntimeError(f"Runtime evidence did not contain required observations: {missing}")
 
     approved = has("demo_approval_preview", "execution_finished", "allow", "executed")
-    pending = has("demo_approval_preview", "approval_required", "approval_required", "not_started")
+    # The initial approval_required event is retained even when a later retry
+    # succeeds. Determine the final outcome from execution, not from the
+    # existence of that initial pending event.
+    pending_event = has("demo_approval_preview", "approval_required", "approval_required", "not_started")
     if interactive_approval:
-        if approved == pending:
-            raise RuntimeError("Interactive approval evidence must show exactly one of approved or still blocked")
-    elif not pending or approved:
+        if not approved and not pending_event:
+            raise RuntimeError("Interactive approval evidence shows neither execution nor a blocked request")
+    elif not pending_event or approved:
         raise RuntimeError("Non-interactive demo must leave the approval preview blocked")
 
     # A denied operation must never reach connector dispatch. The approval
