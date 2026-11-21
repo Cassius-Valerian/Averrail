@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import unittest
 import json
+import unittest
 
 from runtime.examples.llm_mcp_agent import (
     _parse_model_tool_call,
