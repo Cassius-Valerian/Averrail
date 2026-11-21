@@ -14,7 +14,7 @@ import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import httpx2
 from mcp import ClientSession
@@ -33,6 +33,13 @@ _ALLOWED_GATEWAY_STATUSES = frozenset({
     "execution_failed",
 })
 _MAX_MODEL_TOOL_ARGUMENT_BYTES = 16_384
+
+
+class _RejectModelRedirects(HTTPRedirectHandler):
+    """Keep a model request on the explicitly configured endpoint."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def validate_model_base_url(value: str, *, allow_remote: bool = False) -> str:
@@ -116,7 +123,9 @@ def _post_chat_completion(
         method="POST",
     )
     try:
-        with urlopen(request, timeout=180) as response:
+        # Do not follow redirects: a local model endpoint must not be able to
+        # forward prompts or tool-call content to an unconfigured host.
+        with build_opener(_RejectModelRedirects).open(request, timeout=180) as response:
             decoded = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
         detail = exc.read(2048).decode("utf-8", errors="replace")
