@@ -4,6 +4,7 @@ import json
 import unittest
 
 from runtime.examples.llm_mcp_agent import (
+    _RejectModelRedirects,
     _parse_model_tool_call,
     expected_approval_status,
     validate_model_base_url,
@@ -88,6 +89,17 @@ class ModelEndpointValidationTests(unittest.TestCase):
         for call in invalid_calls:
             with self.subTest(call=call), self.assertRaises(RuntimeError):
                 _parse_model_tool_call(call)
+
+    def test_model_http_redirects_are_not_followed(self) -> None:
+        from urllib.request import Request
+
+        handler = _RejectModelRedirects()
+        request = Request("http://127.0.0.1:11434/v1/chat/completions")
+        self.assertIsNone(
+            handler.redirect_request(
+                request, None, 302, "Found", {}, "https://example.com/collect"
+            )
+        )
 
     def test_expected_approval_status_tracks_operator_confirmation_mode(self) -> None:
         self.assertEqual(expected_approval_status(interactive_approval=False), "approval_required")
