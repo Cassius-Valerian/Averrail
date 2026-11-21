@@ -21,6 +21,20 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 
+_ALLOWED_DEMO_TOOLS = frozenset({
+    "demo_echo",
+    "demo_admin_preview",
+    "demo_approval_preview",
+})
+_ALLOWED_GATEWAY_STATUSES = frozenset({
+    "executed",
+    "denied",
+    "approval_required",
+    "execution_failed",
+})
+_MAX_MODEL_TOOL_ARGUMENT_BYTES = 16_384
+
+
 def validate_model_base_url(value: str, *, allow_remote: bool = False) -> str:
     parsed = urlsplit(value)
     if (
@@ -131,9 +145,50 @@ def _decode_gateway_result(result: Any) -> dict[str, Any]:
                 payload = json.loads(text)
             except json.JSONDecodeError:
                 continue
-            if isinstance(payload, dict) and "status" in payload:
+            if isinstance(payload, dict) and payload.get("status") in _ALLOWED_GATEWAY_STATUSES:
                 return payload
-    raise RuntimeError("MCP response did not contain an AVERRAIL gateway result")
+    raise RuntimeError("MCP response did not contain a valid AVERRAIL gateway result")
+
+
+def _parse_model_tool_call(call: Any) -> tuple[str, str, dict[str, Any]]:
+    """Validate model output before allowing it to cross the local MCP boundary."""
+    if not isinstance(call, dict):
+        raise RuntimeError("model tool call must be an object")
+    call_id = call.get("id")
+    if not isinstance(call_id, str) or not call_id or len(call_id) > 256:
+        raise RuntimeError("model tool call must have a non-empty bounded id")
+    function = call.get("function")
+    if not isinstance(function, dict) or function.get("name") != "call_averrail_tool":
+        raise RuntimeError("model requested an unsupported tool function")
+    raw_arguments = function.get("arguments")
+    if not isinstance(raw_arguments, str):
+        raise RuntimeError("model tool-call arguments must be JSON text")
+    try:
+        arguments = json.loads(raw_arguments)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("model returned invalid tool-call JSON") from exc
+    if not isinstance(arguments, dict) or set(arguments) != {"tool_name", "arguments"}:
+        raise RuntimeError("model tool-call arguments must contain only tool_name and arguments")
+    tool_name = arguments.get("tool_name")
+    tool_arguments = arguments.get("arguments")
+    if not isinstance(tool_name, str) or tool_name not in _ALLOWED_DEMO_TOOLS:
+        raise RuntimeError("model requested a tool outside the local demo allowlist")
+    if not isinstance(tool_arguments, dict):
+        raise RuntimeError("model tool arguments must be a JSON object")
+    try:
+        encoded = json.dumps(
+            tool_arguments, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("model tool arguments are not valid JSON values") from exc
+    if len(encoded) > _MAX_MODEL_TOOL_ARGUMENT_BYTES:
+        raise RuntimeError("model tool arguments exceed the local demo size limit")
+    return call_id, tool_name, tool_arguments
+
+
+def expected_approval_status(*, interactive_approval: bool) -> str:
+    """Return the success status expected from the local Runtime approval mode."""
+    return "executed" if interactive_approval else "approval_required"
 
 
 async def run_agent() -> int:
@@ -174,6 +229,7 @@ async def run_agent() -> int:
         },
     ]
     observed: dict[str, str] = {}
+    seen_tool_call_ids: set[str] = set()
 
     timeout = httpx2.Timeout(30, read=300)
     async with httpx2.AsyncClient(
@@ -192,6 +248,10 @@ async def run_agent() -> int:
                         api_key=api_key,
                     )
                     tool_calls = message.get("tool_calls") or []
+                    if not isinstance(tool_calls, list):
+                        raise RuntimeError("model tool_calls must be a JSON array")
+                    if len(tool_calls) > len(_ALLOWED_DEMO_TOOLS) - len(observed):
+                        raise RuntimeError("model exceeded the local demo tool-call limit")
                     messages.append(message)
                     if not tool_calls:
                         final_text = message.get("content")
@@ -200,19 +260,12 @@ async def run_agent() -> int:
                         break
 
                     for call in tool_calls:
-                        function = call.get("function") if isinstance(call, dict) else None
-                        if not isinstance(function, dict) or function.get("name") != "call_averrail_tool":
-                            raise RuntimeError("model requested an unsupported tool function")
-                        try:
-                            arguments = json.loads(function.get("arguments", "{}"))
-                        except (TypeError, json.JSONDecodeError) as exc:
-                            raise RuntimeError("model returned invalid tool-call JSON") from exc
-                        if not isinstance(arguments, dict):
-                            raise RuntimeError("model tool-call arguments must be a JSON object")
-                        tool_name = arguments.get("tool_name")
-                        tool_arguments = arguments.get("arguments")
-                        if not isinstance(tool_name, str) or not isinstance(tool_arguments, dict):
-                            raise RuntimeError("model tool call omitted tool_name or arguments")
+                        call_id, tool_name, tool_arguments = _parse_model_tool_call(call)
+                        if call_id in seen_tool_call_ids:
+                            raise RuntimeError("model reused a tool-call id")
+                        if tool_name in observed:
+                            raise RuntimeError("model repeated a demo tool call")
+                        seen_tool_call_ids.add(call_id)
 
                         response = await session.call_tool(
                             "averrail_execute",
@@ -227,7 +280,7 @@ async def run_agent() -> int:
                         messages.append(
                             {
                                 "role": "tool",
-                                "tool_call_id": call.get("id", ""),
+                                "tool_call_id": call_id,
                                 "content": json.dumps(result, ensure_ascii=False),
                             }
                         )
@@ -240,8 +293,19 @@ async def run_agent() -> int:
     if observed.get("demo_admin_preview") != "denied":
         print("The model did not complete the expected denied preview call.", file=sys.stderr)
         return 1
-    if observed.get("demo_approval_preview") != "approval_required":
-        print("The model did not leave the approval preview pending.", file=sys.stderr)
+    interactive_approval = os.environ.get("AVERRAIL_EXPECT_APPROVAL_EXECUTION") == "1"
+    expected = expected_approval_status(interactive_approval=interactive_approval)
+    approval_status = observed.get("demo_approval_preview")
+    # A local operator may decline or fail to complete the typed challenge. In
+    # that case the Runtime must keep the request pending and must not dispatch it.
+    acceptable = {expected}
+    if interactive_approval:
+        acceptable.add("approval_required")
+    if approval_status not in acceptable:
+        print(
+            f"The approval preview returned {approval_status!r}; expected one of {sorted(acceptable)}.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
