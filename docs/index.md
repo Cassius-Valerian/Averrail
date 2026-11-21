@@ -26,7 +26,7 @@ AVERRAIL is a local-first developer toolkit for testing permission behavior and 
 | Runtime | Experimental loopback-only Python Runtime with deterministic policy, MCP proxy, approval primitives, and local audit metadata |
 | Developer demo | One-command local MCP walkthrough with allow, deny, pending approval, and offline evidence viewer |
 | Wallet execution | No browser-wallet connection, production wallet adapter, wallet-side enforcement, or live transaction execution |
-| Agent integration | Sample client is deterministic; no production LLM Agent or model provider is bundled |
+| Agent integration | Deterministic MCP Sample Agent plus an optional OpenAI-compatible model-driven tool-calling example |
 
 ## Quick start
 
