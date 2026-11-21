@@ -81,7 +81,15 @@ The endpoint and model name above are examples; configure them to match a local 
 
 No paid provider is bundled or required. The default endpoint must be loopback. A remote model endpoint is rejected unless you explicitly set AVERRAIL_LLM_ALLOW_REMOTE=1 and use HTTPS. For a remote endpoint, prompts and tool-call content leave the device and the provider may charge you; check its privacy and pricing terms before opting in. The AVERRAIL Runtime bearer token is sent only to the local Runtime, never to the model endpoint.
 
-This optional example uses the OpenAI Chat Completions-compatible request/response shape and does not install an OpenAI SDK. It is a model-driven tool-calling demonstration, not a supported production Agent framework. Do not combine --llm with --interactive-approval in this demo version.
+This optional example uses the OpenAI Chat Completions-compatible request/response shape and does not install an OpenAI SDK. It is a model-driven tool-calling demonstration, not a supported production Agent framework. Model-produced tool calls are restricted to the three harmless demo operations, validated as bounded JSON, and never treated as policy decisions by AVERRAIL.
+
+To combine a model-driven Agent with a real local confirmation step, run:
+
+~~~bash
+python scripts/averrail_dev.py demo --llm --interactive-approval
+~~~
+
+The same trusted local Runtime approval prompt appears for the approval preview. If the challenge is declined or not completed, the request stays blocked; if confirmed, the exact request is retried with a short-lived, single-use approval token. The generated evidence viewer records the initial approval-required event and the final execution outcome.
 
 ## Safety and scope
 
