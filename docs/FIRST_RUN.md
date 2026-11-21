@@ -145,6 +145,8 @@ export AVERRAIL_LLM_MODEL=your-local-model-name
 python scripts/averrail_dev.py demo --llm
 ~~~
 
+Add `--interactive-approval` to combine the model-driven client with the trusted local approval challenge. A completed challenge allows the harmless preview; an absent or incorrect response keeps it blocked. The optional client restricts model tool calls to the demo allowlist and rejects redirects from the configured model endpoint. This is a protocol demonstration, not a production Agent framework.
+
 This is optional; no paid API or model account is required by the default walkthrough. The endpoint is loopback-only unless you explicitly enable a remote HTTPS provider with AVERRAIL_LLM_ALLOW_REMOTE=1. Remote providers receive prompt and tool-call content and may charge fees. The Runtime credential is never sent to the model server.
 
 ## 7. Keep results in context

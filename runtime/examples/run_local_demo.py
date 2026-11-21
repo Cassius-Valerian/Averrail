@@ -44,7 +44,7 @@ def _wait_for_server(process: subprocess.Popen, port: int, timeout: float = 15.0
     return False
 
 
-def _verify_evidence(database: Path, approved: bool) -> None:
+def _verify_evidence(database: Path, interactive_approval: bool) -> bool:
     with sqlite3.connect(database) as connection:
         rows = connection.execute(
             """
@@ -64,27 +64,32 @@ def _verify_evidence(database: Path, approved: bool) -> None:
         ("demo_echo", "execution_finished", "allow", "executed"),
         ("demo_admin_preview", "decision", "deny", "not_started"),
     ]
-    if approved:
-        required.append(("demo_approval_preview", "execution_finished", "allow", "executed"))
-    else:
-        required.append(("demo_approval_preview", "approval_required", "approval_required", "not_started"))
-
     missing = [item for item in required if not has(*item)]
     if missing:
         raise RuntimeError(f"Runtime evidence did not contain required observations: {missing}")
 
-    # A denied or pending operation must never have a corresponding dispatch event.
-    forbidden_dispatches = [
-        row for row in rows
-        if row[1] == "demo_admin_preview" and row[0] == "execution_started"
-    ]
-    if forbidden_dispatches:
+    approved = has("demo_approval_preview", "execution_finished", "allow", "executed")
+    # The initial approval_required event is retained even when a later retry
+    # succeeds. Determine the final outcome from execution, not from the
+    # existence of that initial pending event.
+    pending_event = has("demo_approval_preview", "approval_required", "approval_required", "not_started")
+    if interactive_approval:
+        if not approved and not pending_event:
+            raise RuntimeError("Interactive approval evidence shows neither execution nor a blocked request")
+    elif not pending_event or approved:
+        raise RuntimeError("Non-interactive demo must leave the approval preview blocked")
+
+    # A denied operation must never reach connector dispatch. The approval
+    # preview may dispatch only after the trusted local challenge is confirmed.
+    if any(row[1] == "demo_admin_preview" and row[0] == "execution_started" for row in rows):
         raise RuntimeError("The denied admin preview unexpectedly reached connector dispatch")
-    if not approved and any(
+    approval_started = any(
         row[1] == "demo_approval_preview" and row[0] == "execution_started"
         for row in rows
-    ):
-        raise RuntimeError("The pending approval request unexpectedly reached connector dispatch")
+    )
+    if approval_started != approved:
+        raise RuntimeError("Approval execution evidence does not match the recorded approval outcome")
+    return approved
 
 
 def _find_available_port() -> int:
@@ -131,9 +136,6 @@ def _run(args: argparse.Namespace) -> int:
     else:
         environment.pop("AVERRAIL_DEMO_INTERACTIVE_APPROVAL", None)
 
-    if args.llm and args.interactive_approval:
-        print("ERROR: --llm and --interactive-approval are separate demo modes.", file=sys.stderr)
-        return 2
     if args.model and not args.llm:
         print("ERROR: --model is only valid together with --llm.", file=sys.stderr)
         return 2
@@ -172,7 +174,7 @@ def _run(args: argparse.Namespace) -> int:
             server.wait(timeout=5)
         server = None
 
-        _verify_evidence(database, args.interactive_approval)
+        approval_granted = _verify_evidence(database, args.interactive_approval)
         viewer_command = [
             sys.executable,
             str(ROOT / "runtime/examples/render_evidence_viewer.py"),
@@ -186,8 +188,10 @@ def _run(args: argparse.Namespace) -> int:
         print("\nVerified evidence:")
         print(f"  SQLite: {database}")
         print(f"  HTML:   {output}")
-        if args.interactive_approval:
-            print("The denied call was blocked; the preview reached its handler only after the typed approval.")
+        if args.interactive_approval and approval_granted:
+            print("The denied call was blocked; the approval preview reached its handler only after the typed local confirmation.")
+        elif args.interactive_approval:
+            print("The approval challenge was not completed; the preview remained blocked and was not dispatched.")
         else:
             print("Denied and approval-pending calls were verified not to reach connector dispatch.")
         if args.llm:

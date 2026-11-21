@@ -57,7 +57,7 @@ python scripts/averrail_dev.py demo --interactive-approval
 
 The Runtime asks for an exact, digest-bound typed challenge before the harmless in-memory preview handler can execute. Declining or entering the wrong challenge leaves the operation blocked. The challenge is not identity verification, and this remains a developer demonstration rather than a production approval UI.
 
-This Sample Agent is deterministic, not an LLM Agent. No API key, paid model provider, wallet, seed phrase, private key, RPC endpoint, or real asset is used. The example is intended to verify the permission path without external dependencies; an LLM provider can be connected separately by a developer, but AVERRAIL does not claim that this demo is an autonomous LLM integration.
+This default Sample Agent is deterministic, not an LLM Agent. It requires no API key, paid model provider, wallet, seed phrase, private key, RPC endpoint, or real asset. An optional model-driven MCP client is documented below; it is a thin OpenAI-compatible tool-calling example, not a production Agent framework.
 
 ## Optional model-driven MCP Agent
 
@@ -70,6 +70,16 @@ python scripts/averrail_dev.py demo --llm
 ~~~
 
 The configured model endpoint is loopback-only by default. A remote endpoint requires both HTTPS and an explicit AVERRAIL_LLM_ALLOW_REMOTE=1 opt-in. A remote provider receives prompts and tool-call content and may incur charges; review its data handling and pricing before enabling it. The Runtime bearer token is not included in model requests.
+
+Model responses are untrusted input. The example accepts only the three harmless demo tool names, validates the exact argument envelope and size, and rejects model endpoint redirects so a local endpoint cannot forward requests to another host. This is demo-level input hardening, not a general-purpose model gateway.
+
+To use the model-driven client with the trusted local approval prompt, combine the flags:
+
+~~~bash
+python scripts/averrail_dev.py demo --llm --interactive-approval
+~~~
+
+A confirmed request is retried through the same Runtime with an exact-request, single-use approval token. A declined or incomplete challenge remains blocked. The evidence verifier distinguishes the initial approval-required record from the later execution result.
 
 The default deterministic Sample Agent remains the best zero-provider smoke test. The optional model-driven example is a thin protocol demonstration, not a production Agent framework or a claim of compatibility with every local model server.
 

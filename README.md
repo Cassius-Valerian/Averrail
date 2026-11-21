@@ -163,7 +163,7 @@ The one-command demo starts a loopback MCP Runtime, runs a deterministic Sample 
 python3 scripts/averrail_dev.py demo --interactive-approval
 ~~~
 
-This is a reproducible MCP integration example, not an LLM Agent or real wallet integration. See the [Runtime guide](runtime/README.md) for scope and limitations.
+The default smoke test is a deterministic MCP client, not an LLM Agent or real wallet integration. An optional model-driven MCP example is also available; it is a protocol demonstration rather than a production Agent framework. See the [Runtime guide](runtime/README.md) for scope and limitations.
 
 For a model-driven variant, use an already-running OpenAI-compatible local model endpoint:
 
@@ -172,6 +172,14 @@ export AVERRAIL_LLM_BASE_URL=http://127.0.0.1:11434/v1
 export AVERRAIL_LLM_MODEL=your-local-model-name
 python3 scripts/averrail_dev.py demo --llm
 ~~~
+
+To require a typed local approval for the model-driven preview operation:
+
+~~~bash
+python3 scripts/averrail_dev.py demo --llm --interactive-approval
+~~~
+
+The model caller is restricted to harmless demo tools and its model endpoint redirects are rejected. The standard demo and approval handler do not require a model provider.
 
 Remote model endpoints are blocked unless explicitly enabled with AVERRAIL_LLM_ALLOW_REMOTE=1 and HTTPS. Remote prompts/tool-call content leave the device; review provider privacy and pricing before opting in.
 
