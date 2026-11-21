@@ -85,14 +85,16 @@ AVR-001 tests permission validation. It does not execute a real external action 
 
 ## 5. Local Runtime
 
-The Runtime is a separate experimental Python package. Its current MCP-to-MCP proxy mode:
+The Runtime is a separate experimental Python package. It now includes a one-command deterministic MCP Sample Agent walkthrough and an optional OpenAI-compatible model-driven tool caller. The latter is a thin integration example restricted to harmless demo tools; it is not a production Agent framework or general-purpose model gateway.
+
+Its current MCP-to-MCP proxy mode:
 - uses operator-configured destinations and explicit public-to-upstream tool mappings;
 - does not accept route URLs, route IDs, upstream names, or downstream credentials from Agent arguments;
 - discovers only mapped downstream tools;
 - filters tool exposure by configured principal and scope rules;
 - re-evaluates each tool call using the deterministic Policy Engine before invoking the downstream MCP client.
 
-The Runtime also contains a local Execution Gateway, Approval Manager, and evidence storage. Approval grants are local and single-use. For ERC-7715 permission requests, an opt-in `request_terminal_approval` helper displays the exact request and asks a trusted embedding-process operator to type a digest-bound challenge. It is not an Agent-callable endpoint or identity verification. Approval-required MCP proxy calls remain fail-closed until a complete operator confirmation flow is integrated; no browser/GUI wallet approval interface is included.
+The Runtime also contains a local Execution Gateway, Approval Manager, and evidence storage. Approval grants are local and single-use. For ERC-7715 permission requests, an opt-in `request_terminal_approval` helper displays the exact request and asks a trusted embedding-process operator to type a digest-bound challenge. It is not an Agent-callable endpoint or identity verification. For MCP calls, `create_mcp_app` supports an optional trusted local `approval_handler` callback supplied by the embedding process. It receives the authenticated principal and exact request; only a valid request-bound, single-use token allows the gateway to retry dispatch. If the callback is absent, declines, fails, or returns no valid token, the call remains blocked. The optional terminal prompt is a simple local confirmation surface, not identity verification or a browser/GUI wallet approval interface.
 
 ### Runtime trust boundaries
 
