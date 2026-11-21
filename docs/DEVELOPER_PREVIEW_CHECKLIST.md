@@ -35,6 +35,7 @@ A clean regex scan is not proof that a repository contains no secrets. History r
 - Run the Runtime workflow, AVR-001 workflow, Foundation SDK tests, A2A, MCP, Safe, and all supported local suites.
 - Verify the one-command Runtime walkthrough and its SQLite/HTML evidence output from a clean environment.
 - Verify deny and approval-pending requests do not reach connector dispatch.
+- Verify both deterministic and model-driven demo flows, including approved and declined local approval outcomes; model-server availability is an optional manual check and is not implied by CI.
 - Confirm approval tokens are exact-request-bound, expire, and are single-use.
 - Confirm all required workflows are green on the exact release commit.
 - Review the generated release artifacts rather than treating a green badge as a security certification.
@@ -48,8 +49,7 @@ The following limitations must remain visible in release notes and documentation
 - Local credentials are provisioned by the embedding process; there is no production OAuth/JWT identity provider.
 - Safe Allowance Module tests exercise a pinned contract implementation on a local Hardhat EVM. They do not connect Runtime to a deployed Safe or test a user's Safe account.
 - ERC-7715 Runtime tests use an in-memory provider fixture. They do not connect a browser wallet, verify wallet-side enforcement, or broadcast transactions.
-- The default Sample Agent is a deterministic MCP client. There is also an optional model-driven MCP sample for a local OpenAI-compatible endpoint; it is not a production Agent framework and no hosted provider is bundled.
-- The Sample Agent is a deterministic MCP client, not an autonomous LLM Agent.
+- The default Sample Agent is a deterministic MCP client. There is also an optional model-driven MCP sample for a local OpenAI-compatible endpoint; it supports the trusted local approval challenge but is not a production Agent framework and no hosted provider is bundled.
 - Evidence is local audit metadata, not a signed or tamper-proof attestation.
 
 Do not describe any of these experiments as a production wallet adapter, universal firewall, security audit, certification, or mainnet-ready system.
