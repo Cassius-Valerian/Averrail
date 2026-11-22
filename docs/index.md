@@ -22,10 +22,10 @@ AVERRAIL is a local-first developer toolkit for testing permission behavior and 
 
 | Area | Current state |
 |---|---|
-| Permission conformance | Local test packs for named MetaMask, Safe Allowance Module, A2A, MCP, and ERC-7715 boundaries |
+| Permission conformance | Local test packs for named MetaMask, Safe Allowance Module, Runtime + Safe E2E, A2A, MCP, and ERC-7715 boundaries |
 | Runtime | Experimental loopback-only Python Runtime with deterministic policy, MCP proxy, approval primitives, and local audit metadata |
 | Developer demo | One-command local MCP walkthrough with allow, deny, pending approval, and offline evidence viewer |
-| Wallet execution | No browser-wallet connection, production wallet adapter, wallet-side enforcement, or live transaction execution |
+| Wallet execution | No browser-wallet connection, deployed user Safe integration, production wallet adapter, wallet-side Runtime enforcement, or live transaction execution |
 | Agent integration | Deterministic MCP Sample Agent plus an optional OpenAI-compatible model-driven tool-calling example |
 
 ## Quick start
@@ -44,7 +44,7 @@ python3 scripts/averrail_dev.py install --suite runtime
 python3 scripts/averrail_dev.py demo
 ~~~
 
-The demo uses only loopback services and harmless in-memory handlers. It does not need a wallet, private key, seed phrase, production credential, paid API, or real asset.
+The one-command demo uses only loopback services and harmless in-memory handlers. The separate Runtime + Safe E2E suite uses disposable contracts and test accounts on a local in-memory Hardhat EVM; neither workflow needs a user's wallet, private key, seed phrase, production credential, paid API, external RPC, or real asset.
 
 ## Optional local-model Agent
 
