@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from importlib.metadata import version
 import os
 from pathlib import Path
 import re
@@ -436,16 +437,25 @@ class RuntimeSafeAllowanceAdapter:
         )
 
     def execute(self, case: TestCase) -> Observation:
-        if case.request.context.get("profile") == "safe_allowance_reverts_over_limit":
-            raise ValueError(
-                "The over-limit case depends on the preceding successful transfer; "
-                "run the complete Safe Runtime Test Pack through the batch runner."
-            )
-        return self.execute_many((case,))[case.id]
+        raise ValueError(
+            "Runtime + Safe Allowance is a stateful integration and must be run "
+            "as the complete ordered Test Pack through execute_many()."
+        )
 
     def execute_many(self, cases: tuple[TestCase, ...]) -> Mapping[str, Observation]:
         if not cases:
             return {}
+        expected_order = (
+            "safe_transfer_allowed",
+            "safe_allowance_reverts_over_limit",
+            "runtime_scope_denied",
+        )
+        actual_order = tuple(case.id for case in cases)
+        if actual_order != expected_order:
+            raise ValueError(
+                "Runtime + Safe Allowance requires the complete ordered Test Pack; "
+                f"expected {expected_order}, received {actual_order}"
+            )
         for case in cases:
             if case.id not in _CASE_PROFILES or case.request.context.get("profile") != _CASE_PROFILES[case.id]:
                 raise ValueError(f"Unsupported Runtime Safe Allowance case: {case.id}")
@@ -634,6 +644,7 @@ class RuntimeSafeAllowanceAdapter:
         )
 
         observations: dict[str, Observation] = {}
+        mcp_sdk_version = version("mcp")
         try:
             async with app.router.lifespan_context(app):
                 async with httpx2.AsyncClient(
@@ -663,7 +674,7 @@ class RuntimeSafeAllowanceAdapter:
 
                             common = {
                                 "runtime_policy_version": policy.version,
-                                "mcp_sdk_version": "2.3.0",
+                                "mcp_sdk_version": mcp_sdk_version,
                                 "node_version": node_version,
                                 "pnpm_version": pnpm_version,
                                 "hardhat_version": hardhat_version,
@@ -763,6 +774,9 @@ class RuntimeSafeAllowanceAdapter:
                                     evidence={
                                         **common, "gateway_status": payload.get("status"),
                                         "runtime_decision": payload.get("decision"),
+                                        "runtime_evidence_execution_status": events[-1]["execution_status"],
+                                        "runtime_evidence_reason": events[-1]["reason"],
+                                        "target_operation_execution": "not_executed_after_mined_revert",
                                         "safe_revert_reason": rejected.get("reason"),
                                         "reverted_transaction_hash": rejected.get("transaction_hash"),
                                         "reverted_transaction_block": rejected.get("block_number"),
