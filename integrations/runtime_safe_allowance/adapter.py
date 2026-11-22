@@ -51,7 +51,7 @@ _CASE_PROFILES = {
 _BRIDGE_SCRIPT = r'''import { createServer } from "node:http";
 import hre, { deployments } from "hardhat";
 
-import execAllowanceTransfer from "./test-helpers/execAllowanceTransfer";
+import { ZeroAddress } from "ethers";
 import execSafeTransaction from "./test-helpers/execSafeTransaction";
 import setup from "./test-helpers/setup";
 
@@ -166,13 +166,49 @@ async function main() {
       }
       let transactionHash: string | null = null;
       try {
-        const transaction = await execAllowanceTransfer(allowanceModule, {
+        // Sign the exact allowance transfer locally. Supplying an explicit
+        // gas limit is important for the negative case: it bypasses estimateGas
+        // so the over-limit attempt is actually mined and reverted by the EVM.
+        const allowanceAddress = await allowanceModule.getAddress();
+        const chainId = await allowanceModule.getChainId();
+        const [, , , , nonce] = await allowanceModule.getTokenAllowance(
+          safeAddress,
+          alice.address,
+          tokenAddress,
+        );
+        const domain = { chainId, verifyingContract: allowanceAddress };
+        const types = {
+          AllowanceTransfer: [
+            { type: "address", name: "safe" },
+            { type: "address", name: "token" },
+            { type: "address", name: "to" },
+            { type: "uint96", name: "amount" },
+            { type: "address", name: "paymentToken" },
+            { type: "uint96", name: "payment" },
+            { type: "uint16", name: "nonce" },
+          ],
+        };
+        const message = {
           safe: safeAddress,
           token: tokenAddress,
           to: bob.address,
           amount: BigInt(amount),
-          spender: alice,
-        });
+          paymentToken: ZeroAddress,
+          payment: 0,
+          nonce,
+        };
+        const signature = await alice.signTypedData(domain, types, message);
+        const transaction = await allowanceModule.executeAllowanceTransfer(
+          safeAddress,
+          tokenAddress,
+          bob.address,
+          BigInt(amount),
+          ZeroAddress,
+          0,
+          alice.address,
+          signature,
+          { gasLimit: 3_000_000n },
+        );
         transactionHash = transaction.hash;
         const receipt = await transaction.wait();
         if (!receipt || receipt.status !== 1) {
