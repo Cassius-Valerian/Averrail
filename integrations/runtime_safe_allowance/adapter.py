@@ -18,6 +18,7 @@ import socket
 import subprocess
 import tempfile
 import time
+import traceback
 from typing import Any, Mapping
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -555,14 +556,24 @@ class RuntimeSafeAllowanceAdapter:
                 if _state_numbers(health) != (1000, 0, 100, 0, 1):
                     raise AssertionError(f"Unexpected initial Safe fixture state: {health}")
 
-                return asyncio.run(
-                    self._exercise_runtime(
-                        cases=cases, bridge_url=bridge_url, bridge_token=bridge_token,
-                        health=health, node_version=node_version,
-                        pnpm_version=pnpm_version, hardhat_version=hardhat_version,
-                        upstream_commit=commit,
+                try:
+                    return asyncio.run(
+                        self._exercise_runtime(
+                            cases=cases, bridge_url=bridge_url, bridge_token=bridge_token,
+                            health=health, node_version=node_version,
+                            pnpm_version=pnpm_version, hardhat_version=hardhat_version,
+                            upstream_commit=commit,
+                        )
                     )
-                )
+                except Exception as exc:
+                    detail = "".join(traceback.TracebackException.from_exception(exc).format())
+                    bridge_log = log_path.read_text(encoding="utf-8", errors="replace")[-10000:]
+                    raise RuntimeError(
+                        "Runtime/Safe local E2E execution failed.\n"
+                        + detail[-12000:]
+                        + "\nLocal Hardhat bridge log:\n"
+                        + bridge_log
+                    ) from exc
             finally:
                 if bridge_process.poll() is None:
                     bridge_process.terminate()
