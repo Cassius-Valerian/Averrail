@@ -287,6 +287,12 @@ async function main() {
           send(res, 200, {
             outcome: "error",
             reason: "local_evm_execution_error",
+            error_code: error && typeof error === "object" ? (error.code ?? null) : null,
+            error_message: String(
+              error && typeof error === "object"
+                ? (error.shortMessage ?? error.message ?? error)
+                : error,
+            ).slice(0, 500),
             state: await readState(),
           });
         }
@@ -429,7 +435,10 @@ class _SafeAllowanceLocalConnector:
         if response.get("outcome") == "reverted":
             raise SafeAllowanceContractReverted("SafeAllowanceContractReverted")
         if response.get("outcome") != "executed":
-            raise RuntimeError("local Safe EVM did not report a completed transfer")
+            raise RuntimeError(
+                "local Safe EVM did not report a completed transfer: "
+                + json.dumps(response, ensure_ascii=False, sort_keys=True)
+            )
         self.successful_transfers += 1
         return response
 
@@ -748,7 +757,10 @@ class RuntimeSafeAllowanceAdapter:
 
                             if profile == "safe_transfer_allowed":
                                 if payload.get("status") != "executed":
-                                    raise AssertionError(f"Runtime/Safe transfer should execute: {payload}")
+                                    raise AssertionError(
+                                        "Runtime/Safe transfer should execute; "
+                                        f"gateway={payload}; bridge={bridge.last_transfer_result}"
+                                    )
                                 output = payload.get("output")
                                 if not isinstance(output, dict) or output.get("outcome") != "executed":
                                     raise AssertionError(f"Safe connector did not report a mined local transfer: {output!r}")
