@@ -211,7 +211,19 @@ async function main() {
         );
         transactionHash = transaction.hash;
         const receipt = await transaction.wait();
-        if (!receipt || receipt.status !== 1) {
+        if (receipt && Number(receipt.status) === 0) {
+          send(res, 200, {
+            outcome: "reverted",
+            reason: "safe_allowance_rejected",
+            transaction_hash: transactionHash,
+            block_number: receipt.blockNumber,
+            receipt_status: 0,
+            verified_mined_revert: true,
+            state: await readState(),
+          });
+          return;
+        }
+        if (!receipt || Number(receipt.status) !== 1) {
           send(res, 200, {
             outcome: "error",
             reason: "transaction_receipt_not_successful",
@@ -229,17 +241,30 @@ async function main() {
         });
       } catch (error: any) {
         if (isEvmRevert(error)) {
-          const receipt = error && typeof error === "object" ? error.receipt : undefined;
+          let receipt = error && typeof error === "object" ? error.receipt : undefined;
+          if ((!receipt || receipt.status === undefined) && transactionHash) {
+            receipt = await hre.ethers.provider.getTransactionReceipt(transactionHash);
+          }
           const receiptStatus = receipt && typeof receipt === "object"
             ? Number(receipt.status)
             : null;
+          if (receiptStatus !== 0) {
+            send(res, 200, {
+              outcome: "error",
+              reason: "revert_not_confirmed_by_mined_receipt",
+              transaction_hash: transactionHash,
+              receipt_status: receiptStatus,
+              state: await readState(),
+            });
+            return;
+          }
           send(res, 200, {
             outcome: "reverted",
             reason: "safe_allowance_rejected",
             transaction_hash: transactionHash ?? (receipt?.hash ?? null),
             block_number: receipt?.blockNumber ?? null,
-            receipt_status: receiptStatus,
-            verified_mined_revert: receiptStatus === 0,
+            receipt_status: 0,
+            verified_mined_revert: true,
             state: await readState(),
           });
         } else {
