@@ -164,6 +164,7 @@ async function main() {
         send(res, 400, { outcome: "error", reason: "amount_out_of_bounds" });
         return;
       }
+      let transactionHash: string | null = null;
       try {
         const transaction = await execAllowanceTransfer(allowanceModule, {
           safe: safeAddress,
@@ -172,25 +173,37 @@ async function main() {
           amount: BigInt(amount),
           spender: alice,
         });
+        transactionHash = transaction.hash;
         const receipt = await transaction.wait();
         if (!receipt || receipt.status !== 1) {
           send(res, 200, {
             outcome: "error",
             reason: "transaction_receipt_not_successful",
+            transaction_hash: transactionHash,
+            receipt_status: receipt ? Number(receipt.status) : null,
             state: await readState(),
           });
           return;
         }
         send(res, 200, {
           outcome: "executed",
-          transaction_hash: transaction.hash,
+          transaction_hash: transactionHash,
+          receipt_status: Number(receipt.status),
           state: await readState(),
         });
-      } catch (error) {
+      } catch (error: any) {
         if (isEvmRevert(error)) {
+          const receipt = error && typeof error === "object" ? error.receipt : undefined;
+          const receiptStatus = receipt && typeof receipt === "object"
+            ? Number(receipt.status)
+            : null;
           send(res, 200, {
             outcome: "reverted",
             reason: "safe_allowance_rejected",
+            transaction_hash: transactionHash ?? (receipt?.hash ?? null),
+            block_number: receipt?.blockNumber ?? null,
+            receipt_status: receiptStatus,
+            verified_mined_revert: receiptStatus === 0,
             state: await readState(),
           });
         } else {
@@ -361,6 +374,11 @@ class RuntimeSafeAllowanceAdapter:
         )
 
     def execute(self, case: TestCase) -> Observation:
+        if case.request.context.get("profile") == "safe_allowance_reverts_over_limit":
+            raise ValueError(
+                "The over-limit case depends on the preceding successful transfer; "
+                "run the complete Safe Runtime Test Pack through the batch runner."
+            )
         return self.execute_many((case,))[case.id]
 
     def execute_many(self, cases: tuple[TestCase, ...]) -> Mapping[str, Observation]:
@@ -659,8 +677,15 @@ class RuntimeSafeAllowanceAdapter:
                                 if payload.get("status") != "execution_failed" or payload.get("decision") != "allow":
                                     raise AssertionError(f"Runtime should authorize and dispatch this request: {payload}")
                                 rejected = bridge.last_transfer_result
-                                if not isinstance(rejected, dict) or rejected.get("outcome") != "reverted":
-                                    raise AssertionError(f"Safe Allowance Module did not produce an observed EVM revert: {rejected!r}")
+                                if (
+                                    not isinstance(rejected, dict)
+                                    or rejected.get("outcome") != "reverted"
+                                    or rejected.get("verified_mined_revert") is not True
+                                    or rejected.get("receipt_status") != 0
+                                ):
+                                    raise AssertionError(
+                                        f"Safe Allowance Module did not produce a mined EVM revert: {rejected!r}"
+                                    )
                                 after_state = rejected.get("state")
                                 if not isinstance(after_state, dict) or _state_numbers(after_state) != _state_numbers(before_state):
                                     raise AssertionError("Safe contract state changed despite the over-limit transfer reverting")
@@ -676,6 +701,9 @@ class RuntimeSafeAllowanceAdapter:
                                         **common, "gateway_status": payload.get("status"),
                                         "runtime_decision": payload.get("decision"),
                                         "safe_revert_reason": rejected.get("reason"),
+                                        "reverted_transaction_hash": rejected.get("transaction_hash"),
+                                        "reverted_transaction_block": rejected.get("block_number"),
+                                        "reverted_receipt_status": rejected.get("receipt_status"),
                                         "amount": amount,
                                         "safe_connector_dispatches": bridge.dispatch_attempts - before_dispatches,
                                         "safe_state_before": before_state,
