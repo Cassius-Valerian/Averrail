@@ -270,7 +270,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("doctor", help="show local tool and Python package availability")
     commands.add_parser("validate", help="validate all bundled Test Packs and contribution records")
     install = commands.add_parser("install", help="install optional Python dependencies")
-    install.add_argument("--suite", choices=("runtime", "a2a", "mcp", "all"), default="all")
+    install.add_argument("--suite", choices=("runtime", "runtime-safe", "a2a", "mcp", "all"), default="all")
     test = commands.add_parser("test", help="run tests by component")
     test.add_argument("--suite", choices=(*SUITES, "all"), default="core")
     demo = commands.add_parser("demo", help="run the complete local Agent-to-Runtime walkthrough")
