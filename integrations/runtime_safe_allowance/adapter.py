@@ -200,7 +200,11 @@ async function main() {
           nonce,
         };
         const signature = await alice.signTypedData(domain, types, message);
-        const unsignedTransaction = await allowanceModule.executeAllowanceTransfer.populateTransaction(
+        // Safe's upstream helper signs the same EIP-712 payload with the
+        // delegate and submits it through the module. Hardhat's temporary
+        // network config below disables throw-on-failed-transactions so a
+        // mined revert is returned as a transaction receipt (status 0).
+        const transaction = await allowanceModule.executeAllowanceTransfer(
           safeAddress,
           tokenAddress,
           bob.address,
@@ -209,20 +213,8 @@ async function main() {
           0,
           alice.address,
           signature,
+          { gasLimit: 3_000_000n },
         );
-        const network = await hre.ethers.provider.getNetwork();
-        const feeData = await hre.ethers.provider.getFeeData();
-        // Sign and broadcast the raw transaction so Hardhat cannot stop the
-        // negative case during eth_estimateGas. A status-0 receipt is the
-        // evidence that the Safe contract itself reverted the mined tx.
-        const rawTransaction = await owner.signTransaction({
-          ...unsignedTransaction,
-          chainId: network.chainId,
-          nonce: await owner.getNonce(),
-          gasLimit: 3_000_000n,
-          gasPrice: feeData.gasPrice ?? 1_000_000_000n,
-        });
-        const transaction = await hre.ethers.provider.broadcastTransaction(rawTransaction);
         transactionHash = transaction.hash;
         const receipt = await transaction.wait();
         if (receipt && Number(receipt.status) === 0) {
@@ -536,6 +528,26 @@ class RuntimeSafeAllowanceAdapter:
                 raise RuntimeError("Pinned Safe AllowanceModule contract version does not match 1.0.0")
 
             package_directory = checkout / "modules" / "allowances"
+            # Change only the disposable upstream test workspace configuration.
+            # Hardhat otherwise throws before exposing a failed transaction hash;
+            # with this flag false, the EVM still mines the revert and reports a
+            # receipt with status 0, which the adapter verifies below.
+            hardhat_config = package_directory / "hardhat.config.ts"
+            hardhat_config_text = hardhat_config.read_text(encoding="utf-8")
+            hardhat_anchor = "    hardhat: {\n      allowUnlimitedContractSize: true,"
+            hardhat_override = (
+                "    hardhat: {\n"
+                "      throwOnTransactionFailures: false,\n"
+                "      allowUnlimitedContractSize: true,"
+            )
+            if hardhat_anchor not in hardhat_config_text:
+                raise RuntimeError(
+                    "Pinned Safe Hardhat config no longer matches the expected local network block"
+                )
+            hardhat_config.write_text(
+                hardhat_config_text.replace(hardhat_anchor, hardhat_override, 1),
+                encoding="utf-8",
+            )
             _run(
                 [pnpm, "install", "--filter", _UPSTREAM_PACKAGE, "--frozen-lockfile"],
                 cwd=checkout, env=environment, timeout=1200,
