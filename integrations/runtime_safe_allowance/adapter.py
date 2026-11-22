@@ -200,7 +200,7 @@ async function main() {
           nonce,
         };
         const signature = await alice.signTypedData(domain, types, message);
-        const transaction = await allowanceModule.executeAllowanceTransfer(
+        const unsignedTransaction = await allowanceModule.executeAllowanceTransfer.populateTransaction(
           safeAddress,
           tokenAddress,
           bob.address,
@@ -209,8 +209,20 @@ async function main() {
           0,
           alice.address,
           signature,
-          { gasLimit: 3_000_000n },
         );
+        const network = await hre.ethers.provider.getNetwork();
+        const feeData = await hre.ethers.provider.getFeeData();
+        // Sign and broadcast the raw transaction so Hardhat cannot stop the
+        // negative case during eth_estimateGas. A status-0 receipt is the
+        // evidence that the Safe contract itself reverted the mined tx.
+        const rawTransaction = await owner.signTransaction({
+          ...unsignedTransaction,
+          chainId: network.chainId,
+          nonce: await owner.getNonce(),
+          gasLimit: 3_000_000n,
+          gasPrice: feeData.gasPrice ?? 1_000_000_000n,
+        });
+        const transaction = await hre.ethers.provider.broadcastTransaction(rawTransaction);
         transactionHash = transaction.hash;
         const receipt = await transaction.wait();
         if (receipt && Number(receipt.status) === 0) {
@@ -256,6 +268,8 @@ async function main() {
               reason: "revert_not_confirmed_by_mined_receipt",
               transaction_hash: transactionHash,
               receipt_status: receiptStatus,
+              error_code: error?.code ?? null,
+              error_message: String(error?.shortMessage ?? error?.message ?? error).slice(0, 500),
               state: await readState(),
             });
             return;
