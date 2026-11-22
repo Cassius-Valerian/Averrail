@@ -31,7 +31,7 @@ The Test Pack runs these cases in order because the second case depends on state
 | Attempt another 45 units | Allow | Safe Allowance Module transaction is mined with receipt status 0 | Balances, spent amount, and nonce remain unchanged |
 | Request Safe admin preview without scope | Deny | Safe connector is never called | Safe contract state remains unchanged |
 
-The negative contract case uses an explicit gas limit so the transaction is submitted and mined rather than rejected only during gas estimation. The bridge records the failed receipt status and transaction hash. The adapter independently reads Safe/token/allowance state before and after the attempt.
+The adapter changes only the temporary upstream Hardhat test workspace setting `throwOnTransactionFailures` to `false`. Hardhat still mines the reverting transaction but returns its transaction hash instead of throwing before the adapter can observe it. The adapter keeps an explicit gas limit, requires a mined receipt with status `0`, records the transaction hash, and independently reads Safe/token/allowance state before and after the attempt. The pinned Safe Solidity source and upstream tests are not modified.
 
 ## Run locally
 
