@@ -580,7 +580,7 @@ class RuntimeSafeAllowanceAdapter:
         bridge_token: str,
         log_path: Path,
     ) -> dict[str, Any]:
-        deadline = time.monotonic() + 90
+        deadline = time.monotonic() + 180
         last_error: Exception | None = None
         while time.monotonic() < deadline:
             if process.poll() is not None:
