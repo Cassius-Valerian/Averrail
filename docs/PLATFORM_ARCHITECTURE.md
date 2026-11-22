@@ -1,6 +1,6 @@
 # AVERRAIL Product Architecture
 
-**Current implementation and technical boundaries · 12 November 2026**
+**Current implementation and technical boundaries · 22 November 2026**
 
 ## 1. Product definition
 
@@ -63,6 +63,7 @@ The Foundation SDK v0.1 is an experimental authoring contract. It is not yet a s
 |---|---|---|
 | MetaMask Delegation Framework | <code>AllowedTargetsEnforcer</code> / <code>beforeHook</code>, upstream ref <code>v1.3.0</code> | AVR-001 seven-case Foundry baseline; Foundation pack separately covers two allow/deny cases |
 | Safe Allowance Module | <code>AllowanceModule</code>, upstream tag <code>allowances/v1.0.0</code> | Three local Hardhat EVM cases |
+| Runtime + Safe Allowance Module | Authenticated Runtime MCP request into a temporary Safe Proxy and pinned Allowance Module on an in-memory Hardhat EVM | Three sequential E2E cases: Runtime deny, Safe-accepted transfer, and a mined Safe allowance revert with state postconditions |
 | A2A | Receiving-agent HTTP authentication and required-scope check before executor dispatch | Five local fixture cases, including static test credentials and an in-memory action |
 | MCP | MCP Streamable HTTP resource-server authorization boundary using <code>mcp==2.3.0</code> | Five local fixture cases with static credentials |
 | ERC-7715 | Provider methods and response shape against an in-memory provider | Five provider-conformance cases; no live wallet |
@@ -82,6 +83,8 @@ The guided CLI exposes:
 The guided path generates bounded scenario input internally and then uses the same validator, Solidity generator, and Foundry runner as the advanced scenario-file path. Reports include JUnit XML and versioned JSON; custom runs retain the exact scenario snapshot and its SHA-256.
 
 AVR-001 tests permission validation. It does not execute a real external action or verify its postcondition.
+
+The separate Runtime + Safe Allowance Module adapter exercises an actual local Safe Proxy and AllowanceModule deployment on an in-memory Hardhat EVM. It is a local integration test, not a browser-wallet or deployed-user-Safe adapter.
 
 ## 5. Local Runtime
 
