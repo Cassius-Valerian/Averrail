@@ -40,15 +40,17 @@ class RuntimeSafeAllowanceAdapterContractTests(unittest.TestCase):
             "mcp.local-runtime.safe.allowance-module",
         )
 
-    def test_dependent_over_limit_case_requires_the_ordered_batch_run(self) -> None:
+    def test_stateful_adapter_rejects_single_case_execution(self) -> None:
         pack, _ = load_pack(PACK_PATH)
         adapter = RuntimeSafeAllowanceAdapter()
-        over_limit_case = next(
-            case for case in pack.cases
-            if case.id == "safe_allowance_reverts_over_limit"
-        )
-        with self.assertRaisesRegex(ValueError, "preceding successful transfer"):
-            adapter.execute(over_limit_case)
+        with self.assertRaisesRegex(ValueError, "complete ordered Test Pack"):
+            adapter.execute(pack.cases[1])
+
+    def test_stateful_adapter_rejects_reordered_batches(self) -> None:
+        pack, _ = load_pack(PACK_PATH)
+        adapter = RuntimeSafeAllowanceAdapter()
+        with self.assertRaisesRegex(ValueError, "complete ordered Test Pack"):
+            adapter.execute_many(tuple(reversed(pack.cases)))
 
 
 if __name__ == "__main__":
