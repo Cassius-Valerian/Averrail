@@ -382,6 +382,7 @@ class _SafeAllowanceLocalConnector:
             self._bridge_url + "/transfer",
             token=self._bridge_token,
             payload={"amount": amount},
+            timeout=60.0,
         )
         self.last_transfer_result = response
         if response.get("outcome") == "reverted":
@@ -592,11 +593,12 @@ class RuntimeSafeAllowanceAdapter:
             approvals=ApprovalManager(),
         )
         resource_url = f"http://127.0.0.1:{_find_available_port()}/mcp"
+        runtime_token = secrets.token_urlsafe(36)
         app = create_mcp_app(
             gateway=gateway,
             credentials=(
                 LocalAgentCredential(
-                    token="runtime-safe-allowance-local-token",
+                    token=runtime_token,
                     principal_id="local-safe-agent",
                     scopes=frozenset({"safe:transfer"}),
                     credential_id="runtime-safe-allowance-fixture",
@@ -612,7 +614,7 @@ class RuntimeSafeAllowanceAdapter:
                 async with httpx2.AsyncClient(
                     transport=httpx2.ASGITransport(app=app),
                     base_url=resource_url.rsplit("/mcp", 1)[0],
-                    headers={"Authorization": "Bearer runtime-safe-allowance-local-token"},
+                    headers={"Authorization": f"Bearer {runtime_token}"},
                     timeout=httpx2.Timeout(10.0, connect=2.0),
                 ) as http_client:
                     async with Client(
