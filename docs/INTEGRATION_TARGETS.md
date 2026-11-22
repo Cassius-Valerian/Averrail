@@ -1,6 +1,6 @@
 # AVERRAIL Integration Targets
 
-**Status: development selection record · 11 November 2026**
+**Status: development selection record · 22 November 2026**
 
 This document records exact integration targets and candidate experiments. A target is called implemented only when its adapter and Test Pack run reproducible tests against the named implementation. Testing one module or endpoint does not imply support for an entire wallet or protocol.
 
@@ -23,6 +23,7 @@ This document records exact integration targets and candidate experiments. A tar
 | MCP | Official Python SDK mcp==2.3.0, Streamable HTTP resource-server boundary | Five-case adapter; Foundation CI passed 5/5 |
 | AVERRAIL Runtime | Configured MCP-to-MCP proxy, principal/scope enforcement and downstream dispatch | Five-case Foundation self-conformance pack; CI passed on the merged Runtime branch |
 | Runtime ERC-7715 bridge | Four allowlisted wallet permission provider methods behind deterministic policy and one-use approval | Nine-case Foundation self-conformance pack on an in-memory provider; no wallet or chain connection |
+| Runtime + Safe Allowance Module | Authenticated MCP request through the AVERRAIL Runtime gateway into Safe's pinned AllowanceModule on a local Hardhat EVM | Three-case sequential E2E pack; no external RPC, live wallet, or live assets |
 
 ## AVERRAIL Runtime self-conformance
 
@@ -64,7 +65,7 @@ Official reference: https://a2a-protocol.org/v1.0.1/specification/
 
 ## Safe Allowance Module (current experimental adapter)
 
-The next wallet experiment should be limited to Safe's Allowance Module rather than claiming broad Safe Smart Account support.
+The Safe Allowance Module integrations are limited to the named module version and local test environment; they do not claim broad Safe Smart Account support.
 
 The upstream source target under review is safe-fndn/safe-modules, tag allowances/v1.0.0. The source declares AllowanceModule.VERSION() == "1.0.0"; the module source uses Solidity 0.7.x. The upstream changelog says this release includes a nonce-overflow replay fix and a failed-token-transfer behavior fix, and notes compatibility requirements with Safe features newer than Safe v1.0.0. AVERRAIL should pin the exact tag and record the deployed/tested Safe and module versions rather than infer compatibility from a package version field.
 
@@ -82,6 +83,32 @@ Official references:
 - Safe Allowance Module source: https://github.com/safe-fndn/safe-modules/tree/allowances/v1.0.0/modules/allowances
 - Safe Spending Limits guide: https://help.safe.global/articles/3961440620-set-up-and-use-spending-limits
 - Safe AI agent spending-limit quickstart: https://docs.safe.global/advanced/ai-agent-spending-limit
+
+## Runtime + Safe Allowance Module end-to-end integration
+
+This is a separate adapter from the upstream Safe regression adapter above. It connects the AVERRAIL Runtime MCP ingress and ExecutionGateway to the pinned Safe Allowance Module through a temporary loopback bridge.
+
+Exact target:
+- Safe upstream ref: `allowances/v1.0.0`
+- Pinned upstream commit: `c95f03900bff99be090dadb9de1c74b162365485`
+- Contract: `AllowanceModule`, `VERSION() == "1.0.0"`
+- Execution environment: an in-memory Hardhat EVM on chain ID 31337
+- Bridge: temporary HTTP process bound to `127.0.0.1`, authenticated with a one-run random bearer token
+
+The ordered Test Pack demonstrates three distinct boundaries:
+1. Runtime allows a scoped `safe_transfer`; the local Safe Allowance Module accepts a 60-unit transfer and the adapter verifies Safe balance, recipient balance, spent allowance, and nonce.
+2. Runtime allows a second `safe_transfer` request, but the Safe module reverts a 45-unit transfer after 60 of 100 units have been spent. An explicit gas limit ensures the transaction is submitted; the adapter requires a mined receipt with status 0 and verifies balances, spent allowance, and nonce are unchanged.
+3. Runtime denies a Safe administration request for a principal without `safe:admin`; the adapter verifies the Safe connector was never dispatched and contract state did not change.
+
+The second case depends on the first case's state and must be run through the Foundation batch runner as the complete Test Pack. The adapter deliberately rejects standalone execution of that dependent case.
+
+Run the suite with:
+```bash
+python3 scripts/averrail_dev.py install --suite runtime-safe
+python3 scripts/averrail_dev.py test --suite runtime-safe
+```
+
+This integration proves only the named local Safe Allowance Module path. The Safe account, owner, delegate, and token are disposable upstream fixtures. It does not connect a browser wallet or deployed Safe, use external RPC, handle user key material, move live assets, or prove protection against direct downstream bypass. See [the integration guide](../integrations/runtime_safe_allowance/README.md) for the exact setup and limitations.
 
 ## Standards and future wallet compatibility
 
