@@ -59,7 +59,7 @@ The Test Pack Runner and the execution Runtime are independent components. Runni
 | **Foundation SDK** | Declarative Test Packs, explicit Python Adapter contract, schema validation, shared runner, and JSON evidence | Experimental v0.1 authoring contract; not a stable plugin ABI or an Adapter sandbox |
 | **Local Runtime** | Deterministic policy, strict TOML configuration, principal/scope checks, request-bound one-use approvals, MCP proxy, and local evidence | Experimental v0.2; loopback-only; no production identity provider or live wallet connection |
 | **Provider bridge** | Experimental ERC-7715 permission-method bridge with scope checks and approval binding | Tested against an in-memory provider fixture; no browser wallet, wallet-side enforcement, or on-chain transaction execution |
-| **Integration Test Packs** | MetaMask, Safe Allowance Module, A2A, MCP, ERC-7715, Runtime ERC-7715, and Runtime MCP proxy | Each pack tests only its documented boundary; several use local fixtures |
+| **Integration Test Packs** | MetaMask, Safe Allowance Module, Runtime + Safe end-to-end, A2A, MCP, ERC-7715, Runtime ERC-7715, and Runtime MCP proxy | Each pack tests only its documented boundary; several use local fixtures |
 | **Contribution tooling** | Attestation schemas, portable contributor IDs, passport export, validation, and SHA-256 manifest checks | Structural validation and integrity checks; not identity verification or signed authorship |
 
 ## Tested boundaries
@@ -72,6 +72,7 @@ The Test Pack Runner and the execution Runtime are independent components. Runni
 | MCP | Streamable HTTP resource-server authorization using the pinned Python SDK | A production authorization server or deployed MCP service |
 | ERC-7715 | Permission-provider method and response behavior against local fixtures | A real wallet connection, wallet-side enforcement, or on-chain permission enforcement |
 | Runtime MCP proxy | Operator-mapped tools, Runtime policy checks, and dispatch to an in-process MCP server | Protection when an Agent can bypass AVERRAIL and call the downstream service directly |
+| Runtime + Safe Allowance Module | Authenticated MCP request through Runtime policy into a pinned Safe Allowance Module on an in-memory Hardhat EVM | A production Safe deployment, browser wallet connection, or protection of every path an Agent can access |
 
 See [Integration Targets](docs/INTEGRATION_TARGETS.md) for versions, scenarios, and limitations.
 
@@ -89,6 +90,7 @@ The repository includes component-specific unit and conformance suites. The curr
 | ERC-7715 provider adapter | 5 | Provider-method and response conformance against a local fixture |
 | Runtime MCP proxy | 5 | Mapped-tool dispatch, principal/scope enforcement, and blocked calls |
 | Runtime ERC-7715 bridge | 9 | Scope separation, request-bound approval, replay protection, and provider dispatch |
+| Runtime + Safe Allowance Module | 3 | Runtime scope denial, successful delegate transfer, and a mined contract-level allowance revert with unchanged state |
 
 The suites run in their respective GitHub Actions workflows and use pinned implementations or isolated local fixtures. The CI badge above tracks the main AVR-001 workflow; see [Integration Targets](docs/INTEGRATION_TARGETS.md) for exact versions and test boundaries.
 
@@ -137,6 +139,7 @@ python3 scripts/averrail_dev.py test --suite a2a
 python3 scripts/averrail_dev.py test --suite mcp
 python3 scripts/averrail_dev.py test --suite metamask
 python3 scripts/averrail_dev.py test --suite safe
+python3 scripts/averrail_dev.py test --suite runtime-safe
 python3 scripts/averrail_dev.py test --suite all
 ```
 
@@ -147,6 +150,8 @@ python3 scripts/averrail_dev.py install --suite runtime
 python3 scripts/averrail_dev.py install --suite a2a
 python3 scripts/averrail_dev.py install --suite all
 ```
+
+The Runtime + Safe end-to-end suite additionally requires Git, Node.js 22, and pnpm 9; it deploys only temporary fixtures on a local in-memory Hardhat EVM. No real wallet or network is contacted.
 
 The install command manages Python packages only. Git, Foundry, Node.js, and pnpm are separate system prerequisites. The diagnostic and test commands report missing requirements rather than silently skipping a requested suite. Test reports are written under `reports/dev/`.
 

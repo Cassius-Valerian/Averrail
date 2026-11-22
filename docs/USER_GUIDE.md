@@ -138,8 +138,18 @@ Examples of the current test scope:
 - MCP: local Streamable HTTP resource-server authorization fixture.
 - ERC-7715: in-memory provider-method conformance fixture.
 - Runtime MCP proxy: in-process downstream MCP server self-conformance.
+- Runtime + Safe Allowance Module: authenticated MCP calls into a temporary Safe Proxy and pinned Allowance Module on an in-memory Hardhat EVM.
 
 These test fixtures do not establish production identity-provider integration, a live wallet connection, wallet-side enforcement, or universal support for the named protocol.
+
+To run the ordered Runtime + Safe local-EVM integration, install the Runtime dependencies and ensure Git, Node.js 22, and pnpm 9 are available:
+
+~~~bash
+python3 scripts/averrail_dev.py install --suite runtime-safe
+python3 scripts/averrail_dev.py test --suite runtime-safe
+~~~
+
+The Test Pack first spends 60 units under a 100-unit allowance, then verifies a mined 45-unit over-limit revert and unchanged state, and finally verifies Runtime scope denial before Safe dispatch. It uses temporary test accounts and no live assets. See [Runtime + Safe integration details](../integrations/runtime_safe_allowance/README.md).
 
 ## 6. Contribution records
 

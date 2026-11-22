@@ -32,9 +32,10 @@ A clean regex scan is not proof that a repository contains no secrets. History r
 
 ### 2. Reproducibility and CI
 
-- Run the Runtime workflow, AVR-001 workflow, Foundation SDK tests, A2A, MCP, Safe, and all supported local suites.
+- Run the Runtime workflow, Runtime + Safe local-EVM E2E workflow, AVR-001 workflow, Foundation SDK tests, A2A, MCP, Safe, and all supported local suites.
 - Verify the one-command Runtime walkthrough and its SQLite/HTML evidence output from a clean environment.
 - Verify deny and approval-pending requests do not reach connector dispatch.
+- Verify the Runtime + Safe E2E workflow on the exact release commit: Runtime scope denial must not dispatch, a permitted transfer must update local state as expected, and an over-limit transfer must have a mined failed receipt with unchanged Safe/token/allowance state.
 - Verify both deterministic and model-driven demo flows, including approved and declined local approval outcomes; model-server availability is an optional manual check and is not implied by CI.
 - Confirm approval tokens are exact-request-bound, expire, and are single-use.
 - Confirm all required workflows are green on the exact release commit.
@@ -47,7 +48,7 @@ The following limitations must remain visible in release notes and documentation
 - Runtime is experimental and loopback-only.
 - A downstream tool or wallet reachable directly by the Agent can bypass a proxy-only Runtime boundary.
 - Local credentials are provisioned by the embedding process; there is no production OAuth/JWT identity provider.
-- Safe Allowance Module tests exercise a pinned contract implementation on a local Hardhat EVM. They do not connect Runtime to a deployed Safe or test a user's Safe account.
+- The upstream Safe Allowance Module adapter tests selected tests in a local Hardhat EVM. The separate Runtime + Safe E2E adapter connects Runtime to a disposable Safe Proxy on an in-memory Hardhat EVM and verifies one pinned AllowanceModule path. Neither connects to a deployed user Safe, browser wallet, or external RPC.
 - ERC-7715 Runtime tests use an in-memory provider fixture. They do not connect a browser wallet, verify wallet-side enforcement, or broadcast transactions.
 - The default Sample Agent is a deterministic MCP client. There is also an optional model-driven MCP sample for a local OpenAI-compatible endpoint; it supports the trusted local approval challenge but is not a production Agent framework and no hosted provider is bundled.
 - Evidence is local audit metadata, not a signed or tamper-proof attestation.

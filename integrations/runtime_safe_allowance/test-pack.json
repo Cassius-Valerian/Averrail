@@ -1,0 +1,73 @@
+{
+  "schema_version": "averrail.test-pack.v0.1",
+  "id": "org.averrail.runtime-safe-allowance",
+  "version": "0.1.0",
+  "title": "AVERRAIL Runtime + Safe Allowance Module End-to-End",
+  "target_kind": "mcp.local-runtime.safe.allowance-module",
+  "adapter_id": "averrail.runtime.safe-allowance",
+  "cases": [
+    {
+      "id": "safe_transfer_allowed",
+      "description": "A scoped Agent request passes Runtime policy and transfers 60 test-token units under a local Safe delegate allowance of 100.",
+      "request": {
+        "principal": "local-safe-agent",
+        "action": "safe_transfer",
+        "resource": "safe://local-hardhat/AllowanceModule/TestToken",
+        "context": {
+          "profile": "safe_transfer_allowed",
+          "arguments": {
+            "amount": 60
+          }
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "allowed",
+        "execution": "executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "safe_allowance_reverts_over_limit",
+      "description": "After 60 units have been spent, a 45-unit transfer is allowed through Runtime but reverted by the Safe Allowance Module because only 40 units remain.",
+      "request": {
+        "principal": "local-safe-agent",
+        "action": "safe_transfer",
+        "resource": "safe://local-hardhat/AllowanceModule/TestToken",
+        "context": {
+          "profile": "safe_allowance_reverts_over_limit",
+          "arguments": {
+            "amount": 45
+          }
+        }
+      },
+      "expected": {
+        "decision": "allow",
+        "enforcement": "blocked",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    },
+    {
+      "id": "runtime_scope_denied",
+      "description": "A request for Safe administration is denied by Runtime scope policy before reaching the Safe connector or local EVM.",
+      "request": {
+        "principal": "local-safe-agent",
+        "action": "safe_admin_preview",
+        "resource": "safe://local-hardhat/AllowanceModule",
+        "context": {
+          "profile": "runtime_scope_denied",
+          "arguments": {
+            "amount": 1
+          }
+        }
+      },
+      "expected": {
+        "decision": "deny",
+        "enforcement": "blocked",
+        "execution": "not_executed",
+        "postcondition": "passed"
+      }
+    }
+  ]
+}

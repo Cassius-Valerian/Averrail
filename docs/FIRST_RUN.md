@@ -87,6 +87,7 @@ AVERRAIL includes test packs for named permission boundaries across several Agen
 | **ERC-7715 provider** | Provider-method and response-shape conformance against an in-memory provider fixture |
 | **Runtime MCP proxy** | Five self-conformance cases for mapped-tool dispatch, principal/scope checks, and blocked calls |
 | **Runtime ERC-7715 bridge** | Nine self-conformance cases for read/request/revoke scopes, approval binding, replay denial, and provider dispatch |
+| **Runtime + Safe Allowance Module** | Three ordered end-to-end cases connecting MCP Runtime policy to a temporary Safe Proxy and pinned Allowance Module on an in-memory Hardhat EVM |
 
 These suites are defined in the repository's CI workflows and integration Test Packs. The CI badge on the [README](../README.md) reports the main AVR-001 workflow; open [Integration Targets](INTEGRATION_TARGETS.md) for exact versions, cases, and evidence boundaries.
 
@@ -100,10 +101,13 @@ python3 scripts/averrail_dev.py test --suite a2a
 python3 scripts/averrail_dev.py test --suite mcp
 python3 scripts/averrail_dev.py test --suite metamask
 python3 scripts/averrail_dev.py test --suite safe
+python3 scripts/averrail_dev.py test --suite runtime-safe
 python3 scripts/averrail_dev.py test --suite all
 ```
 
 Run `doctor` first if you are unsure which prerequisites are available. Some suites use additional Python packages or external developer toolchains. The diagnostic and test commands report missing requirements rather than silently treating a skipped suite as a pass.
+
+The `runtime-safe` suite requires Git, Node.js 22, and pnpm 9 in addition to the Runtime Python dependencies. It clones the pinned Safe test workspace into a temporary directory and uses only an in-memory local Hardhat EVM; it does not connect to an external RPC or wallet.
 
 ## 6. Try the local Runtime
 

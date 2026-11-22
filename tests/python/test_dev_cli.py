@@ -24,7 +24,7 @@ class DeveloperEntrypointTests(unittest.TestCase):
         self.assertEqual(args.suite, "all")
         self.assertEqual(
             averrail_dev.SUITES,
-            ("core", "runtime", "a2a", "mcp", "metamask", "safe"),
+            ("core", "runtime", "runtime-safe", "a2a", "mcp", "metamask", "safe"),
         )
 
     def test_pythonpath_is_rooted_at_repository_and_preserves_existing_value(self) -> None:
@@ -75,9 +75,40 @@ class DeveloperEntrypointTests(unittest.TestCase):
         self.assertIsNone(averrail_dev.major_version(None))
 
     def test_each_integration_has_an_explicit_plan(self) -> None:
-        for suite in ("runtime", "a2a", "mcp", "metamask", "safe"):
+        for suite in ("runtime", "runtime-safe", "a2a", "mcp", "metamask", "safe"):
             with self.subTest(suite=suite):
                 self.assertTrue(averrail_dev.build_suite_plan(suite))
+
+    def test_runtime_safe_suite_runs_the_ordered_local_evm_test_pack(self) -> None:
+        plan = averrail_dev.build_suite_plan("runtime-safe")
+        commands = [" ".join(item.command) for item in plan if item.command is not None]
+        self.assertEqual(len(commands), 1)
+        self.assertIn("integrations/runtime_safe_allowance/test-pack.json", commands[0])
+        self.assertIn("RuntimeSafeAllowanceAdapter", commands[0])
+
+    def test_runtime_safe_prerequisites_check_node_and_pnpm(self) -> None:
+        original_which = averrail_dev.shutil.which
+        original_version = averrail_dev.command_output
+        original_module = averrail_dev.module_available
+        try:
+            averrail_dev.module_available = lambda name: name in {"mcp", "httpx2"}
+            averrail_dev.shutil.which = lambda name: "/usr/bin/" + name if name in {"git", "node", "pnpm"} else None
+            averrail_dev.command_output = lambda name: {
+                "node": "v22.12.0",
+                "pnpm": "9.15.4",
+            }.get(name)
+            self.assertEqual(averrail_dev.check_prerequisites("runtime-safe"), [])
+            averrail_dev.command_output = lambda name: {
+                "node": "v20.19.0",
+                "pnpm": "8.15.0",
+            }.get(name)
+            errors = " ".join(averrail_dev.check_prerequisites("runtime-safe"))
+            self.assertIn("requires Node.js 22", errors)
+            self.assertIn("requires pnpm 9", errors)
+        finally:
+            averrail_dev.shutil.which = original_which
+            averrail_dev.command_output = original_version
+            averrail_dev.module_available = original_module
 
     def test_runtime_suite_runs_the_erc7715_bridge_foundation_pack(self) -> None:
         plan = averrail_dev.build_suite_plan("runtime")
