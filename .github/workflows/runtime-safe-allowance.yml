@@ -1,0 +1,122 @@
+name: Runtime Safe Allowance E2E
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "integrations/runtime_safe_allowance/**"
+      - "runtime/**"
+      - "sdk/averrail_foundation/**"
+      - "tests/integrations/test_runtime_safe_allowance_adapter.py"
+      - ".github/workflows/runtime-safe-allowance.yml"
+  pull_request:
+    paths:
+      - "integrations/runtime_safe_allowance/**"
+      - "runtime/**"
+      - "sdk/averrail_foundation/**"
+      - "tests/integrations/test_runtime_safe_allowance_adapter.py"
+      - ".github/workflows/runtime-safe-allowance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-safe-allowance:
+    name: Runtime -> Safe Allowance Module local-EVM E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout AVERRAIL
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "9.15.4"
+
+      - name: Install AVERRAIL Runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r runtime/requirements.txt
+
+      - name: Validate Safe Runtime Test Pack
+        run: |
+          PYTHONPATH=runtime:sdk:. python -m averrail_foundation validate integrations/runtime_safe_allowance/test-pack.json
+
+      - name: Run adapter contract tests
+        run: |
+          PYTHONPATH=runtime:sdk:. python -m unittest tests.integrations.test_runtime_safe_allowance_adapter -v
+
+      - name: Run full Runtime -> Safe local-EVM Test Pack
+        run: |
+          mkdir -p reports
+          PYTHONPATH=runtime:sdk:. python -m averrail_foundation run \
+            integrations/runtime_safe_allowance/test-pack.json \
+            --adapter integrations.runtime_safe_allowance:RuntimeSafeAllowanceAdapter \
+            --output reports/runtime-safe-allowance.json \
+            --evidence-output reports/runtime-safe-allowance.evidence.json
+
+      - name: Verify end-to-end observations and postconditions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("reports/runtime-safe-allowance.json").read_text(encoding="utf-8"))
+          expected = {"total": 3, "passed": 3, "failed": 0, "errors": 0}
+          assert report["summary"] == expected, report["summary"]
+          assert report["adapter"]["id"] == "averrail.runtime.safe-allowance"
+
+          rows = {item["case_id"]: item for item in report["results"]}
+          allowed = rows["safe_transfer_allowed"]
+          assert allowed["observed"] == {
+              "decision": "allow",
+              "enforcement": "allowed",
+              "execution": "executed",
+              "postcondition": "passed",
+          }, allowed
+
+          reverted = rows["safe_allowance_reverts_over_limit"]
+          assert reverted["observed"] == {
+              "decision": "allow",
+              "enforcement": "blocked",
+              "execution": "not_executed",
+              "postcondition": "passed",
+          }, reverted
+          assert reverted["evidence"]["safe_state_unchanged"] is True
+          assert reverted["evidence"]["reverted_receipt_status"] == 0
+          assert reverted["evidence"]["reverted_transaction_hash"]
+
+          denied = rows["runtime_scope_denied"]
+          assert denied["observed"]["decision"] == "deny", denied
+          assert denied["observed"]["execution"] == "not_executed", denied
+          assert denied["evidence"]["safe_connector_dispatches"] == 0
+          assert denied["evidence"]["safe_state_unchanged"] is True
+
+          print("Runtime -> Safe Allowance Module end-to-end conformance: 3/3 passed")
+          PY
+
+      - name: Upload local-EVM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-safe-allowance-evidence
+          path: |
+            reports/runtime-safe-allowance.json
+            reports/runtime-safe-allowance.evidence.json
+          if-no-files-found: warn
+          retention-days: 14
