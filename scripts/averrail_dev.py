@@ -15,7 +15,7 @@ from typing import Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
-SUITES = ("core", "runtime", "a2a", "mcp", "metamask", "safe")
+SUITES = ("core", "runtime", "runtime-safe", "a2a", "mcp", "metamask", "safe")
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,18 @@ def build_suite_plan(suite: str) -> tuple[Step, ...]:
             step("Runtime unit and MCP gateway tests", PYTHON, "-m", "unittest", "discover", "-s", "tests/runtime", "-v", paths=("runtime", "sdk", ".")),
             step("Runtime MCP proxy conformance pack", PYTHON, "-m", "averrail_foundation", "run", "integrations/runtime_mcp_proxy/test-pack.json", "--adapter", "integrations.runtime_mcp_proxy.adapter:RuntimeMCPProxyConformanceAdapter", "--output", "reports/dev/runtime-mcp-proxy.json", paths=("runtime", "sdk", ".")),
             step("Runtime ERC-7715 Provider Bridge conformance pack", PYTHON, "-m", "averrail_foundation", "run", "integrations/runtime_erc7715/test-pack.json", "--adapter", "integrations.runtime_erc7715.adapter:RuntimeERC7715BridgeConformanceAdapter", "--output", "reports/dev/runtime-erc7715-bridge.json", "--evidence-output", "reports/dev/runtime-erc7715-bridge.evidence.json", paths=("runtime", "sdk", ".")),
+        )
+    if suite == "runtime-safe":
+        return (
+            step(
+                "Runtime -> Safe Allowance Module local-EVM end-to-end conformance",
+                PYTHON, "-m", "averrail_foundation", "run",
+                "integrations/runtime_safe_allowance/test-pack.json",
+                "--adapter", "integrations.runtime_safe_allowance:RuntimeSafeAllowanceAdapter",
+                "--output", "reports/dev/runtime-safe-allowance.json",
+                "--evidence-output", "reports/dev/runtime-safe-allowance.evidence.json",
+                paths=("runtime", "sdk", "."),
+            ),
         )
     if suite == "a2a":
         return (
@@ -131,18 +143,29 @@ def show_doctor() -> int:
         print(f"{name:<18} {value or 'not installed'}")
     print("\nCore suite: Python standard library only.")
     print("Runtime/MCP: runtime/requirements.txt")
+    print("Runtime + Safe E2E: runtime/requirements.txt + Git + Node.js 22 + pnpm 9")
     print("A2A: integrations/a2a/requirements.txt")
     print("MetaMask: Git + Foundry")
-    print("Safe: Git + Node.js 22 + pnpm 9")
+    print("Safe adapter: Git + Node.js 22 + pnpm 9")
     return 0
 
 
 def check_prerequisites(suite: str) -> list[str]:
     missing: list[str] = []
-    if suite in {"runtime", "mcp"}:
+    if suite in {"runtime", "runtime-safe", "mcp"}:
         for name in ("mcp", "httpx2"):
             if not module_available(name):
                 missing.append(f"{name} is missing; run: python scripts/averrail_dev.py install --suite {suite}")
+    if suite == "runtime-safe":
+        for name in ("git", "node", "pnpm"):
+            if not shutil.which(name):
+                missing.append(f"{name} is required on PATH")
+        node_major = major_version(command_output("node"))
+        pnpm_major = major_version(command_output("pnpm"))
+        if node_major is not None and node_major != 22:
+            missing.append(f"Runtime Safe E2E requires Node.js 22; found {node_major}")
+        if pnpm_major is not None and pnpm_major != 9:
+            missing.append(f"Runtime Safe E2E requires pnpm 9; found {pnpm_major}")
     if suite == "a2a":
         for name in ("a2a", "httpx"):
             if not module_available(name):
@@ -227,7 +250,7 @@ def run_suite(suite: str) -> bool:
 
 
 def install_dependencies(suite: str) -> int:
-    if suite == "runtime":
+    if suite in {"runtime", "runtime-safe"}:
         requirements = ("runtime/requirements.txt",)
     elif suite == "mcp":
         requirements = ("integrations/mcp/requirements.txt",)
