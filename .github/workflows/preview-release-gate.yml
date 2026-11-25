@@ -1,0 +1,85 @@
+name: AVERRAIL Preview Release Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: averrail-preview-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-preview-gate:
+    name: Full local preview verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out AVERRAIL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+          run_install: false
+
+      - name: Install pinned Foundry toolchain
+        uses: foundry-rs/foundry-toolchain@b00af27efadbc7b4ca8b82abbd903b17cc874d2a
+        with:
+          version: v1.9.0
+
+      - name: Install all optional Python integration dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r runtime/requirements.txt
+          python -m pip install -r integrations/a2a/requirements.txt
+
+      - name: Verify toolchain
+        run: |
+          python --version
+          git --version
+          node --version
+          pnpm --version
+          forge --version
+          cast --version
+          anvil --version
+
+      - name: Run diagnostics and validate all bundled inputs
+        run: |
+          python3 scripts/averrail_dev.py doctor
+          python3 scripts/averrail_dev.py validate
+
+      - name: Run every supported local test suite
+        run: python3 scripts/averrail_dev.py test --suite all
+
+      - name: Run deterministic Agent-to-Runtime smoke test
+        run: python3 scripts/averrail_dev.py demo
+
+      - name: Upload local test reports and evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: averrail-preview-gate-evidence
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
