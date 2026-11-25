@@ -48,6 +48,8 @@ The Preview Release Gate now:
 5. exports the full resolved Python package list;
 6. clones the pinned Safe Allowance Module upstream workspace, installs it with its frozen pnpm lockfile, and inventories all installed Node package licenses from package metadata.
 
+The current audit job installs `pip-audit==2.9.0` and `pip-licenses==5.0.0` as CI audit tools. Their versions are explicit so a later tool release cannot silently change the audit behavior.
+
 The complete license inventories and audit reports are uploaded as workflow evidence. A package whose license metadata is blank or unknown must be manually reviewed; the inventory is not an automatic legal approval.
 
 ## Findings and follow-up
