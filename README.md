@@ -7,6 +7,7 @@
 **Test permission behavior. Enforce local policy. Preserve evidence.**
 
 [![CI](https://github.com/Cassius-Valerian/Averrail/actions/workflows/avr-001.yml/badge.svg?branch=main)](https://github.com/Cassius-Valerian/Averrail/actions/workflows/avr-001.yml)
+[![Preview Gate](https://github.com/Cassius-Valerian/Averrail/actions/workflows/preview-release-gate.yml/badge.svg?branch=main)](https://github.com/Cassius-Valerian/Averrail/actions/workflows/preview-release-gate.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Status](https://img.shields.io/badge/status-experimental-orange.svg)
 
