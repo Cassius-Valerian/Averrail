@@ -1,6 +1,6 @@
 # AVERRAIL dependency and license audit
 
-**Audit snapshot:** 25 November 2026  
+**Audit snapshot:** 26 November 2026  
 **Scope:** direct Python dependencies, resolved Python CI environment, Safe Allowance Module's temporary Node workspace, upstream source test targets, and GitHub Actions used by CI.
 
 This is an engineering inventory, not legal advice or a substitute for counsel's review of a distribution. A license label from package metadata is a discovery signal; release obligations must be checked against the actual license text and the way a dependency is used.
@@ -46,18 +46,29 @@ The Preview Release Gate now:
 3. runs `pip-audit` against the installed Python dependency environment and fails the gate on known vulnerabilities or dependency collection errors;
 4. exports a machine-readable Python license inventory using `pip-licenses`;
 5. exports the full resolved Python package list;
-6. clones the pinned Safe Allowance Module upstream workspace, installs it with its frozen pnpm lockfile, and inventories all installed Node package licenses from package metadata.
+6. clones the pinned Safe Allowance Module upstream workspace, installs it with its frozen pnpm lockfile, captures the complete pnpm advisory report, scopes findings to the exact `modules/allowances` dependency paths, and inventories installed Node package licenses with bundled license-file evidence.
 
 The current audit job installs `pip-audit==2.9.0` and `pip-licenses==5.0.0` as CI audit tools. Their versions are explicit so a later tool release cannot silently change the audit behavior.
 
-The complete license inventories and audit reports are uploaded as workflow evidence. A package whose license metadata is blank or unknown must be manually reviewed; the inventory is not an automatic legal approval.
+The complete license inventories and audit reports are uploaded as workflow evidence. Python inventory records preserve license metadata, classifiers, and bundled license-file evidence (file path, SHA-256, and opening text). The Node inventory does the same for package-level license files. A package whose license metadata is blank or unknown must be manually reviewed; the inventory is not an automatic legal approval.
+
+### Safe upstream Node advisory findings (26 November 2026)
+
+The first successful raw `pnpm audit` response covered the **entire Safe monorepo lockfile**, not only the Allowance Module workspace. It returned 314 advisory records across the Safe workspace. The CI now preserves that complete raw report and separately scopes findings to paths beginning `modules/allowances >`, rather than treating unrelated Safe workspace examples and modules as AVERRAIL's Allowance Module dependency findings.
+
+On the initial pinned upstream scan, the `modules/allowances` path contained **195 advisory records** across **46 package/version pairs and 31 package names**: 10 critical, 89 high, 73 moderate, and 23 low. These are advisory records/path matches, not 195 unique vulnerable packages. The Allowance Module package at the pinned ref has no direct `dependencies` or `optionalDependencies`; its 22 direct dependencies are declared under `devDependencies`. The findings therefore describe the upstream test/build toolchain used by the local Hardhat integration, not direct runtime dependencies shipped by AVERRAIL. They are still a real supply-chain/build-environment concern and must not be described as clean or harmless.
+
+Pinned pnpm 9.15.4 reports workspace-wide findings. The scoped report is therefore generated from the full JSON report by matching the exact workspace path. This avoids attributing findings from the upstream repo's unrelated packages to the Allowance Module, while preserving the unfiltered report for auditability. The scoped findings are **not suppressed**. Before upgrading this upstream integration, or using it in a production build path, review the critical/high findings and evaluate patched versions or a newer Safe upstream ref without silently changing the tested source.
+
+The pinned MetaMask Foundry source is cloned separately and is not part of this Safe Node workspace audit. The Python `pip-audit` report on this CI environment returned **no known vulnerabilities** for the 73 installed Python distributions. The Python license evidence report resolved all 73 packages through license metadata, classifiers, or bundled license files; this is evidence collection, not legal approval.
 
 ## Findings and follow-up
 
 - The direct Python packages reviewed above publish permissive licenses (MIT, BSD-3-Clause, or Apache-2.0).
 - Safe's upstream Allowance Module is LGPL-3.0-only and is handled as a temporary test dependency, not bundled AVERRAIL source.
 - The current Python requirements declare bounded ranges for selected packages. The CI constraints snapshot now makes the tested Python 3.12 CI resolution explicit, but it is not yet a complete hash-locked multi-platform dependency solution.
-- The dependency security audit is performed at CI time against advisory data. A passing audit means no matching known advisory was returned at that time; it is not proof that dependencies are vulnerability-free.
+- The Python dependency security audit is performed at CI time against advisory data. The 26 November report returned no known vulnerabilities for the audited Python environment; this is not proof that dependencies are vulnerability-free.
+- The pinned Safe upstream Node test/build dependency scan returned 195 advisory records on paths through `modules/allowances` (including critical and high severity). This is an outstanding upstream test-toolchain finding, not a clean Node audit. Keep its raw and scoped reports attached to the release evidence and do not make a blanket claim that the Safe test toolchain is vulnerability-free.
 - Transitive licenses and security advisories can change. Review the generated artifact on every release candidate and when changing an upstream tag or dependency.
 - Any unknown license, non-SPDX expression, or non-permissive license in a generated inventory requires maintainer review before public distribution.
 
