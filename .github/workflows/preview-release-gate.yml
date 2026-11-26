@@ -97,7 +97,14 @@ jobs:
           git clone --depth 1 --branch allowances/v1.0.0 https://github.com/safe-fndn/safe-modules.git "$workspace"
           test "$(git -C "$workspace" rev-parse HEAD)" = "c95f03900bff99be090dadb9de1c74b162365485"
           pnpm --dir "$workspace" install --filter @safe-global/safe-allowance-module --frozen-lockfile
-          pnpm --dir "$workspace" audit --json > reports/audit/safe-node-vulnerability-audit.json
+          audit_exit=0
+          pnpm --dir "$workspace" audit --json > reports/audit/safe-node-vulnerability-audit.json || audit_exit=$?
+          echo "$audit_exit" > reports/audit/safe-node-audit-exit-code.txt
+          python scripts/summarize_pnpm_audit.py \
+            --input reports/audit/safe-node-vulnerability-audit.json \
+            --package-json "$workspace/modules/allowances/package.json" \
+            --project-path "modules/allowances" \
+            --output reports/audit/safe-allowance-scoped-vulnerability-audit.json
           node scripts/write_node_license_report.mjs --root "$workspace" --output reports/audit/safe-node-license-inventory.json
 
       - name: Verify toolchain
