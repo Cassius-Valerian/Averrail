@@ -1,6 +1,6 @@
 # AVERRAIL branch hygiene
 
-**Snapshot:** 25 November 2026  
+**Snapshot:** 26 November 2026  
 **Default branch:** `main`  
 **Current main commit:** `ec846ee04ff362af014875c4aba6484306e8efbc`
 
@@ -8,9 +8,9 @@
 
 The repository had 33 branches at the time of this review: `main`, 30 branches corresponding to merged PRs #2–#31, and two unmerged prototype branches.
 
-The 30 PR branches below are safe deletion candidates: each associated pull request is closed and merged, and the current branch head exactly matches the source head recorded on that merged PR. The branches still show commits "ahead" in a normal compare against main because the repository used squash merges; the changes were merged into main as squash commits rather than preserving those branch commit SHAs in main's ancestry.
+The 30 PR branches below have now been deleted. Before deletion, each associated pull request was confirmed closed and merged, its head ref matched the branch name, and the branch HEAD exactly matched the recorded PR head SHA. The branches showed commits "ahead" in a normal compare against main because the repository used squash merges; the changes were merged into main as squash commits rather than preserving those branch commit SHAs in main's ancestry.
 
-### Safe-to-delete merged PR branches
+### Deleted merged PR branches
 
 | Branch | Merged PR | Merge date |
 |---|---:|---|
@@ -45,7 +45,7 @@ The 30 PR branches below are safe deletion candidates: each associated pull requ
 | `release/preview-gate-2026-11` | #31 | 2026-11-25 |
 | `release/v1.0-no-json-ux` | #5 | 2026-11-12 |
 
-Before deleting any branch, GitHub's branch page should be used to confirm that the head SHA still matches the merged PR head listed in the PR.
+Deletion evidence: [one-time cleanup workflow run](https://github.com/Cassius-Valerian/Averrail/actions/runs/45794509332). It recorded 30 deleted, 0 already absent, 0 skipped, and 0 failed. The workflow verified every branch SHA and merged PR immediately before deleting each ref.
 
 ## Preserve for review — not merged into main
 
@@ -59,8 +59,8 @@ Neither prototype has a merged PR associated with its current branch head. Do no
 ## Operational status and limitation
 
 - All historical PRs #2–#31 are closed and merged.
-- No open PR was found during this review.
-- The GitHub connection used for this maintenance task can list and compare branches, create/update refs, and manage pull requests, but it does not expose a branch-delete operation. Therefore, this audit does **not** claim that the 30 safe candidates have been deleted.
-- Do not use a force-update to move these branches to `main` as a substitute for deletion; that would rewrite their visible history rather than cleanly remove the refs.
-- Delete only the 30 listed branches from GitHub's repository Branches page after confirming the head SHAs. Keep the two prototype branches until their code review is complete.
+- PRs #2–#31 are closed and merged. PR #32 is the current dependency/branch-audit maintenance PR.
+- The one-time SHA-verified cleanup workflow deleted all 30 merged PR branches on 26 November 2026. It did not use force updates.
+- The remaining refs after cleanup are `main`, the active `chore/dependency-branch-audit` PR branch, and the two preserved unmerged prototype branches.
+- Keep `feat/safe-runtime-local-evm` and `feature/a2a-authz-prototype` until their unique code has been reviewed and either ported or explicitly archived. Do not delete them as part of routine cleanup.
 
