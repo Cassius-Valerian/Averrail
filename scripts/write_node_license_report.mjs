@@ -9,6 +9,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 
 function parseArgs(argv) {
   const result = {};
@@ -54,6 +55,32 @@ function normalizeLicense(value) {
   return "UNKNOWN";
 }
 
+function licenseFileEvidence(packageDir) {
+  const evidence = [];
+  const pattern = /^(license|licence|copying|notice)([._ -].*)?$/i;
+  for (const entry of fs.readdirSync(packageDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !pattern.test(entry.name)) continue;
+    const fullPath = path.join(packageDir, entry.name);
+    try {
+      const stat = fs.statSync(fullPath);
+      if (stat.size > 2_000_000) continue;
+      const buffer = fs.readFileSync(fullPath);
+      const text = buffer.toString("utf8");
+      evidence.push({
+        path: entry.name,
+        size_bytes: buffer.length,
+        sha256: crypto.createHash("sha256").update(buffer).digest("hex"),
+        snippet: text.slice(0, 1200),
+        snippet_truncated: text.length > 1200,
+      });
+    } catch {
+      // Keep the package record even when a bundled license file is unreadable.
+    }
+    if (evidence.length >= 8) break;
+  }
+  return evidence;
+}
+
 function addPackage(packageDir, packages) {
   const manifestPath = path.join(packageDir, "package.json");
   if (!fs.existsSync(manifestPath)) return;
@@ -78,6 +105,8 @@ function addPackage(packageDir, packages) {
       ? manifest.repository
       : manifest.repository?.url || null,
     homepage: manifest.homepage || null,
+    license_file_evidence: licenseFileEvidence(packageDir),
+    package_path: path.relative(path.dirname(path.dirname(path.dirname(packageDir))), packageDir),
   });
 }
 
@@ -157,8 +186,16 @@ function main() {
       name: item.name,
       version: item.version,
       license: item.license,
+      repository: item.repository,
+      license_file_evidence: item.license_file_evidence,
     })),
-    note: "License fields are copied from installed package metadata and require manual review for expressions, exceptions, or unknown values.",
+    packages_with_license_file_evidence_but_unknown_metadata: rows
+      .filter((item) => item.license === "UNKNOWN" && item.license_file_evidence.length > 0)
+      .map((item) => ({ name: item.name, version: item.version, license_file_evidence: item.license_file_evidence })),
+    packages_with_nonstandard_license_expressions: rows
+      .filter((item) => /WTFPL|Unlicense|BlueOak|CC0|MPL|LGPL/i.test(String(item.license)))
+      .map((item) => ({ name: item.name, version: item.version, license: item.license })),
+    note: "License fields are copied from installed package metadata. Bundled license files are hashed and their opening text is included for review; unknown metadata still requires a human license determination.",
   };
 
   fs.mkdirSync(path.dirname(output), { recursive: true });
