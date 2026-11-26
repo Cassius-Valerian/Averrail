@@ -87,6 +87,7 @@ jobs:
           python -m pip install "pip-audit==2.9.0" "pip-licenses==5.0.0"
           python -m pip_audit --format json --output reports/audit/python-vulnerability-audit.json
           python -m piplicenses --format=json --output-file reports/audit/python-license-inventory.json
+          python scripts/write_python_license_report.py --output reports/audit/python-license-evidence.json
           python -m pip list --format=json > reports/audit/python-installed-packages.json
 
       - name: Audit pinned Safe upstream Node dependency licenses
@@ -96,6 +97,7 @@ jobs:
           git clone --depth 1 --branch allowances/v1.0.0 https://github.com/safe-fndn/safe-modules.git "$workspace"
           test "$(git -C "$workspace" rev-parse HEAD)" = "c95f03900bff99be090dadb9de1c74b162365485"
           pnpm --dir "$workspace" install --filter @safe-global/safe-allowance-module --frozen-lockfile
+          pnpm --dir "$workspace" audit --json > reports/audit/safe-node-vulnerability-audit.json
           node scripts/write_node_license_report.mjs --root "$workspace" --output reports/audit/safe-node-license-inventory.json
 
       - name: Verify toolchain
