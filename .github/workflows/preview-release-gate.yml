@@ -76,8 +76,36 @@ jobs:
       - name: Install all optional Python integration dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r runtime/requirements.txt
-          python -m pip install -r integrations/a2a/requirements.txt
+          python -m pip install --constraint requirements/ci-python312.constraints.txt -r runtime/requirements.txt
+          python -m pip install --constraint requirements/ci-python312.constraints.txt -r integrations/a2a/requirements.txt
+          python -m pip check
+
+      - name: Audit Python dependency vulnerabilities and licenses
+        run: |
+          set -euo pipefail
+          mkdir -p reports/audit
+          python -m pip install "pip-audit==2.9.0" "pip-licenses==5.0.0"
+          python -m pip_audit --format json --output reports/audit/python-vulnerability-audit.json
+          python -m piplicenses --format=json --output-file reports/audit/python-license-inventory.json
+          python scripts/write_python_license_report.py --output reports/audit/python-license-evidence.json
+          python -m pip list --format=json > reports/audit/python-installed-packages.json
+
+      - name: Audit pinned Safe upstream Node dependency licenses
+        run: |
+          set -euo pipefail
+          workspace="$RUNNER_TEMP/safe-modules-license-audit"
+          git clone --depth 1 --branch allowances/v1.0.0 https://github.com/safe-fndn/safe-modules.git "$workspace"
+          test "$(git -C "$workspace" rev-parse HEAD)" = "c95f03900bff99be090dadb9de1c74b162365485"
+          pnpm --dir "$workspace" install --filter @safe-global/safe-allowance-module --frozen-lockfile
+          audit_exit=0
+          pnpm --dir "$workspace" audit --json > reports/audit/safe-node-vulnerability-audit.json || audit_exit=$?
+          echo "$audit_exit" > reports/audit/safe-node-audit-exit-code.txt
+          python scripts/summarize_pnpm_audit.py \
+            --input reports/audit/safe-node-vulnerability-audit.json \
+            --package-json "$workspace/modules/allowances/package.json" \
+            --project-path "modules/allowances" \
+            --output reports/audit/safe-allowance-scoped-vulnerability-audit.json
+          node scripts/write_node_license_report.mjs --root "$workspace" --output reports/audit/safe-node-license-inventory.json
 
       - name: Verify toolchain
         run: |
