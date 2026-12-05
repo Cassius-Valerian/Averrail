@@ -24,6 +24,9 @@ It contains two related, deliberately separate surfaces:
 
 A result applies only to the implementation, version, configuration, and observations recorded by that test. AVERRAIL is not a universal security product or certification.
 
+> **Experimental Preview · `v0.1.0-preview`**
+> This is an early developer release for local testing and feedback. The Runtime is experimental and loopback-only; wallet/provider tests use local or in-memory fixtures. AVERRAIL is not a production wallet firewall, security audit, or certification. See the [preview release notes](docs/releases/v0.1.0-preview.md) for supported scope and known risks.
+
 **New to AVERRAIL?** Start with the [First Run guide](docs/FIRST_RUN.md) for a guided setup, your first permission test, and an overview of the available test coverage.
 
 ## How it fits together
