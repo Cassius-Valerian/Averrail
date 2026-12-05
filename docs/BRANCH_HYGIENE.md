@@ -1,8 +1,8 @@
 # AVERRAIL branch hygiene
 
-**Snapshot:** 26 November 2026  
+**Snapshot:** 5 December 2026  
 **Default branch:** `main`  
-**Current main commit:** `ec846ee04ff362af014875c4aba6484306e8efbc`
+**Current release candidate:** `main` (the exact release commit is recorded in the GitHub Preview Gate run and Release tag).
 
 ## Summary
 
@@ -47,14 +47,18 @@ The 30 PR branches below have now been deleted. Before deletion, each associated
 
 Deletion evidence: [one-time cleanup workflow run](https://github.com/Cassius-Valerian/Averrail/actions/runs/45794509332). It recorded 30 deleted, 0 already absent, 0 skipped, and 0 failed. The workflow verified every branch SHA and merged PR immediately before deleting each ref.
 
-## Preserve for review — not merged into main
+## Superseded prototype refs scheduled for removal before public publication
 
-| Branch | Unique commits ahead of main | Current content | Recommendation |
-|---|---:|---|---|
-| `feat/safe-runtime-local-evm` | 29 | Earlier Safe Runtime bridge prototype with a local demo, connector, TypeScript worker, and integration tests. This is not the same implementation as the later `integrations/runtime_safe_allowance` adapter. | Preserve until its unique Runtime/bridge code is explicitly reviewed and either ported or declared obsolete. |
-| `feature/a2a-authz-prototype` | 26 | Earlier standalone A2A authorization experiment, with an ASGI server, tests, and a dedicated workflow. | Preserve until its unique behavior is compared with the merged A2A adapter. |
+Two unmerged prototype branches were retained during the previous audit. A source comparison on 5 December 2026 confirmed that their user-facing capabilities have been replaced by the newer implementations now present on `main`:
 
-Neither prototype has a merged PR associated with its current branch head. Do not delete them as part of routine branch cleanup.
+| Legacy branch | Reviewed branch head | Superseding implementation on main |
+|---|---|---|
+| `feat/safe-runtime-local-evm` | `a0e5422f843d87a4ab0446116cfd6375a2365bb1` | `integrations/runtime_safe_allowance/adapter.py`, `integrations/runtime_safe_allowance/README.md`, and `tests/integrations/test_runtime_safe_allowance_adapter.py` |
+| `feature/a2a-authz-prototype` | `350b39220804289504a922b85df0830b108e9bd2` | `integrations/a2a/adapter.py`, `integrations/a2a/test-pack.json`, and `tests/integrations/test_a2a_adapter.py` |
+
+The Safe prototype used a separate temporary bridge and worker. The current Runtime + Safe adapter is the newer implementation exercised by the preview test suite. The A2A prototype's earlier standalone receiver is superseded by the Foundation SDK adapter now on `main`. The old A2A branch also contains a superseded `ROADMAP.md`; the current main branch does not include that roadmap.
+
+The public-preview workflow will delete only these two refs after the exact `main` commit passes the complete Preview Gate and the branch HEADs still match the reviewed SHAs above. If either SHA has changed, cleanup will fail closed and will not delete that ref.
 
 ## Operational status and limitation
 
