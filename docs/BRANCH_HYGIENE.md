@@ -1,41 +1,36 @@
-# AVERRAIL branch hygiene
+# Branch and release maintenance
 
-**Review date:** 5 December 2026  
+**Review date:** 12 December 2026  
 **Default branch:** `main`  
-**Release candidate:** `v0.1.0-preview` (candidate branch pending merge and publication)
+**Current public release:** `v0.1.0-preview` (Experimental Preview)
 
-## Historical cleanup
+## Branch workflow
 
-Thirty branches associated with merged PRs #2–#31 were deleted after checking that each PR was merged and each branch head matched its recorded PR head SHA. The one-time cleanup workflow reported 30 deleted, 0 already absent, 0 skipped, and 0 failed. No force updates were used.
+- Keep `main` as the canonical integration branch.
+- Develop changes on short-lived topic branches and merge them through reviewed pull requests.
+- Delete or retire merged and superseded branches after confirming that their changes are present in `main`.
+- Do not use branch names, commit messages, pull-request descriptions, or repository documentation to publish private planning material.
+- Publish versioned releases from reviewed commits. The release tag and its target commit should be checked after publication.
 
-Evidence: [one-time cleanup workflow](https://github.com/Cassius-Valerian/Averrail/actions/runs/45794509332).
+## Public repository review
 
-## Superseded prototype branches
+A public repository exposes more than the default-branch working tree. Review branches, tags, commit history, pull requests, issues, workflow logs, and downloadable artifacts before and after publication.
 
-The following two unmerged branches were reviewed on 5 December 2026 and are superseded by implementations already present on `main`:
+Never commit private keys, seed phrases, passwords, access tokens, production credentials, customer data, or private operational details. Removing a file or branch reference does not guarantee that the content has disappeared from commits, pull requests, caches, or other references. Rotate any credential that has been exposed; history rewriting alone is not a substitute.
 
-| Legacy branch | Reviewed head | Current implementation on main |
-|---|---|---|
-| `feat/safe-runtime-local-evm` | `a0e5422f843d87a4ab0446116cfd6375a2365bb1` | `integrations/runtime_safe_allowance/` and `tests/integrations/test_runtime_safe_allowance_adapter.py` |
-| `feature/a2a-authz-prototype` | `350b39220804289504a922b85df0830b108e9bd2` | `integrations/a2a/` and `tests/integrations/test_a2a_adapter.py` |
+## Main-branch controls
 
-The Safe prototype's temporary bridge/worker and the A2A prototype's standalone receiver are superseded. The A2A branch also contains an obsolete `ROADMAP.md` that is not part of `main`.
+As of this review, GitHub reports that branch protection is **not enabled** for `main`. Configure a repository ruleset or branch-protection rule that:
 
-These two refs are not required for the preview. They should be removed before the repository is made public, after confirming their heads still match the reviewed SHAs. Do not delete a ref if its head has changed; review it again first.
+- requires pull requests before changes reach `main`;
+- requires the `AVERRAIL CI` and `AVERRAIL Preview Release Gate` checks to pass;
+- blocks force pushes and branch deletion; and
+- requires the branch to be up to date before merging, where practical.
 
-## Current branch and publication checks
+These are recommended controls, not active enforcement, until they are enabled in GitHub repository settings and verified there.
 
-- PR #32 is merged into `main` at `03c2ee16d81a93388751a410dca0a79b80bd6a02`.
-- The release candidate branch contains documentation-only release preparation changes and must be merged through a reviewed PR.
-- The latest recorded CI and Preview Gate runs on the current `main` commit passed:
-  - [AVERRAIL CI](https://github.com/Cassius-Valerian/Averrail/actions/runs/46110156629)
-  - [AVERRAIL Preview Release Gate](https://github.com/Cassius-Valerian/Averrail/actions/runs/46110156653)
-- A successful run on an earlier commit is not evidence that a later release commit passed. Re-run and verify the required workflows against the final release commit.
-- No public release tag or GitHub Release should be claimed until it exists and its target commit has been verified.
-- Branch protection and repository visibility are separate repository-administration settings; verify both directly in GitHub after changing them.
+## Current preview baseline
 
-## Public visibility warning
+The `v0.1.0-preview` release targets the `main` release commit. The Preview Release Gate and CI results are linked from the [release notes](releases/v0.1.0-preview.md).
 
-Making the repository public exposes all remaining branches, tags, commit history, issues, pull requests, Actions logs, and downloadable artifacts, subject to GitHub's public repository behavior. Remove superseded branches and review historical content before changing visibility.
-
-Do not publish internal planning material, secrets, credentials, private keys, seed phrases, or personal data. A source-tree secret scan is useful but is not a substitute for human review of the full history and Actions evidence.
+AVERRAIL remains experimental developer tooling. Passing automated checks is evidence only for the checks that actually ran; it is not a security audit, certification, or guarantee of safety.
