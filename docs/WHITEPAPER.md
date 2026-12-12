@@ -1,7 +1,7 @@
 # AVERRAIL
 ## Permission Conformance and Local Execution Mediation for Agent-Connected Systems
 
-**Technical whitepaper · Implementation snapshot · 25 November 2026**
+**Technical whitepaper · Implementation snapshot · 5 December 2026**
 
 **Status:** AVERRAIL is experimental, local-first developer tooling. The repository contains a permission conformance runner, an experimental Foundation SDK, target-specific integration Test Packs, a separate experimental local Runtime, and contribution-validation tooling. These components have different maturity levels. AVERRAIL is not a universal security product, certification, or production wallet firewall.
 

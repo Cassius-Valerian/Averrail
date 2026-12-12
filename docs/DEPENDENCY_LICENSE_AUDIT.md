@@ -1,6 +1,6 @@
 # AVERRAIL dependency and license audit
 
-**Audit snapshot:** 28 November 2026  
+**Audit evidence snapshot:** 26 November 2026 · **Reviewed:** 5 December 2026  
 **Scope:** direct Python dependencies, resolved Python CI environment, Safe Allowance Module's temporary Node workspace, upstream source test targets, and GitHub Actions used by CI.
 
 This is an engineering inventory, not legal advice or a substitute for counsel's review of a distribution. A license label from package metadata is a discovery signal; release obligations must be checked against the actual license text and the way a dependency is used.
